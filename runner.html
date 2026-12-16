@@ -65,7 +65,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 const CELEBRATE='library/double-agent/butterfly_twirl';
 const CLIPS=['idle','run_standard','running_jump',
  'run_to_roll','slide_start','slide_loop','slide_exit',
- 'crouch_run','stumble_back','cheering','wave','happy',CELEBRATE];
+ 'crouch_run','stumble_back','cheering','happy',CELEBRATE];
 const CREW=[
  {name:'Mom',file:'./assets/player_vickie.glb',height:1.62},
  {name:'Son',file:'./assets/player_kyle.glb',height:1.72},
@@ -289,17 +289,7 @@ for(let i=0;i<SEG_N;i++){
       new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:1}));
     rope.position.set(sx>0?4.05:-4.05,.58,0);g.add(rope);
   }
-  // lantern posts in pairs, both sides, every other segment
-  if(i%2===0)for(const sx of[-4.05,4.05]){
-    const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.1,8),woodDark);
-    post.position.set(sx,1.05,-SEG/2+.4);post.castShadow=true;g.add(post);
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.21,14,10),
-      new THREE.MeshStandardMaterial({color:0xffd98a,emissive:0xffb84d,emissiveIntensity:.9,roughness:.4}));
-    lamp.position.set(sx,2.18,-SEG/2+.4);g.add(lamp);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(.32,.28,8),
-      new THREE.MeshStandardMaterial({color:0x1f7a8c,roughness:.7,flatShading:true}));
-    cap.position.set(sx,2.46,-SEG/2+.4);cap.castShadow=true;g.add(cap);
-  }
+  // No lampposts (Kyle Dec 16) — bunting/palms pattern only.
   // bunting flags along both rails, repeating pattern
   if(i%3===1)for(const sx of[-4.05,4.05]){
     const cols=[0xd63a4e,0xe8a81c,0x1f8fa8,0x4da653];
@@ -356,10 +346,9 @@ let chatter=null,chatterWings=[];
 const gulls=[];
 let edwardBalloon=null;
 const clipCache={};
-const CLIP_ALIAS={"chest_open": "library/double-agent/picking_up_object", "climb_up": "library/double-agent/climbing_ladder", "consume": "library/gestures/sitting_drinking", "crouch_idle": "library/double-agent/crouch_idle", "crouch_walk": "library/double-agent/crouch_walk", "dance": "library/elaines-quest-mixamo/macarena_dance", "death": "library/double-agent/death", "driving": "library/double-agent/driving", "hit_chest": "library/double-agent/hit_reaction", "hit_head": "library/double-agent/medium_hit_to_head", "hit_knockback": "library/double-agent/shoulder_hit_and_fall", "idle": "library/elaines-quest-mixamo/idle", "idle_foldarms": "library/double-agent/standing_idle", "interact": "library/elaines-quest-mixamo/button_pushing", "jog": "jog_gesture", "jump_land": "library/elaines-quest-mixamo/jumping_down", "jump_loop": "library/elaines-quest-mixamo/jumping", "jump_start": "library/elaines-quest-mixamo/jumping_up", "pickup": "library/elaines-quest-mixamo/picking_up_item", "pistol_aim": "library/double-agent/pistol_aim", "pistol_idle": "library/double-agent/pistol_idle", "pistol_reload": "library/double-agent/grabbing_pistol", "pistol_shoot": "library/double-agent/pistol_fire_recoil", "punch_cross": "library/double-agent/jab_cross", "punch_jab": "library/double-agent/lead_jab", "rail_call": "library/gestures/standing_greeting", "rail_idle": "library/double-agent/standing_idle", "roll": "library/double-agent/stand_to_roll", "sitting_enter": "stand_to_sit", "sitting_exit": "sit_to_stand", "sitting_idle": "library/double-agent/sitting_idle", "slide_exit": "library/double-agent/crouch_to_stand", "slide_loop": "library/double-agent/crouch_walk", "slide_start": "library/great-sword/great_sword_slide_attack", "sprint": "sprint_forward", "swim": "library/gestures/swimming_to_edge", "swim_idle": "library/gestures/swimming_to_edge", "sword_a": "library/sword-and-shield/sword_and_shield_slash", "sword_attack": "library/double-agent/sword_attack", "sword_b": "library/sword-and-shield/sword_and_shield_slash_5", "sword_block": "library/sword-and-shield/sword_and_shield_block", "sword_c": "library/great-sword/great_sword_high_spin_attack", "sword_combo": "library/double-agent/sword_and_shield_slash_advancing_combo", "sword_dash": "library/double-agent/sword_and_shield_slash_advancing", "sword_heavy": "library/great-sword/great_sword_attack", "sword_idle": "library/sword-and-shield/sword_and_shield_idle", "talking": "library/gestures/talking", "walk": "walk_unarmed2", "walk_carry": "carry_heavy", "walk_formal": "walk_gesture", "zombie_walk": "library/elaines-quest-enemy/zombie_walk"};
 async function loadClip(id){
   if(clipCache[id])return clipCache[id];
-  const path=id==='idle'?'./assets/anim_idle.glb':'./assets/animations/'+(CLIP_ALIAS[id]||id)+'.glb';
+  const path=id==='idle'?'./assets/anim_idle.glb':'./assets/animations/'+id+'.glb';
   const g=await loader.loadAsync(path);
   const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
   clipCache[id]=entry;return entry;
@@ -387,11 +376,17 @@ async function buildActor(def){
   scene.add(wrap);
   return actor;
 }
-function playLoop(actor,id,timeScale=1){
+function playLoop(actor,id,timeScale=1,instant=false){
   const a=actor.actions[id];if(!a)return;
   if(actor.current===a){a.timeScale=timeScale;return;}
-  a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.timeScale=timeScale;a.fadeIn(.16).play();
-  if(actor.current)actor.current.fadeOut(.16);
+  a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.timeScale=timeScale;
+  if(instant){ // no crossfade dip through a raised-hands pose at run start
+    if(actor.current)actor.current.stop();
+    a.setEffectiveWeight(1);a.play();
+  }else{
+    a.fadeIn(.16).play();
+    if(actor.current)actor.current.fadeOut(.16);
+  }
   actor.current=a;
 }
 function playOnceFit(actor,id,seconds){
@@ -581,7 +576,7 @@ function startRun(){
   celebrateUntil=0;nextMilestone=25;
   state='run';
   document.getElementById('card').style.display='none';
-  playLoop(actor,runClip(),runRate());
+  playLoop(actor,runClip(),runRate(),true);
   updateScore();
   showMsg('Go! Swipe up to jump, down to roll',1800);
   sfx('sailWhoosh');
@@ -725,9 +720,12 @@ addEventListener('resize',resize);resize();
   actors=[null,null,null];
   actors[crewIdx]=await buildActor(CREW[crewIdx]);
   actor=actors[crewIdx];
+  // Arms-down idle at the start (Kyle Dec 16: no hands in the air
+  // at the very beginning) — idle was applied in buildActor while
+  // hidden, so the first visible frame is already posed.
+  actor.mixer.update(.016);
   actor.wrap.visible=true;
-  playLoop(actor,'wave',1);
-  setTimeout(()=>{if(state==='ready')playLoop(actor,'idle',1);},2400);
+  playLoop(actor,'idle',1,true);
   document.getElementById('loading').style.display='none';
   updateScore();
   showMsg('Swipe or tap to start running',2600);
@@ -761,7 +759,7 @@ addEventListener('resize',resize);resize();
   if(ch){
     chatter=ch;chatter.visible=false;scene.add(chatter);
     ch.traverse(o=>{
-      if(o.isBone&&/wing/i.test(o.name))chatterWings.push({bone:o,base:o.quaternion.clone()});
+      if(o.isBone&&/wing/i.test(o.name))chatterWings.push({bone:o,base:o.quaternion.clone(),side:/_l_|left/i.test(o.name)?1:-1});
     });
   }
   // Coherent repeated dressing only (Kyle Dec 16: no random side
@@ -784,7 +782,7 @@ addEventListener('resize',resize);resize();
       const gull=cloneSkinned(gullProto);
       const wings=[];
       gull.traverse(o=>{if(o.isBone&&/wing/i.test(o.name))
-        wings.push({bone:o,base:o.quaternion.clone(),side:/left|\.l/i.test(o.name)?1:-1});});
+        wings.push({bone:o,base:o.quaternion.clone(),side:/_l_|left/i.test(o.name)?1:-1});});
       gull.userData={phase:i*1.37,radius:13+i*3.2,height:8.5+i*1.1,speed:.14+i*.025,wings};
       scene.add(gull);gulls.push(gull);
     }
@@ -799,6 +797,7 @@ window.__runner={
   get ready(){return !!actor;},
   get clip(){return actor&&actor.current?actor.current.getClip().name:null;},
   get chatterVisible(){return !!(chatter&&chatter.visible);},
+  get gullWingSides(){return gulls.length?gulls[0].userData.wings.map(w=>w.side):[];},
   start:startRun,dive:doDive,roll:doRoll,slide:startLow,endSlide:endLow,
   laneTo:n=>{lane=Math.min(2,Math.max(0,n));},
   spawnAhead:(kind,lanePick)=>{
@@ -936,7 +935,7 @@ function frame(now){
       chatter.rotation.y=Math.sin(t*1.7)*.35; // face the camera
       for(const w of chatterWings){
         w.bone.quaternion.copy(w.base);
-        _q.setFromAxisAngle(_z,Math.sin(t*16)*.7);
+        _q.setFromAxisAngle(_z,w.side*Math.sin(t*16)*.7); // both wings together
         w.bone.quaternion.multiply(_q);
       }
       if(!running)chatter.visible=false;
