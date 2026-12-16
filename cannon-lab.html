@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,"><title>S.S. Wildberry — Cannon Crew Lab</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:#f4ecd8}
+#app{display:flex;height:100%}
+#stage{flex:1;position:relative;min-width:0;background:linear-gradient(#9fd4e6,#cfeaf2 55%,#7fc4d8)}
+#stage canvas{display:block;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#now{position:absolute;top:10px;left:10px;background:rgba(16,42,58,.85);border:1px solid rgba(244,236,216,.35);border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px}
+#now small{display:block;font-weight:600;font-size:12px;opacity:.85}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#10303f;font-weight:700;font-size:17px;background:rgba(159,212,230,.55)}
+#panel{width:368px;flex:none;overflow-y:auto;background:#10303f;padding:14px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:19px} h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;margin-bottom:7px}
+.sub{font-size:12.5px;opacity:.8;line-height:1.4}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+button.on{background:#b7791f;border-color:#e0a83c;color:#fff}
+label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+input[type=range]{flex:1;accent-color:#e0a83c}
+.pickRow{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.pickRow .catName{font-size:13px;font-weight:700;line-height:1.2}
+select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 8px;font-size:13.5px;font-weight:700}
+.copyOne{padding:9px 10px}
+#picks{background:rgba(244,236,216,.1);border-radius:10px;padding:10px;font-size:13px;line-height:1.55;white-space:pre-line}
+#copy{width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff}
+#copied{text-align:center;font-size:12.5px;min-height:16px;opacity:.9}
+@media(max-width:720px){#app{flex-direction:column}#stage{flex:none;height:52%}#panel{width:auto;flex:1}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="app">
+ <div id="stage"><div id="now">Cannon Crew Lab<small id="nowSub">Loading</small></div><div id="loading">Loading the crew</div></div>
+ <div id="panel">
+  <h1>Cannon Crew Lab</h1>
+  <div class="sub">Mom aims, Bonus Daughter fires, Son loads. Pick an animation for each job — it plays on that crew member in the scene.</div>
+  <div id="groups"></div>
+  <div><h2>View</h2><div class="row" id="cams">
+    <button data-cam="front" class="on">Front</button><button data-cam="angle">Angle</button><button data-cam="side">Side</button></div>
+    <label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label>
+    <div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
+  <div><h2>Options</h2>
+    <label><input type="checkbox" id="fingers" checked> Natural fingers</label>
+    <label>Speed <input type="range" id="speed" min="0.3" max="1.6" step="0.05" value="0.85"><span id="speedVal">0.85x</span></label>
+  </div>
+  <div id="picks"></div>
+  <button id="copy">Copy picks</button><div id="copied"></div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const A='assets/animations/';
+const CANDS={
+ aim:[
+  {id:'point',name:'Point',sub:'sight the target',file:A+'point.glb'},
+  {id:'pointing_forward',name:'Point Forward',sub:'steady point',file:A+'library/double-agent/pointing_forward.glb'},
+  {id:'pistol_aim',name:'Pistol Aim',sub:'two-hand aim',file:A+'pistol_aim.glb'},
+  {id:'aiming_gun',name:'Aiming Gun',sub:'sight down',file:A+'library/double-agent/aiming_gun.glb'},
+  {id:'looking_around',name:'Looking Around',sub:'scanning',file:A+'library/double-agent/looking_around.glb'},
+  {id:'talking',name:'Talking',sub:'calling the shot',file:A+'talking.glb'},
+  {id:'wave',name:'Wave',sub:'signal',file:A+'wave.glb'}],
+ fire:[
+  {id:'pulling_lever',name:'Pull Lever',sub:'fire lever',file:A+'library/elaines-quest-mixamo/pulling_lever.glb'},
+  {id:'button_pushing',name:'Button Push',sub:'press to fire',file:A+'library/elaines-quest-mixamo/button_pushing.glb'},
+  {id:'pushing',name:'Pushing',sub:'shove it',file:A+'library/elaines-quest-mixamo/pushing.glb'},
+  {id:'pulling_a_rope',name:'Pull Rope',sub:'lanyard pull',file:A+'library/double-agent/pulling_a_rope.glb'},
+  {id:'interact',name:'Interact',sub:'reach and trigger',file:A+'interact.glb'},
+  {id:'throw_object',name:'Throw Object',sub:'big motion',file:A+'library/double-agent/throw_object.glb'},
+  {id:'point',name:'Point',sub:'fire signal',file:A+'point.glb'}],
+ load:[
+  {id:'pickup',name:'Pickup',sub:'grab a bubble',file:A+'pickup.glb'},
+  {id:'picking_up_item',name:'Picking Up Item',sub:'bend and lift',file:A+'library/elaines-quest-mixamo/picking_up_item.glb'},
+  {id:'picking_up_object',name:'Picking Up Object',sub:'two hands',file:A+'library/double-agent/picking_up_object.glb'},
+  {id:'lifting_object',name:'Lifting Object',sub:'heavy lift',file:A+'library/elaines-quest-mixamo/lifting_object.glb'},
+  {id:'carry_heavy',name:'Carry Heavy',sub:'haul it over',file:A+'carry_heavy.glb'},
+  {id:'carrying',name:'Carrying',sub:'in arms',file:A+'library/double-agent/carrying.glb'},
+  {id:'walk_carry',name:'Walk Carry',sub:'carry walk',file:A+'walk_carry.glb'},
+  {id:'interact',name:'Interact',sub:'place it in',file:A+'interact.glb'}],
+ idle:[
+  {id:'idle',name:'Idle',sub:'standing easy',file:'assets/anim_idle.glb'},
+  {id:'idle_foldarms',name:'Folded Arms',sub:'waiting',file:A+'idle_foldarms.glb'},
+  {id:'talking',name:'Talking',sub:'chatting',file:A+'talking.glb'},
+  {id:'talking_1',name:'Talking 1',sub:'gesture chat',file:A+'library/gestures/talking_1.glb'},
+  {id:'talking_2',name:'Talking 2',sub:'gesture chat',file:A+'library/gestures/talking_2.glb'},
+  {id:'looking_around',name:'Looking Around',sub:'watching sea',file:A+'library/double-agent/looking_around.glb'},
+  {id:'wave',name:'Wave',sub:'friendly',file:A+'wave.glb'},
+  {id:'happy',name:'Happy',sub:'pleased',file:A+'happy.glb'}],
+ celebrate:[
+  {id:'cheering',name:'Cheering',sub:'arms up',file:A+'cheering.glb'},
+  {id:'standing_cheering',name:'Standing Cheering',sub:'big cheer',file:A+'library/gestures/standing_cheering.glb'},
+  {id:'clap',name:'Clap',sub:'applause',file:A+'clap.glb'},
+  {id:'standing_clap',name:'Standing Clap',sub:'applause',file:A+'library/gestures/standing_clap.glb'},
+  {id:'dance',name:'Dance',sub:'victory dance',file:A+'dance.glb'},
+  {id:'chicken_dance',name:'Chicken Dance',sub:'silly',file:A+'library/elaines-quest-mixamo/chicken_dance.glb'},
+  {id:'macarena_dance',name:'Macarena',sub:'party',file:A+'library/elaines-quest-mixamo/macarena_dance.glb'},
+  {id:'happy',name:'Happy',sub:'pleased hop',file:A+'happy.glb'}],
+ react:[
+  {id:'laugh',name:'Laugh',sub:'pop laugh',file:A+'laugh.glb'},
+  {id:'laughing',name:'Laughing',sub:'big laugh',file:A+'library/elaines-quest-mixamo/laughing.glb'},
+  {id:'surprised',name:'Surprised',sub:'wow',file:A+'surprised.glb'},
+  {id:'happy',name:'Happy',sub:'pleased',file:A+'happy.glb'},
+  {id:'wave',name:'Wave',sub:'signal',file:A+'wave.glb'},
+  {id:'clap',name:'Clap',sub:'nice shot',file:A+'clap.glb'},
+  {id:'point',name:'Point',sub:'look at that',file:A+'point.glb'}]
+};
+const CREW=[
+ {id:'mom',name:'Mom',role:'aims',file:'assets/player_vickie.glb',x:-0.78,rotY:0.25,height:1.9,
+  rows:[['aim','Aim','point'],['idle','Idle','talking'],['celebrate','Celebrate','cheering'],['react','React pop','laugh']]},
+ {id:'bonus',name:'Bonus Daughter',role:'fires',file:'assets/player_rochelle.glb',x:1.02,rotY:-0.25,height:1.9,
+  rows:[['fire','Fire','pulling_lever'],['idle','Idle','happy'],['celebrate','Celebrate','dance'],['react','React pop','surprised']]},
+ {id:'son',name:'Son',role:'loads',file:'assets/player_kyle.glb',x:-1.72,rotY:0.45,height:2.0,
+  rows:[['load','Load','pickup'],['idle','Idle','idle_foldarms'],['celebrate','Celebrate','clap'],['react','React pop','happy']]}
+];
+const picks={}; // "mom:aim" -> cand id
+for(const c of CREW)for(const [cat,,def] of c.rows)picks[c.id+':'+cat]=def;
+
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb5e3f2);
+scene.fog=new THREE.Fog(0xb5e3f2,18,55);
+const camera=new THREE.PerspectiveCamera(42,1,.1,200);
+camera.position.set(0,1.35,4.7);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(-0.25,0.95,0);controls.enableDamping=true;controls.dampingFactor=.08;
+controls.minDistance=1.6;controls.maxDistance=10;controls.maxPolarAngle=1.54;controls.autoRotateSpeed=1.6;
+const CAM_PRESETS={front:[0,1.35,4.7],angle:[3.2,2.0,3.8],side:[4.7,1.35,0.4]};
+function setCam(name){const p=CAM_PRESETS[name];if(!p)return;const a=stage.clientWidth/Math.max(1,stage.clientHeight);const k=a<0.8?1.5:a<1.2?1.22:1;camera.position.set(p[0]*k,p[1],p[2]*k);controls.target.set(-0.25,0.95,0);controls.update();}
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.2));
+scene.add(new THREE.AmbientLight(0xfff4e0,.5));
+const sun=new THREE.DirectionalLight(0xfff0d0,3.0);sun.position.set(6,9,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=4;sun.shadow.bias=-0.0005;
+sun.shadow.camera.left=-6;sun.shadow.camera.right=6;sun.shadow.camera.top=6;sun.shadow.camera.bottom=-3;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbcd6ee,1.4);fill.position.set(-6,5,-3);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffe0b3,1.0);rim.position.set(-3,6,7);scene.add(rim);
+// deck + rail + sea, crew close and large
+const deck=new THREE.Mesh(new THREE.BoxGeometry(11,.35,3.6),new THREE.MeshStandardMaterial({color:0xb07f52,roughness:.9}));
+deck.position.set(-0.25,-.18,0.2);deck.receiveShadow=true;scene.add(deck);
+for(let i=-10;i<=10;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,3.5),new THREE.MeshStandardMaterial({color:0x8f653f}));p.position.set(-0.25+i*.5,.006,0.2);scene.add(p);}
+const railMat=new THREE.MeshStandardMaterial({color:0x7a5233,roughness:.85});
+const rail=new THREE.Mesh(new THREE.BoxGeometry(11,.14,.14),railMat);rail.position.set(-0.25,1.0,-1.35);scene.add(rail);
+for(let i=-7;i<=7;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.0,.12),railMat);post.position.set(-0.25+i*.72,.5,-1.35);scene.add(post);}
+const sea=new THREE.Mesh(new THREE.CircleGeometry(45,40),new THREE.MeshStandardMaterial({color:0x35a3c4,roughness:.6}));
+sea.rotation.x=-Math.PI/2;sea.position.y=-.55;scene.add(sea);
+
+const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
+function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
+
+// ---------- animation retarget (world-space delta, from index.html) ----------
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+const isBoneLike = o => o.isBone || /^mixamorig[:_]/i.test(o.name);
+
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!o.isBone) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isBoneLike(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isBoneLike(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) return null;
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(300, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        d.x = 0; d.z = 0; // in place
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+
+const clipCache={};
+async function loadClip(file){
+  if(clipCache[file])return clipCache[file];
+  const g=await loader.loadAsync('./'+file);
+  const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
+  clipCache[file]=entry;return entry;
+}
+const FINGERS={rest:[0.45,0.55,0.40,0.28],grip:[0.85,1.0,0.85,0.6],open:[0.05,0.05,0.05,0.05]};
+const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
+const actors={};
+async function buildActor(cfg){
+  const gltf=await loader.loadAsync('./'+cfg.file);
+  const model=gltf.scene;forceOpaque(model);
+  model.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  const wrap=normalize(model,cfg.height);wrap.visible=false;
+  wrap.position.set(cfg.x,0,0.35);wrap.rotation.y=cfg.rotY;
+  const mixer=new THREE.AnimationMixer(model);
+  const rest=snapshotRest(model);
+  const fingers=[];
+  model.traverse(o=>{if(!o.isBone)return;
+    const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
+    if(m)fingers.push({bone:o,joint:+(m[3]&&/^(Left|Right)$/i.test(m[1])?m[3]:m[2]),thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2])});});
+  const actor={cfg,wrap,model,mixer,rest,fingers,actions:{},active:null,cur:[0,0,0,0],fingerMode:'rest'};
+  actors[cfg.id]=actor;scene.add(wrap);
+  // idle first so the rest pose is never a T-pose
+  await playPick(cfg.id,'idle',true);
+  actor.mixer.update(0.016);wrap.visible=true;
+  return actor;
+}
+async function playPick(crewId,cat,quiet=false){
+  const actor=actors[crewId];if(!actor)return;
+  const cand=CANDS[cat].find(c=>c.id===picks[crewId+':'+cat]);if(!cand)return;
+  const key=cat+':'+cand.id;
+  let action=actor.actions[key];
+  if(!action){
+    const entry=await loadClip(cand.file);
+    if(entry){const clip=retargetClip(actor.model,actor.rest,entry);
+      if(clip)action=actor.actions[key]=actor.mixer.clipAction(clip);}
+  }
+  if(action){
+    action.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.22).play();
+    if(actor.active&&actor.active!==action)actor.active.fadeOut(.22);
+    actor.active=action;
+  }
+  actor.fingerMode=(cat==='fire'||cat==='load')?'grip':(cat==='celebrate'||cat==='react')?'open':'rest';
+  if(!quiet){
+    document.getElementById('now').firstChild.textContent=actor.cfg.name+': '+cand.name;
+    document.getElementById('nowSub').textContent=catLabel(actor.cfg,cat)+' · '+actor.cfg.role;
+  }
+}
+function catLabel(cfg,cat){const r=cfg.rows.find(r=>r[0]===cat);return r?r[1]:cat;}
+function pickText(crewId,cat){
+  const cfg=CREW.find(c=>c.id===crewId);
+  const cand=CANDS[cat].find(c=>c.id===picks[crewId+':'+cat]);
+  return cfg.name+' '+catLabel(cfg,cat)+' pick: '+(cand?cand.name+' ('+cand.id+')':'none yet');
+}
+function allPicksText(){return CREW.flatMap(c=>c.rows.map(([cat])=>pickText(c.id,cat))).join('\n');}
+async function copyText(text){try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}catch(e){document.getElementById('copied').textContent=text;}}
+function renderGroups(){
+  const el=document.getElementById('groups');el.innerHTML='';
+  for(const cfg of CREW){
+    const h=document.createElement('h2');h.textContent=cfg.name+' — '+cfg.role;el.appendChild(h);
+    for(const [cat,label] of cfg.rows){
+      const row=document.createElement('div');row.className='pickRow';
+      const lab=document.createElement('span');lab.className='catName';lab.textContent=label;row.appendChild(lab);
+      const sel=document.createElement('select');sel.dataset.crew=cfg.id;sel.dataset.cat=cat;
+      sel.setAttribute('aria-label',cfg.name+' '+label);
+      for(const c of CANDS[cat]){const o=document.createElement('option');o.value=c.id;o.textContent=c.name+' — '+c.sub;sel.appendChild(o);}
+      sel.value=picks[cfg.id+':'+cat];
+      sel.onchange=async()=>{picks[cfg.id+':'+cat]=sel.value;updatePicks();await playPick(cfg.id,cat);};
+      row.appendChild(sel);
+      const cp=document.createElement('button');cp.className='copyOne';cp.textContent='Copy';
+      cp.dataset.copyCrew=cfg.id;cp.dataset.copyCat=cat;
+      cp.onclick=()=>copyText(pickText(cfg.id,cat));row.appendChild(cp);
+      el.appendChild(row);
+    }
+  }
+}
+function updatePicks(){document.getElementById('picks').textContent=allPicksText();}
+document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>{
+  setCam(b.dataset.cam);
+  document.querySelectorAll('#cams button').forEach(x=>x.classList.toggle('on',x===b));
+});
+document.getElementById('autorotate').onchange=e=>{controls.autoRotate=e.target.checked;};
+document.getElementById('speed').oninput=e=>{document.getElementById('speedVal').textContent=(+e.target.value).toFixed(2)+'x';};
+document.getElementById('copy').onclick=()=>copyText(allPicksText());
+async function buildScene(){
+  // cannon barrel + flat base + loaded bubble, center stage
+  const cg=await loader.loadAsync('./assets/cannon.glb');
+  const cannonModel=cg.scene;forceOpaque(cannonModel);
+  cannonModel.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  cannonModel.rotation.x=-Math.PI/2;
+  const cannonWrap=normalize(cannonModel,1.45);
+  const pivot=new THREE.Group();pivot.position.set(0.12,0.95,0.1);pivot.rotation.z=-0.18;
+  cannonWrap.position.set(0,-0.72,0);pivot.add(cannonWrap);scene.add(pivot);
+  const bubble=new THREE.Mesh(new THREE.SphereGeometry(0.30,24,18),
+    new THREE.MeshStandardMaterial({color:0x4da653,roughness:.95,metalness:0}));
+  bubble.position.set(0,0.78,0);bubble.castShadow=true;pivot.add(bubble);
+  const tex=new THREE.TextureLoader().load('./assets/cannon-base.png');
+  tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const base=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.0),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.04,toneMapped:false}));
+  base.position.set(0.12,0.48,0.42);scene.add(base);
+  // cannonball pile by Son
+  const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
+  for(const[px,py,pz]of[[-2.45,.26,.75],[-1.98,.26,.8],[-2.22,.26,.35],[-2.22,.68,.55]]){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.26,18,14),pileMat);
+    b.position.set(px,py,pz);b.castShadow=true;scene.add(b);
+  }
+  for(const cfg of CREW)await buildActor(cfg);
+  // opening tableau: Mom aims, Bonus Daughter fires, Son loads
+  await playPick('mom','aim',true);
+  await playPick('bonus','fire',true);
+  await playPick('son','load',true);
+  document.getElementById('now').firstChild.textContent='Cannon Crew Lab';
+  document.getElementById('nowSub').textContent='Mom aims · Bonus Daughter fires · Son loads';
+}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();setCam('front');
+const clock=new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05);
+  const speed=+document.getElementById('speed').value;
+  const fingersOn=document.getElementById('fingers').checked;
+  for(const actor of Object.values(actors)){
+    if(actor.active)actor.active.timeScale=speed;
+    for(const f of actor.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
+    actor.mixer.update(dt);
+    const target=fingersOn?FINGERS[actor.fingerMode]:[0,0,0,0];
+    const k=Math.min(dt/.2,1);
+    for(let j=0;j<4;j++)actor.cur[j]+=(target[j]-actor.cur[j])*k;
+    for(const f of actor.fingers){const a=actor.cur[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
+      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
+  }
+  controls.update();
+  renderer.render(scene,camera);
+}
+window.__cannonlab={picks,actors,playPick,allPicksText,controls,camera,setCam,CANDS,CREW};
+renderGroups();updatePicks();
+buildScene().then(()=>{document.getElementById('loading').style.display='none';frame();})
+ .catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
+</script></body></html>
