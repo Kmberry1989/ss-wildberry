@@ -1,9 +1,9 @@
 {
-  "count": 159,
-  "totalBytes": 14936812,
+  "count": 160,
+  "totalBytes": 15029488,
   "categories": {
     "boats": 41,
-    "characters": 13,
+    "characters": 14,
     "creatures": 7,
     "environments": 8,
     "items": 65,
@@ -175,6 +175,10 @@
     {
       "path": "assets/library/boats/sails/sail_pirate.glb",
       "bytes": 48900
+    },
+    {
+      "path": "assets/library/characters/npc/edward.glb",
+      "bytes": 92676
     },
     {
       "path": "assets/library/characters/npc/pirate_1.glb",
