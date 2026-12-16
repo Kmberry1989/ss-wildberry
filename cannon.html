@@ -190,7 +190,7 @@ for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
   NORM_MAP[normName(plain)] = normName(mix);
   NORM_MAP[normName(mix)] = normName(plain);
 }
-const isBoneLike = o => o.isBone || /^mixamorig[:_]/i.test(o.name);
+const isBoneLike = o => o.isBone || /^mixamorig/i.test(o.name);
 
 function snapshotRest(model) {
   model.updateMatrixWorld(true);
@@ -245,6 +245,20 @@ function retargetClip(model, restPose, entry) {
   const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
   const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
     ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+
+  // Rest-frame delta is correct for standard conversions; some batches
+  // (inverted hips, sword/gesture arm rigs, narrow-span skeleton) were
+  // converted so world-frame delta preserves their pose. Flag by source
+  // rest signature (audit 2026-12-16: 996 clips, no rest-better clip flagged).
+  const srcLocalQ = n => srcBones.get(n) ? srcBones.get(n).quaternion : null;
+  const hipsQ = srcLocalQ('mixamorigHips'), rArmQ = srcLocalQ('mixamorigRightArm'),
+        lArmQ = srcLocalQ('mixamorigLeftArm');
+  const handRest = srcRest.get('mixamorigLeftHand'), hipsRest = srcRest.get('mixamorigHips');
+  const spanRatio = handRest && hipsRest && Math.abs(hipsRest.worldP.y) > 1e-6
+    ? Math.abs(handRest.worldP.x - hipsRest.worldP.x) / Math.abs(hipsRest.worldP.y) : 0;
+  const useWorldDelta = (hipsQ && Math.abs(hipsQ.y) > 0.6 && Math.abs(hipsQ.z) > 0.6)
+    || (rArmQ && Math.abs(rArmQ.y) > 0.2) || (lArmQ && Math.abs(lArmQ.y) > 0.6)
+    || (spanRatio > 0.585 && spanRatio < 0.595);
   for (let i = 0; i < frames; i++) {
     const t = dur * i / (frames - 1);
     times.push(t);
@@ -254,8 +268,9 @@ function retargetClip(model, restPose, entry) {
     for (const p of pairs) {
       const srcBone = srcBones.get(p.srcNorm);
       const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
-      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
-      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      const desiredWorldQ = useWorldDelta
+        ? srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert()).multiply(p.rest.worldQ.clone())
+        : p.rest.worldQ.clone().multiply(srcRest.get(p.srcNorm).worldQ.clone().invert().multiply(srcWQ));
       tgtWorldQ.set(p.norm, desiredWorldQ);
       const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
         ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
