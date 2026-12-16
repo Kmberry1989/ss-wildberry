@@ -222,19 +222,6 @@ function retargetClip(model, restPose, entry) {
   const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
     ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
 
-  // Rest-frame delta is correct for standard conversions; some batches
-  // (inverted hips, sword/gesture arm rigs, narrow-span skeleton) were
-  // converted so world-frame delta preserves their pose. Flag by source
-  // rest signature (audit 2026-12-16: 996 clips, no rest-better clip flagged).
-  const srcLocalQ = n => srcBones.get(n) ? srcBones.get(n).quaternion : null;
-  const hipsQ = srcLocalQ('mixamorigHips'), rArmQ = srcLocalQ('mixamorigRightArm'),
-        lArmQ = srcLocalQ('mixamorigLeftArm');
-  const handRest = srcRest.get('mixamorigLeftHand'), hipsRest = srcRest.get('mixamorigHips');
-  const spanRatio = handRest && hipsRest && Math.abs(hipsRest.worldP.y) > 1e-6
-    ? Math.abs(handRest.worldP.x - hipsRest.worldP.x) / Math.abs(hipsRest.worldP.y) : 0;
-  const useWorldDelta = (hipsQ && Math.abs(hipsQ.y) > 0.6 && Math.abs(hipsQ.z) > 0.6)
-    || (rArmQ && Math.abs(rArmQ.y) > 0.2) || (lArmQ && Math.abs(lArmQ.y) > 0.6)
-    || (spanRatio > 0.585 && spanRatio < 0.595);
   for (let i = 0; i < frames; i++) {
     const t = dur * i / (frames - 1);
     times.push(t);
@@ -244,9 +231,8 @@ function retargetClip(model, restPose, entry) {
     for (const p of pairs) {
       const srcBone = srcBones.get(p.srcNorm);
       const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
-      const desiredWorldQ = useWorldDelta
-        ? srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert()).multiply(p.rest.worldQ.clone())
-        : p.rest.worldQ.clone().multiply(srcRest.get(p.srcNorm).worldQ.clone().invert().multiply(srcWQ));
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
       tgtWorldQ.set(p.norm, desiredWorldQ);
       const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
         ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
@@ -435,7 +421,8 @@ function frame(){
     const k=Math.min(dt/.2,1);
     for(let j=0;j<4;j++)current.cur[j]+=(target[j]-current.cur[j])*k;
     for(const f of current.fingers){const a=current.cur[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
-      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)); // mirrored left rigf.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
+      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)); // mirrored left rig
+      f.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
     // face profile for side view; forward = deck planks scroll + slight travel bob
     current.wrap.rotation.y = Math.PI/2;
     if(forward&&state.cand[state.sec]){walkPhase+=dt*speed*1.6;planks.position.x=-(walkPhase%0.5);}
