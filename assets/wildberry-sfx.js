@@ -14,7 +14,7 @@ var SOUNDS=[
  ['chatterChirp','Chatter Chirp','Captain Chatter'],['chatterQuestion','Chatter Question','Captain Chatter'],
  ['cannonCreak','Cannon Aim Creak','Bubble Cannon'],['cannonFire','Cannon Fire Boom','Bubble Cannon'],
  ['bubblePop','Bubble Pop','Bubble Cannon'],['clusterSplash','Cluster Fall Splash','Bubble Cannon'],
- ['reflexStar','Reflex Star','Bubble Cannon'],['winFanfare','Win Fanfare','Rewards'],
+['winFanfare','Win Fanfare','Rewards'],
  ['swordSwing','Sword Swing','Combat'],['blockImpact','Block Impact','Combat'],
  ['hit','Hit','Combat'],['knockdown','Knockdown','Combat'],
  ['jump','Jump','Movement'],['land','Land','Movement'],['splash','Splash','Water'],
@@ -127,7 +127,6 @@ var RECIPES={
    noise(0.05,'bandpass',1600*p.m,900,0.08,0,3);},
  clusterSplash:function(p){noiseSoft(0.8,520,1700*p.m,0.14*p.g,0,0.7);
    [0.12,0.24,0.36].forEach(function(d,i){tone((700-i*120)*p.m,420*p.m,0.13,'sine',0.06*p.g,d,0.03);});},
- reflexStar:function(p){arp([1047,1319,1568,2093].map(function(n){return n*p.m;}),0.06,p.soft,0.12*p.g,0.3);},
  winFanfare:function(p){arp([523,659,784,1047,784,1047].map(function(n){return n*p.m;}),0.13,p.wave,0.16*p.g,0.4);
    tone(1319*p.m,1319*p.m,0.9,p.soft,0.15*p.g,0.8);
    noise(0.8,'highpass',3000,5000,0.04,0.7);},

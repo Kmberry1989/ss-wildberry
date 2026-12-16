@@ -74,18 +74,15 @@ const CANDS={
   {id:'button_pushing',name:'Button Push',sub:'press to fire',file:A+'library/elaines-quest-mixamo/button_pushing.glb'},
   {id:'pushing',name:'Pushing',sub:'shove it',file:A+'library/elaines-quest-mixamo/pushing.glb'},
   {id:'pulling_a_rope',name:'Pull Rope',sub:'lanyard pull',file:A+'library/double-agent/pulling_a_rope.glb'},
-  {id:'interact',name:'Interact',sub:'reach and trigger',file:A+'library/elaines-quest-mixamo/button_pushing.glb'},
   {id:'throw_object',name:'Throw Object',sub:'big motion',file:A+'library/double-agent/throw_object.glb'},
   {id:'point',name:'Point',sub:'fire signal',file:A+'point.glb'}],
  load:[
   {id:'pickup',name:'Pickup',sub:'grab a bubble',file:A+'library/elaines-quest-mixamo/picking_up_item.glb'},
-  {id:'picking_up_item',name:'Picking Up Item',sub:'bend and lift',file:A+'library/elaines-quest-mixamo/picking_up_item.glb'},
   {id:'picking_up_object',name:'Picking Up Object',sub:'two hands',file:A+'library/double-agent/picking_up_object.glb'},
   {id:'lifting_object',name:'Lifting Object',sub:'heavy lift',file:A+'library/elaines-quest-mixamo/lifting_object.glb'},
   {id:'carry_heavy',name:'Carry Heavy',sub:'haul it over',file:A+'carry_heavy.glb'},
   {id:'carrying',name:'Carrying',sub:'in arms',file:A+'library/double-agent/carrying.glb'},
-  {id:'walk_carry',name:'Walk Carry',sub:'carry walk',file:A+'carry_heavy.glb'},
-  {id:'interact',name:'Interact',sub:'place it in',file:A+'library/elaines-quest-mixamo/button_pushing.glb'}],
+  ],
  idle:[
   {id:'idle',name:'Idle',sub:'standing easy',file:'assets/anim_idle.glb'},
   {id:'idle_foldarms',name:'Folded Arms',sub:'waiting',file:A+'library/double-agent/standing_idle.glb'},
@@ -100,7 +97,6 @@ const CANDS={
   {id:'standing_cheering',name:'Standing Cheering',sub:'big cheer',file:A+'library/gestures/standing_cheering.glb'},
   {id:'clap',name:'Clap',sub:'applause',file:A+'clap.glb'},
   {id:'standing_clap',name:'Standing Clap',sub:'applause',file:A+'library/gestures/standing_clap.glb'},
-  {id:'dance',name:'Dance',sub:'victory dance',file:A+'library/elaines-quest-mixamo/macarena_dance.glb'},
   {id:'chicken_dance',name:'Chicken Dance',sub:'silly',file:A+'library/elaines-quest-mixamo/chicken_dance.glb'},
   {id:'macarena_dance',name:'Macarena',sub:'party',file:A+'library/elaines-quest-mixamo/macarena_dance.glb'},
   {id:'happy',name:'Happy',sub:'pleased hop',file:A+'happy.glb'}],
@@ -117,7 +113,7 @@ const CREW=[
  {id:'mom',name:'Mom',role:'aims',file:'assets/player_vickie.glb',x:-0.78,rotY:0.25,height:1.9,
   rows:[['aim','Aim','point'],['idle','Idle','talking'],['celebrate','Celebrate','cheering'],['react','React pop','laugh']]},
  {id:'bonus',name:'Bonus Daughter',role:'fires',file:'assets/player_rochelle.glb',x:1.02,rotY:-0.25,height:1.9,
-  rows:[['fire','Fire','pulling_lever'],['idle','Idle','happy'],['celebrate','Celebrate','dance'],['react','React pop','surprised']]},
+  rows:[['fire','Fire','pulling_lever'],['idle','Idle','happy'],['celebrate','Celebrate','macarena_dance'],['react','React pop','surprised']]},
  {id:'son',name:'Son',role:'loads',file:'assets/player_kyle.glb',x:-1.72,rotY:0.45,height:2.0,
   rows:[['load','Load','pickup'],['idle','Idle','idle_foldarms'],['celebrate','Celebrate','clap'],['react','React pop','happy']]}
 ];
