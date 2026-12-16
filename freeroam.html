@@ -17,44 +17,34 @@
   #topbar { top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px;
     display: flex; align-items: center; gap: 8px; pointer-events: none; }
   #title { padding: 8px 12px; font-size: 15px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
-  #chars { display: flex; gap: 6px; padding: 5px; pointer-events: auto; }
-  #chars button, #emotes button {
-    background: #1d4e63; color: #f4ecd8; border: 1px solid rgba(244,236,216,.4);
-    border-radius: 9px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  #chars button.on, #emotes button.on { background: #b7791f; border-color: #e0a83c; color: #fff; }
-  #emotes { right: 10px; top: 50%; transform: translateY(-50%);
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+  #chars { display: flex; gap: 14px; padding: 8px 12px; pointer-events: auto; }
+  .tab { color: rgba(244,236,216,.62); font-size: 13px; font-weight: 700; cursor: pointer;
+    white-space: nowrap; padding: 2px 0; }
+  .tab.on { color: #ffd76a; text-decoration: underline; text-underline-offset: 4px; }
   #duel { top: calc(58px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     padding: 6px 12px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
     pointer-events: none; display: none; }
-  #emotes button { min-width: 76px; text-align: center; }
-  #weapons { left: 10px; bottom: calc(56px + env(safe-area-inset-bottom));
-    display: flex; gap: 6px; padding: 6px; }
-  #weapons button { background: #1d4e63; color: #f4ecd8; border: 1px solid rgba(244,236,216,.4);
-    border-radius: 9px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  #weapons button.on { background: #b7791f; border-color: #e0a83c; color: #fff; }
+  #weapons { right: 10px; top: calc(10px + env(safe-area-inset-top));
+    display: flex; gap: 14px; padding: 8px 12px; }
   #controls { bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
     padding: 7px 14px; font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; }
   #joy { position: fixed; z-index: 10; left: 18px; bottom: calc(26px + env(safe-area-inset-bottom));
-    width: 118px; height: 118px; border-radius: 50%; display: none;
+    width: 124px; height: 124px; border-radius: 50%; display: block;
     background: rgba(16,42,58,.35); border: 1px solid rgba(244,236,216,.45); touch-action: none; }
   #joyKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
     transform: translate(-50%,-50%); background: rgba(244,236,216,.85);
     border: 2px solid rgba(16,42,58,.55); pointer-events: none; }
-  body.touch #joy { display: block; }
   #fade { position: fixed; inset: 0; z-index: 15; background: #0d5a78; opacity: 0;
     pointer-events: none; transition: opacity .45s ease; }
   #loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
     background: #7fc4d8; color: #10303f; font-size: 17px; font-weight: 700; text-align: center; padding: 20px; }
   @media (max-width: 640px) {
     #title { font-size: 13px; padding: 7px 9px; }
-    #chars button { font-size: 12px; padding: 7px 8px; }
-    #emotes { top: auto; transform: none; bottom: calc(96px + env(safe-area-inset-bottom)); right: 10px; }
-    #emotes button { min-width: 58px; padding: 7px 5px; font-size: 11.5px; }
+    .tab { font-size: 12px; }
+    #chars { gap: 10px; }
+    #weapons { top: calc(56px + env(safe-area-inset-top)); gap: 10px; }
     #duel { top: calc(100px + env(safe-area-inset-top)); font-size: 11.5px; }
-    #controls { display: none; }
-    #weapons { bottom: calc(158px + env(safe-area-inset-bottom)); }
-    #weapons button { font-size: 12px; padding: 7px 8px; }
+    #controls { font-size: 11px; max-width: 50vw; white-space: normal; text-align: center; left: auto; right: 10px; transform: none; }
   }
 </style>
 <script src="assets/wildberry-sfx.js"></script>
@@ -70,32 +60,18 @@
 <div id="topbar">
   <div id="title" class="chip" style="position:static">Bigleaf Bluff</div>
   <div id="chars" class="chip" style="position:static">
-    <button data-char="vickie">Mom</button>
-    <button data-char="kyle" class="on">Son</button>
-    <button data-char="rochelle">Bonus Daughter</button>
+    <span class="tab" data-char="vickie">Mom</span>
+    <span class="tab on" data-char="kyle">Son</span>
+    <span class="tab" data-char="rochelle">Bonus Daughter</span>
   </div>
 </div>
 <div id="duel" class="chip"></div>
-<div id="emotes" class="chip">
-  <button data-act="jump">Jump</button>
-  <button data-act="wave">Wave</button>
-  <button data-act="dance">Dance</button>
-  <button data-act="talk">Talk</button>
-  <button data-act="laugh">Laugh</button>
-  <button data-act="cheer">Cheer</button>
-  <button data-act="point">Point</button>
-  <button data-act="happy">Happy</button>
-  <button data-act="sword" id="swordBtn">Sword</button>
-  <button data-act="attack">Attack</button>
-  <button data-act="block" id="blockBtn">Block</button>
-  <button data-act="dodge">Dodge</button>
-</div>
 <div id="weapons" class="chip">
-  <button data-weapon="rapier">Rapier</button>
-  <button data-weapon="fencing">Fencing</button>
-  <button data-weapon="shortsword">Short sword</button>
+  <span class="tab" data-weapon="rapier">Rapier</span>
+  <span class="tab" data-weapon="fencing">Fencing</span>
+  <span class="tab" data-weapon="shortsword">Short sword</span>
 </div>
-<div id="controls" class="chip">WASD move/strafe &middot; Shift run &middot; Space jump &middot; drag camera &middot; F sword &middot; J/click attack &middot; K/right-click block &middot; Ctrl dodge &middot; Q wave &middot; E dance &middot; T talk &middot; L laugh &middot; P point</div>
+<div id="controls" class="chip">Stick move &middot; tap attack, tap again to combo &middot; hold block &middot; swipe up jump &middot; swipe down roll &middot; drag camera &middot; long-press name emote</div>
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="fade"></div>
 <div id="loading">Loading Bigleaf Bluff</div>
@@ -132,7 +108,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.16;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
@@ -142,18 +118,18 @@ scene.background = new THREE.Color(0x9fd4e6);
 scene.fog = new THREE.Fog(0x9fd4e6, 120, 420);
 const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 900);
 
-const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x4a7a5a, 1.15); scene.add(hemi);
-scene.add(new THREE.AmbientLight(0xbfd9e8, 0.5));
-const sun = new THREE.DirectionalLight(0xfff0d0, 2.5);
+const hemi = new THREE.HemisphereLight(0xf2fbff, 0x7fae72, 1.45); scene.add(hemi);
+scene.add(new THREE.AmbientLight(0xd8ecf4, 0.7));
+const sun = new THREE.DirectionalLight(0xfff3d8, 2.9);
 sun.position.set(34, 48, 22);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
 sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
 sun.shadow.camera.near = 5; sun.shadow.camera.far = 140;
 sun.shadow.bias = -0.0006;
 scene.add(sun); scene.add(sun.target);
-const fill = new THREE.DirectionalLight(0xbcd6ee, 0.75);
+const fill = new THREE.DirectionalLight(0xcfe6f5, 1.15);
 fill.position.set(-26, 18, -22); scene.add(fill);
 
 // ---------- sky, clouds, water ----------
@@ -181,7 +157,7 @@ scene.add(skyDome);
 const clouds = new THREE.Group();
 {
   const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true,
-    emissive: 0x8899aa, emissiveIntensity: 0.25 });
+    emissive: 0xaebfd0, emissiveIntensity: 0.5 });
   let seed = 11; const rnd = () => { seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; };
   for (let i = 0; i < 14; i++) {
     const cloud = new THREE.Group();
@@ -201,7 +177,7 @@ const clouds = new THREE.Group();
 scene.add(clouds);
 
 const water = new THREE.Mesh(new THREE.CircleGeometry(400, 64),
-  new THREE.MeshStandardMaterial({ color: 0x14708f, roughness: 0.32, metalness: 0.08 }));
+  new THREE.MeshStandardMaterial({ color: 0x1d93b8, roughness: 0.42, metalness: 0.0 }));
 water.rotation.x = -Math.PI/2;
 water.position.y = 0;
 scene.add(water);
@@ -217,7 +193,10 @@ function forceOpaque(root) {
     if (o.isMesh) {
       o.frustumCulled = false;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of mats) { m.transparent = false; m.opacity = 1; m.alphaTest = 0; m.depthWrite = true; }
+      for (const m of mats) { m.transparent = false; m.opacity = 1; m.alphaTest = 0; m.depthWrite = true;
+        // Tripo/glTF default metalness 1 with no env map renders near-black.
+        if ('metalness' in m) m.metalness = 0.04;
+        if ('roughness' in m) m.roughness = Math.min(Math.max(m.roughness, 0.55), 0.95); }
     }
   });
 }
@@ -443,7 +422,7 @@ const ALIASES = {
   jumpLand: ['jump_land', 'idle'],
   roll: ['roll', 'jump_start', 'happy'],
   swimIdle: () => ['swim_idle', IDLE_CLIP, 'idle'],
-  swordIdle: () => ['sword_idle', IDLE_CLIP, 'idle'],
+  swordIdle: () => [IDLE_CLIP, 'idle_foldarms', 'idle'],  // sword_idle reads arms-out/T-ish
   swordBlock: () => ['sword_block_idle', 'sword_block', 'sword_idle', IDLE_CLIP, 'idle'],
   blockImpact: () => ['sword_block_impact', 'hit_knockback', 'sword_block', IDLE_CLIP],
   swordWalk: () => ['sword_walk', ...WALK_ORDER],
@@ -483,7 +462,7 @@ function resolveClip(ch, key) {
   return null;
 }
 // sword_attack excluded from the cycle: its mid-frame reads arms-out stylized
-const ATTACK_CYCLE = ['sword_a','sword_b','sword_c','sword_combo','punch_jab','happy'];
+const ATTACK_CHAIN = ['sword_a','sword_b','sword_c','sword_heavy'];  // 4th = finisher
 
 // ---------- character ----------
 // Kyle: curl must read clearly in rest/walk, not subtle — relax is stronger
@@ -581,8 +560,13 @@ class Character {
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     next.clampWhenFinished = !loop;
     next.timeScale = timeScale;
-    next.fadeIn(fade).play();
-    if (this.current && this.current !== next) this.current.fadeOut(fade);
+    next.setEffectiveWeight(1);
+    next.play();
+    // Crossfade keeps total weight at 1; separate fadeIn/fadeOut dips
+    // through the bind (T) pose mid-transition.
+    if (this.current && this.current !== next && fade > 0)
+      this.current.crossFadeTo(next, fade, false);
+    else if (this.current && this.current !== next) this.current.stop();
     this.current = next; this.currentName = name;
     return name;
   }
@@ -593,8 +577,13 @@ class Character {
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     next.clampWhenFinished = !loop;
     next.timeScale = timeScale;
-    next.fadeIn(fade).play();
-    if (this.current && this.current !== next) this.current.fadeOut(fade);
+    next.setEffectiveWeight(1);
+    next.play();
+    // Crossfade keeps total weight at 1; separate fadeIn/fadeOut dips
+    // through the bind (T) pose mid-transition.
+    if (this.current && this.current !== next && fade > 0)
+      this.current.crossFadeTo(next, fade, false);
+    else if (this.current && this.current !== next) this.current.stop();
     this.current = next; this.currentName = name;
     return name;
   }
@@ -624,9 +613,11 @@ class Character {
     }
   }
   reveal() {
+    this.wrap.visible = false;
     this.play('idle', { fade: 0 });
-    this.update(0.016);
-    this.wrap.visible = true;
+    if (this.current) this.current.setEffectiveWeight(1);
+    this.update(0.016);          // idle applied to bones first frame
+    this.wrap.visible = true;    // only now show: never bind/T-pose
   }
 }
 // ---------- world layout ----------
@@ -693,7 +684,7 @@ async function build() {
   isl.rotation.y = 0.6;
   isl.traverse(o => { if (o.isMesh) {
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of mats) if (m.emissive) { m.emissive.setHex(0x24351f); m.emissiveIntensity = 0.55; }
+    for (const m of mats) if (m.emissive) { m.emissive.setHex(0x33512a); m.emissiveIntensity = 0.32; }
   }});
   shadowify(isl, false, true);
   scene.add(isl);
@@ -718,14 +709,14 @@ async function build() {
   // plateau ground + rocky skirt down to the water
   const ground = new THREE.Mesh(
     new THREE.CylinderGeometry(PLATEAU_R + 0.4, PLATEAU_R - 1.2, 0.7, 48),
-    new THREE.MeshStandardMaterial({ color: 0x69a854, roughness: 1 }));
+    new THREE.MeshStandardMaterial({ color: 0x6fb457, roughness: 1 }));
   ground.position.y = PLATEAU_Y - 0.35;
   ground.receiveShadow = true;
   scene.add(ground);
   const skirt = new THREE.Mesh(
     new THREE.CylinderGeometry(PLATEAU_R - 0.6, 5.5, PLATEAU_Y - 0.4, 40, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1, flatShading: true,
-      emissive: 0x241708, emissiveIntensity: 0.4, side: THREE.DoubleSide }));
+    new THREE.MeshStandardMaterial({ color: 0xa8835c, roughness: 1, flatShading: true,
+      emissive: 0x3a2812, emissiveIntensity: 0.25, side: THREE.DoubleSide }));
   skirt.position.y = (PLATEAU_Y - 0.4) / 2 + 0.1;
   scene.add(skirt);
   // sandy rim ring on the plateau edge
@@ -735,8 +726,8 @@ async function build() {
   rim.position.y = PLATEAU_Y + 0.012;
   rim.receiveShadow = true;
   scene.add(rim);
-  const patchMat = new THREE.MeshStandardMaterial({ color: 0x5f9c4c, roughness: 1 });
-  const patchMat2 = new THREE.MeshStandardMaterial({ color: 0x71b259, roughness: 1 });
+  const patchMat = new THREE.MeshStandardMaterial({ color: 0x5da34a, roughness: 1 });
+  const patchMat2 = new THREE.MeshStandardMaterial({ color: 0x65ad50, roughness: 1 });
   [[-6,-2,3.4],[5.5,6.5,2.8],[-2.5,9,2.4],[8,-4,3.0],[-9.5,-6,2.6],[1.5,-10,3.2],[-11,3,2.2],[10.5,4.5,2.0]]
   .forEach(([x,z,r],i)=>{
     const patch = new THREE.Mesh(new THREE.CircleGeometry(r, 24), i%2 ? patchMat : patchMat2);
@@ -747,8 +738,8 @@ async function build() {
   });
 
   // dock + plank (simple planks and posts)
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a5f36, roughness: 0.95 });
-  const woodDark = new THREE.MeshStandardMaterial({ color: 0x6e4a28, roughness: 0.95 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xa57648, roughness: 0.95 });
+  const woodDark = new THREE.MeshStandardMaterial({ color: 0x86603a, roughness: 0.95 });
   const dockGroup = new THREE.Group();
   const dockLen = DOCK.z1 - DOCK.z0;
   const dockDeck = new THREE.Mesh(new THREE.BoxGeometry(DOCK.x * 2 + 0.5, 0.28, dockLen + 1), woodMat);
@@ -940,6 +931,7 @@ const P = {
   rollDir: new THREE.Vector3(), swimT: 0, speedNow: 0,
   hp: 3, skeleton: false, iframes: 0, attackHitT: -1, seq: null, seqT: 0,
   knock: new THREE.Vector3(), lockTarget: null, moveClip: null,
+  comboStep: 0, comboBuffered: false, comboWindowT: 0, comboClip: null,
 };
 const cam = { yaw: 0.35, pitch: 0.34, dist: 8.5, target: new THREE.Vector3(), override: null };
 const keys = new Set();
@@ -958,7 +950,7 @@ function setChar(key, keepSkeleton = false) {
   player.wrap.rotation.y = P.heading;
   refreshWeaponVisibility();
   player.reveal();           // idle applied before the model is shown
-  document.querySelectorAll('#chars button').forEach(b =>
+  document.querySelectorAll('#chars .tab').forEach(b =>
     b.classList.toggle('on', b.dataset.char === key));
   if (typeof updateDuelHud === 'function') updateDuelHud();
 }
@@ -966,8 +958,7 @@ function refreshWeaponVisibility() {
   if (!player) return;
   for (const [id, holder] of Object.entries(player.swords))
     holder.visible = P.sword && id === P.weapon;
-  document.getElementById('swordBtn').classList.toggle('on', P.sword);
-  document.querySelectorAll('#weapons button').forEach(b =>
+  document.querySelectorAll('#weapons .tab').forEach(b =>
     b.classList.toggle('on', P.sword && b.dataset.weapon === P.weapon));
 }
 function setSword(on) {
@@ -993,30 +984,43 @@ function playEmote(name) {
   player.setFingerMode(open ? 'open' : 'relax', P.sword ? 'grip' : (open ? 'open' : 'relax'));
 }
 function attack() {
-  if (!player || P.mode !== 'ground' || P.seq ||
-      ['attack','hit','knockdown','getup','blockImpact'].includes(P.lockKind)) return;
+  if (!player || P.mode !== 'ground' || P.seq) return;
+  if (P.lockKind === 'attack') { P.comboBuffered = true; return; }  // input buffer
+  if (['hit','knockdown','getup','blockImpact'].includes(P.lockKind)) return;
+  const step = P.comboWindowT > 0 ? Math.min(P.comboStep, 3) : 0;
+  const finisher = step === 3;
   const tgt = nearestDuel(4.6);
   if (tgt) {
     P.heading = Math.atan2(tgt.ch.wrap.position.x - P.pos.x,
                            tgt.ch.wrap.position.z - P.pos.z);
-    // lunge step so swings connect instead of whiffing at duel range
     const tp = tgt.ch.wrap.position;
     const dist = Math.hypot(tp.x - P.pos.x, tp.z - P.pos.z);
-    if (dist > 1.5) {
-      P.pos.x += Math.sin(P.heading) * Math.min(0.55, dist - 1.4);
-      P.pos.z += Math.cos(P.heading) * Math.min(0.55, dist - 1.4);
+    const reach = finisher ? 1.15 : 1.45;
+    if (dist > reach) {
+      const lunge = Math.min(finisher ? 0.95 : 0.55, dist - reach + 0.1);
+      P.pos.x += Math.sin(P.heading) * lunge;
+      P.pos.z += Math.cos(P.heading) * lunge;
     }
   }
   if (!P.sword) setSword(true);
-  const avail = ATTACK_CYCLE.filter(n => player.canPlay(n));
-  if (!avail.length) return;
-  const name = avail[P.attackIdx % avail.length];
-  P.attackIdx++;
-  player.playNamed(name, { loop: false, fade: 0.1 });
-  P.lock = Math.min(player.actions[name].getClip().duration, 2.2);
+  let name = ATTACK_CHAIN[step];
+  if (!player.canPlay(name)) name = ATTACK_CHAIN.find(n => player.canPlay(n));
+  if (!name) return;
+  player.playNamed(name, { loop: false, fade: 0.08, timeScale: finisher ? 1.05 : 1.18 });
+  const dur = player.actions[name].getClip().duration / (finisher ? 1.05 : 1.18);
+  P.lock = Math.min(Math.max(dur * 0.8, 0.34), finisher ? 1.5 : 1.05);
   P.lockKind = 'attack';
+  P.comboClip = name;
+  P.comboStep = finisher ? 0 : step + 1;
+  P.comboWindowT = P.lock + (finisher ? 0 : 0.75);
+  P.comboBuffered = false;
+  if (finisher) {
+    const pos = P.pos.clone(); pos.y += 1.25;
+    pos.x += Math.sin(P.heading) * 0.9; pos.z += Math.cos(P.heading) * 0.9;
+    spawnRing(pos, 0xffd76a, 1.7);
+  }
   if (window.WildberrySFX) WildberrySFX.play('swordSwing');
-  P.attackHitT = 0.26;   // blade connects mid-swing
+  P.attackHitT = finisher ? 0.34 : 0.24;
   player.setFingerMode('relax', 'grip');
 }
 function jump() {
@@ -1160,10 +1164,8 @@ function swapDuelSkeleton(d, on) {
   d.ch = on ? d.skeletonCh : d.normalCh;
   d.ch.wrap.position.copy(pos);
   d.ch.wrap.rotation.y = rot;
-  d.ch.wrap.visible = true;
   if (d.kind === 'pirate') pirate = d.ch;
-  d.ch.play('idle', { fade: 0 });
-  d.ch.update(0.016);
+  d.ch.reveal();               // idle first frame, then visible
 }
 function startPlayerKnockdown() {
   P.seq = 'knockdown'; P.seqT = 0;
@@ -1261,7 +1263,7 @@ function npcHit(d) {
   // knockback away from player, stay on plateau
   const away = p.clone().sub(P.pos); away.y = 0;
   if (away.lengthSq() > 0.01) {
-    away.normalize().multiplyScalar(0.55);
+    away.normalize().multiplyScalar(P.comboClip === 'sword_heavy' ? 1.5 : 0.55);
     p.add(away);
     const r = Math.hypot(p.x, p.z);
     if (r > PLATEAU_R - 1) { p.x *= (PLATEAU_R - 1) / r; p.z *= (PLATEAU_R - 1) / r; }
@@ -1332,7 +1334,6 @@ function updateDuel(d, dt) {
         swapDuelSkeleton(d, false);
         d.hp = 3;
         d.ch.wrap.position.copy(d.home);
-        d.ch.wrap.visible = true;
         d.mode = d.kind === 'pirate' ? 'patrol' : 'idle';
         d.ch.reveal();
         if (d.kind === 'edward') d.ch.play('drunk');
@@ -1462,9 +1463,14 @@ function updatePlayer(dt) {
     if (P.attackHitT <= 0) resolvePlayerAttack();
   }
   updatePlayerSeq(dt);
+  if (P.comboWindowT > 0) P.comboWindowT -= dt;
   if (P.lock > 0) {
     P.lock -= dt;
-    if (P.lock <= 0 && !P.seq) P.lockKind = null;
+    if (P.lock <= 0 && !P.seq) {
+      const wasAttack = P.lockKind === 'attack';
+      P.lockKind = null;
+      if (wasAttack && P.comboBuffered) { P.comboBuffered = false; attack(); }
+    }
   }
   const locked = P.lock > 0 && P.lockKind !== 'dodge';
   P.lockTarget = P.sword ? nearestDuel(10) : null;
@@ -1714,32 +1720,66 @@ addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 
 const canvas = renderer.domElement;
-let drag = null;
+const gestures = new Map();
 canvas.addEventListener('pointerdown', e => {
-  canvas.setPointerCapture(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   if (e.pointerType === 'touch') document.body.classList.add('touch');
   if (e.button === 2) { mouseBlock = true; if (!P.sword) setSword(true); }
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: performance.now(), button: e.button };
-});
-canvas.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  drag.moved += Math.abs(dx) + Math.abs(dy);
-  drag.x = e.clientX; drag.y = e.clientY;
-  cam.yaw -= dx * 0.0052;
-  cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.0042, -0.12, 1.15);
-  cam.override = null;
-});
-canvas.addEventListener('pointerup', e => {
-  if (e.button === 2) mouseBlock = false;
-  if (drag && e.pointerId === drag.id) {
-    // a short, still left click is a sword swing; a drag orbits
-    if (drag.button === 0 && e.pointerType === 'mouse' &&
-        drag.moved < 6 && performance.now() - drag.t < 350 && P.sword) attack();
-    drag = null;
+  const g = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY,
+    moved: 0, t: performance.now(), button: e.button, mode: 'pending', holdT: 0 };
+  gestures.set(e.pointerId, g);
+  if (e.button === 0) {
+    g.holdT = setTimeout(() => {
+      if (g.mode === 'pending' && g.moved < 12) {
+        g.mode = 'block';
+        touchBlock = true;
+        if (!P.sword) setSword(true);
+        P.blocking = true;
+      }
+    }, 280);
   }
 });
-canvas.addEventListener('pointercancel', () => { drag = null; mouseBlock = false; });
+canvas.addEventListener('pointermove', e => {
+  const g = gestures.get(e.pointerId);
+  if (!g) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  g.moved += Math.abs(dx) + Math.abs(dy);
+  g.x = e.clientX; g.y = e.clientY;
+  const totalDy = e.clientY - g.sy, totalDx = e.clientX - g.sx;
+  if (g.mode === 'pending' && performance.now() - g.t < 420 &&
+      Math.abs(totalDy) > 64 && Math.abs(totalDy) > Math.abs(totalDx) * 1.4) {
+    g.mode = 'swipe';
+    clearTimeout(g.holdT);
+    if (totalDy < 0) jump(); else dodge();
+    return;
+  }
+  if (g.mode === 'pending' && g.moved > 12) {
+    g.mode = 'orbit';
+    clearTimeout(g.holdT);
+  }
+  if (g.mode === 'orbit') {
+    cam.yaw -= dx * 0.0052;
+    cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.0042, -0.12, 1.15);
+    cam.override = null;
+  }
+});
+function endGesture(e) {
+  const g = gestures.get(e.pointerId);
+  if (e.button === 2) mouseBlock = false;
+  if (!g) return;
+  clearTimeout(g.holdT);
+  if (g.mode === 'block') { touchBlock = false; P.blocking = false; }
+  else if (g.mode === 'pending' && g.button === 0 &&
+           performance.now() - g.t < 300 && g.moved < 12) attack();
+  gestures.delete(e.pointerId);
+}
+canvas.addEventListener('pointerup', endGesture);
+canvas.addEventListener('pointercancel', e => {
+  const g = gestures.get(e.pointerId);
+  if (g) { clearTimeout(g.holdT); if (g.mode === 'block') touchBlock = false; }
+  gestures.delete(e.pointerId);
+  mouseBlock = false;
+});
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => {
   cam.dist = THREE.MathUtils.clamp(cam.dist + Math.sign(e.deltaY) * 0.9, 3.6, 16);
@@ -1760,7 +1800,7 @@ function joySet(e) {
   joyKnob.style.transform = `translate(calc(-50% + ${dx * 34}px), calc(-50% + ${dy * 34}px))`;
 }
 joy.addEventListener('pointerdown', e => {
-  joyId = e.pointerId; joy.setPointerCapture(joyId); joySet(e); e.stopPropagation();
+  joyId = e.pointerId; try { joy.setPointerCapture(joyId); } catch (_) {} joySet(e); e.stopPropagation();
 });
 joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joySet(e); });
 const joyEnd = e => {
@@ -1771,24 +1811,25 @@ const joyEnd = e => {
 joy.addEventListener('pointerup', joyEnd);
 joy.addEventListener('pointercancel', joyEnd);
 
-document.querySelectorAll('#chars button').forEach(b =>
-  b.addEventListener('click', () => setChar(b.dataset.char)));
-document.querySelectorAll('#weapons button').forEach(b =>
+const EMOTE_CYCLE = ['wave','dance','talk','laugh','cheer','point','happy'];
+let emoteIdx = 0;
+document.querySelectorAll('#chars .tab').forEach(b => {
+  let pressT = 0, longFired = false;
+  b.addEventListener('pointerdown', () => {
+    longFired = false;
+    pressT = setTimeout(() => {
+      longFired = true;
+      if (b.dataset.char !== playerKey) setChar(b.dataset.char);
+      playEmote(EMOTE_CYCLE[emoteIdx++ % EMOTE_CYCLE.length]);
+    }, 480);
+  });
+  const end = () => clearTimeout(pressT);
+  b.addEventListener('pointerup', end);
+  b.addEventListener('pointerleave', end);
+  b.addEventListener('click', () => { if (!longFired) setChar(b.dataset.char); });
+});
+document.querySelectorAll('#weapons .tab').forEach(b =>
   b.addEventListener('click', () => setWeapon(b.dataset.weapon)));
-document.querySelectorAll('#emotes button').forEach(b =>
-  b.addEventListener('click', () => {
-    const act = b.dataset.act;
-    if (act === 'jump') jump();
-    else if (act === 'sword') setSword(!P.sword);
-    else if (act === 'attack') attack();
-    else if (act === 'dodge') dodge();
-    else if (act === 'block') {
-      touchBlock = !touchBlock;
-      if (touchBlock && !P.sword) setSword(true);
-      b.classList.toggle('on', touchBlock);
-    }
-    else playEmote(act);
-  }));
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
@@ -1902,6 +1943,7 @@ window.__fr = {
       heading: +P.heading.toFixed(2), mode: P.mode, grounded: P.grounded,
       clip: player ? player.currentName : null, sword: P.sword, weapon: P.weapon, weaponsLive: !!window.__frWeaponsLive,
       blocking: P.blocking, lock: P.lockKind, speed: +P.speedNow.toFixed(2),
+      touchBlock, comboStep: P.comboStep, comboClip: P.comboClip, comboBuffered: P.comboBuffered,
       walkOrder: [...WALK_ORDER], runOrder: [...RUN_ORDER], pirateWalk: PIRATE_WALK, crewWalk: CREW_WALK, crewRun: CREW_RUN,
       clipsLoaded: Object.keys(clipLib).length,
       actions: player ? Object.keys(player.actions) : [],
