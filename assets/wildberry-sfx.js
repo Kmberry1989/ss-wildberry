@@ -1,5 +1,6 @@
 /* S.S. Wildberry procedural SFX — WebAudio synth, no audio files.
    Picks: localStorage wildberrySfxPicks {soundId: variantIndex}
+   Default variant is Deep (2) for every sound; explicit picks win.
    Volume/mute: wildberrySfxVolume (0..1), wildberrySfxMuted ('1'/'0')
    Usage: WildberrySFX.play('cannonFire'); WildberrySFX.startLoop('waves'); */
 (function(){
@@ -118,8 +119,8 @@ var RECIPES={
    tone((1500+i*260)*p.m,(2100+i*200)*p.m,0.08,'sine',0.1*p.g,d,0.03);});},
  chatterQuestion:function(p){tone(880*p.m,1175*p.m,0.17,p.soft,0.13*p.g,0,0.04);
    tone(1175*p.m,1568*p.m,0.24,p.soft,0.13*p.g,0.17,0.04);},
- cannonCreak:function(p){tone(140*p.m,95*p.m,0.4,'sawtooth',0.045*p.g);
-   noise(0.4,'bandpass',700,420,0.05*p.g,0,6);},
+ cannonCreak:function(p){noiseSoft(0.14,480,720*p.m,0.016*p.g,0,3);
+   tone(175*p.m,135*p.m,0.1,'triangle',0.01*p.g,0,0.035);},
  cannonFire:function(p){noise(0.7,'lowpass',900*p.m,60,0.5*p.g);
    tone(120*p.m,38,0.65,'sine',0.55*p.g);noise(0.18,'highpass',1200,3000,0.12,0);},
  bubblePop:function(p){tone(520*p.m,980*p.m,0.09,'sine',0.22*p.g);
@@ -159,9 +160,14 @@ var RECIPES={
    tone((523*Math.pow(1.26,i%3))*p.m,(523*Math.pow(1.26,i%3))*p.m,0.14,p.wave,0.07*p.g,d);});}
 };
 var loops={};
+/* minimum ms between retriggers — aim-drag must never spam the creak */
+var THROTTLE={cannonCreak:900},lastPlayed={};
 function play(id,variant){
  var c=unlock();if(!c||muted)return false;
- var v=(variant!==undefined?variant:(picks[id]||0))|0;
+ if(THROTTLE[id]){var tms=Date.now();
+   if(lastPlayed[id]&&tms-lastPlayed[id]<THROTTLE[id])return false;
+   lastPlayed[id]=tms;}
+ var v=(variant!==undefined?variant:(picks[id]!==undefined?picks[id]:2))|0;
  v=Math.min(2,Math.max(0,v));
  var fn=RECIPES[id];if(!fn)return false;
  try{fn(vp(v));}catch(e){return false;}
@@ -184,7 +190,7 @@ window.WildberrySFX={
    variants:VARIANT_NAMES.slice(),loop:!!LOOP_IDS[s[0]]};}),
  get picks(){return Object.assign({},picks);},
  setPick:setPick,
- getPick:function(id){return picks[id]||0;},
+ getPick:function(id){return picks[id]!==undefined?picks[id]:2;},
  get volume(){return volume;},
  setVolume:function(v){volume=Math.min(1,Math.max(0,+v||0));save();
    if(master)master.gain.value=muted?0:volume;},
