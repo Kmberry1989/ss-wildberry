@@ -61,24 +61,24 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
 const CANDS = {
  crew: [
-  {id:'crew-current', name:'Current', sub:'Elaine walk', file:'crew-current.glb'},
-  {id:'crew-natural', name:'Natural', sub:'new candidate', file:'crew-natural.glb'},
-  {id:'crew-actionforge', name:'ActionForge', sub:'walk loop', file:'crew-actionforge.fbx'},
-  {id:'crew-walking', name:'Walking', sub:'gestures', file:'crew-walking.fbx'},
-  {id:'crew-walking2', name:'Walking 2', sub:'gestures', file:'crew-walking2.fbx'},
-  {id:'crew-happy', name:'Happy Walk', sub:'gestures', file:'happy.fbx'},
-  {id:'crew-happy-elaine', name:'Happy Elaine', sub:'happy_walk', file:'crew-happy-elaine.glb'},
-  {id:'crew-formal', name:'Formal', sub:'upright', file:'formal.fbx'},
+  {id:'crew-unarmed', name:'Unarmed Forward', sub:'natural arms-down', file:'crew_unarmed.glb'},
+  {id:'crew-unarmed2', name:'Unarmed Forward 2', sub:'natural variant', file:'crew_unarmed2.glb'},
+  {id:'crew-walk-plain', name:'Plain Walk', sub:'Mixamo Walk', file:'crew_walk_plain.glb'},
+  {id:'crew-catwalk', name:'Catwalk Strut', sub:'confident stride', file:'crew_catwalk.glb'},
+  {id:'crew-enemy-walk', name:'Enemy Walk', sub:'steady pace', file:'crew_enemy_walk.glb'},
+  {id:'crew-enemy-walk2', name:'Enemy Walk 2', sub:'longer cycle', file:'crew_enemy_walk2.glb'},
+  {id:'crew-holding', name:'Holding Walk', sub:'carrying pose', file:'crew_holding.glb'},
+  {id:'crew-texting', name:'Texting Stroll', sub:'looking down', file:'crew_texting.glb'},
  ],
  pirate: [
-  {id:'pirate-formal', name:'Formal Swagger', sub:'confident', file:'formal.fbx'},
-  {id:'pirate-happy', name:'Happy Strut', sub:'cheerful', file:'happy.fbx'},
-  {id:'pirate-carry', name:'Loot Carry', sub:'carrying', file:'pirate-carry.fbx'},
-  {id:'pirate-briefcase', name:'Briefcase Stroll', sub:'one arm still', file:'pirate-briefcase.fbx'},
-  {id:'pirate-sad', name:'Sad Trudge', sub:'downcast', file:'pirate-sad.fbx'},
-  {id:'pirate-drunk', name:'Drunk Turn', sub:'Edward style', file:'pirate-drunk.fbx'},
-  {id:'pirate-zombie', name:'Zombie Lurch', sub:'skeleton', file:'pirate-zombie.fbx'},
-  {id:'pirate-moonwalk', name:'Moonwalk', sub:'show-off', file:'pirate-moonwalk.glb'},
+  {id:'pirate-orc', name:'Orc Swagger', sub:'heavy stride', file:'pirate_orc.glb'},
+  {id:'pirate-mutant', name:'Mutant Lurch', sub:'uneven gait', file:'pirate_mutant.glb'},
+  {id:'pirate-swordshield', name:'Sword & Shield', sub:'guarded walk', file:'pirate_swordshield.glb'},
+  {id:'pirate-swordshield2', name:'Sword & Shield 2', sub:'guarded variant', file:'pirate_swordshield2.glb'},
+  {id:'pirate-greatsword', name:'Great Sword', sub:'blade-ready', file:'pirate_greatsword.glb'},
+  {id:'pirate-greatsword2', name:'Great Sword 2', sub:'blade variant', file:'pirate_greatsword2.glb'},
+  {id:'pirate-drunk-stumble', name:'Drunk Stumble', sub:'Edward style', file:'pirate_drunk_stumble.glb'},
+  {id:'pirate-sneak', name:'Sneak Walk', sub:'low and quiet', file:'pirate_sneak.glb'},
  ]
 };
 const CHARS=[
@@ -95,7 +95,7 @@ const CHARS=[
  {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
  {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
  {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
-const state={sec:'crew',char:'kyle',cand:{crew:'crew-walking',pirate:'pirate-formal'},picks:{crew:null,pirate:null},cam:'side'};
+const state={sec:'crew',char:'kyle',cand:{crew:'crew-unarmed',pirate:'pirate-orc'},picks:{crew:null,pirate:null},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
