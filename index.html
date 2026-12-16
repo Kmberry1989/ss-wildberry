@@ -70,6 +70,8 @@
   .answers div { padding:8px 0; font-size:14px; }
   #puzzleBtn { bottom:calc(76px + env(safe-area-inset-bottom)); right:10px; position:fixed; z-index:10;
     background:#b7791f; color:#fff; border:1px solid #e0a83c; border-radius:11px; padding:11px 14px; font-size:14px; font-weight:800; cursor:pointer; display:none; }
+  #weatherBtn{top:calc(96px + env(safe-area-inset-top));right:10px;position:fixed;z-index:10;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:8px;padding:6px 9px;font-size:12.5px;font-weight:700;cursor:pointer}
+  @media (max-width:560px){#weatherBtn{top:calc(132px + env(safe-area-inset-top))}}
   #boatBtn{bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);position:fixed;z-index:11;
     background:#b7791f;color:#fff;border:1px solid #e0a83c;border-radius:11px;padding:11px 22px;font-size:15px;font-weight:800;cursor:pointer}
   #hulls{display:none}
@@ -118,6 +120,7 @@
   <span id="coins">0 coins</span>
 </div>
 <button id="logBtn">Log</button>
+<button id="weatherBtn">Clear</button>
 <div id="recap" class="chip"></div>
 <button id="puzzleBtn">Puzzle</button>
 
@@ -222,7 +225,7 @@ function frameCamera() {
 }
 frameCamera();
 
-scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x3d6a7a, 1.15));
+const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x3d6a7a, 1.15); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d8, 2.4);
 sun.position.set(30, 45, 20);
 scene.add(sun);
@@ -233,19 +236,19 @@ scene.add(fill);
 // ---------- sky dome + clouds ----------
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { sunDir: { value: new THREE.Vector3(30,45,20).normalize() } },
+  uniforms: { sunDir: { value: new THREE.Vector3(30,45,20).normalize() },
+    uHorizon:{value:new THREE.Color(0x9fd4e6)}, uMid:{value:new THREE.Color(0x7abfe1)},
+    uZenith:{value:new THREE.Color(0x438dcf)}, uFlash:{value:0} },
   vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `varying vec3 vDir; uniform vec3 sunDir;
+  fragmentShader: `varying vec3 vDir; uniform vec3 sunDir; uniform vec3 uHorizon; uniform vec3 uMid; uniform vec3 uZenith; uniform float uFlash;
     void main(){
       float h = clamp(vDir.y, -0.05, 1.0);
-      vec3 horizon = vec3(0.624,0.831,0.902);
-      vec3 mid = vec3(0.478,0.749,0.882);
-      vec3 zenith = vec3(0.263,0.553,0.816);
+      vec3 horizon = uHorizon; vec3 mid = uMid; vec3 zenith = uZenith;
       vec3 col = mix(horizon, mid, smoothstep(0.0,0.22,h));
       col = mix(col, zenith, smoothstep(0.2,0.75,h));
       float sunAmt = max(dot(normalize(vDir), sunDir), 0.0);
-      col += vec3(1.0,0.88,0.62) * (pow(sunAmt,180.0)*0.9 + pow(sunAmt,10.0)*0.16);
+      col += vec3(1.0,0.88,0.62) * (pow(sunAmt,180.0)*0.9 + pow(sunAmt,10.0)*0.16) + uFlash;
       float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453)/255.0;
       gl_FragColor = vec4(col + dither, 1.0);
       #include <tonemapping_fragment>
@@ -255,8 +258,9 @@ const skyMat = new THREE.ShaderMaterial({
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), skyMat));
 
 const clouds = new THREE.Group();
+let cloudMat;
 {
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true,
+  cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true,
     emissive: 0x8899aa, emissiveIntensity: 0.25 });
   let seed = 7; const rnd = () => { seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; };
   for (let i = 0; i < 16; i++) {
@@ -279,7 +283,7 @@ scene.add(clouds);
 
 // ---------- stylized water ----------
 const waterUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-  uTime: { value: 0 },
+  uTime: { value: 0 }, uAmp: { value: 1 },
   uDeep: { value: new THREE.Color(0x1d6f8e) },
   uShallow: { value: new THREE.Color(0x2e8fb0) },
   uSky: { value: new THREE.Color(0x9fd4e6) },
@@ -290,7 +294,7 @@ waterGeo.rotateX(-Math.PI / 2);
 const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
   uniforms: waterUniforms, fog: true,
   vertexShader: `
-    uniform float uTime;
+    uniform float uTime; uniform float uAmp;
     varying vec3 vNormal; varying vec3 vWorld; varying float vCrest;
     #include <fog_pars_vertex>
     vec3 gerstner(vec2 dir, float steep, float len, vec3 p, inout vec3 tang, inout vec3 binorm) {
@@ -312,7 +316,7 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
       p += gerstner(vec2(1.0,1.0), 0.045, 6.5, position, tang, binorm);
       p += gerstner(vec2(-1.0,-0.4), 0.03, 4.2, position, tang, binorm);
       vNormal = normalize(cross(binorm, tang));
-      vCrest = p.y;
+      p.y *= uAmp; vCrest = p.y;
       vec4 wp = modelMatrix * vec4(p,1.0);
       vWorld = wp.xyz;
       vec4 mvPosition = viewMatrix * wp;
@@ -330,13 +334,13 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
       n = normalize(n + vec3(rip*0.045, 0.0, rip*0.04));
       vec3 viewDir = normalize(cameraPosition - vWorld);
       float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
-      vec3 col = mix(uDeep, uShallow, clamp(vCrest*1.4 + 0.45, 0.0, 1.0));
+      vec3 col = mix(uDeep, uShallow, clamp(vCrest*0.8 + 0.45, 0.0, 1.0));
       col = mix(col, uSky, fres*0.55);
       vec3 hv = normalize(viewDir + uSunDir);
       float spec = pow(max(dot(n, hv), 0.0), 140.0);
       col += vec3(1.0,0.92,0.75) * spec * 0.9;
-      float foam = smoothstep(0.34, 0.5, vCrest + rip*0.05);
-      col = mix(col, vec3(0.96,0.99,1.0), foam*0.38);
+      float foam = smoothstep(0.54, 0.68, vCrest + rip*0.05);
+      col = mix(col, vec3(0.96,0.99,1.0), foam*0.2);
       gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -344,6 +348,67 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
     }`
 }));
 scene.add(water);
+
+// ---------- weather ----------
+const WEATHER = {
+  clear:  { fog:[240,540], fogC:0x9fd4e6, horizon:0x9fd4e6, mid:0x7abfe1, zenith:0x438dcf, sun:2.4, hemi:1.15, cloud:0xffffff, cloudSpeed:1, rain:0, amp:1, wind:1 },
+  cloudy: { fog:[190,520], fogC:0xaebfca, horizon:0xaebfca, mid:0x8fa9ba, zenith:0x5f7f96, sun:1.5, hemi:0.95, cloud:0xc9d2d8, cloudSpeed:1.6, rain:0, amp:1.15, wind:1.4 },
+  rain:   { fog:[150,480], fogC:0x8ba3b2, horizon:0x8ba3b2, mid:0x6d8798, zenith:0x47657a, sun:0.95, hemi:0.8, cloud:0x93a3ad, cloudSpeed:2.4, rain:0.65, amp:1.45, wind:2 },
+  storm:  { fog:[120,430], fogC:0x66798a, horizon:0x66798a, mid:0x4d6174, zenith:0x2e4356, sun:0.6, hemi:0.65, cloud:0x5d6b76, cloudSpeed:3.6, rain:1, amp:1.9, wind:3 }
+};
+let weatherName = 'clear';
+const wCur = { fogNear:240, fogFar:540, sun:2.4, hemi:1.15, cloudSpeed:1, rain:0, amp:1, wind:1,
+  fogC:new THREE.Color(0x9fd4e6), horizon:new THREE.Color(0x9fd4e6), mid:new THREE.Color(0x7abfe1),
+  zenith:new THREE.Color(0x438dcf), cloud:new THREE.Color(0xffffff) };
+let wTarget = WEATHER.clear;
+function setWeather(name){ if(!WEATHER[name]) return; weatherName = name; wTarget = WEATHER[name];
+  dispatchEvent(new CustomEvent('wb:weather',{detail:{weather:name}})); }
+// rain streaks
+const RAIN_N = 900;
+const rainPos = new Float32Array(RAIN_N*3);
+for (let i=0;i<RAIN_N;i++){ rainPos[i*3]=(Math.random()-0.5)*70; rainPos[i*3+1]=Math.random()*42; rainPos[i*3+2]=(Math.random()-0.5)*70; }
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos,3));
+const rainMat = new THREE.PointsMaterial({ color:0xd6ecf7, size:0.34, transparent:true, opacity:0, depthWrite:false });
+const rain = new THREE.Points(rainGeo, rainMat);
+rain.frustumCulled = false; rain.visible = false;
+scene.add(rain);
+let lightningT = 7, flash = 0;
+function updateWeather(dt){
+  const k = Math.min(dt/2, 1), t = wTarget;
+  wCur.fogNear += (t.fog[0]-wCur.fogNear)*k; wCur.fogFar += (t.fog[1]-wCur.fogFar)*k;
+  for (const f of ['sun','hemi','cloudSpeed','rain','amp','wind']) wCur[f] += (t[f]-wCur[f])*k;
+  wCur.fogC.lerp(new THREE.Color(t.fogC), k);
+  wCur.horizon.lerp(new THREE.Color(t.horizon), k);
+  wCur.mid.lerp(new THREE.Color(t.mid), k);
+  wCur.zenith.lerp(new THREE.Color(t.zenith), k);
+  wCur.cloud.lerp(new THREE.Color(t.cloud), k);
+  scene.fog.near = wCur.fogNear; scene.fog.far = wCur.fogFar; scene.fog.color.copy(wCur.fogC);
+  skyMat.uniforms.uHorizon.value.copy(wCur.horizon);
+  skyMat.uniforms.uMid.value.copy(wCur.mid);
+  skyMat.uniforms.uZenith.value.copy(wCur.zenith);
+  if (cloudMat) cloudMat.color.copy(wCur.cloud);
+  waterUniforms.uAmp.value = wCur.amp;
+  rain.visible = wCur.rain > 0.02;
+  rainMat.opacity = wCur.rain * 0.75;
+  if (rain.visible) {
+    rain.position.set(camera.position.x, 0, camera.position.z);
+    const arr = rainGeo.attributes.position.array;
+    const fall = dt * (26 + wCur.wind*6);
+    for (let i=0;i<RAIN_N;i++){ arr[i*3+1] -= fall; arr[i*3] += dt*wCur.wind*2.2;
+      if (arr[i*3+1] < 0) { arr[i*3+1] = 42; arr[i*3] = (Math.random()-0.5)*70; arr[i*3+2] = (Math.random()-0.5)*70; } }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  // gentle lightning in storm, at most about once per 6-10s
+  flash = Math.max(0, flash - dt*3.2);
+  if (weatherName === 'storm') {
+    lightningT -= dt;
+    if (lightningT <= 0) { flash = 0.55; lightningT = 6 + Math.random()*4; }
+  }
+  skyMat.uniforms.uFlash.value = flash * 0.5;
+  sun.intensity = wCur.sun + flash * 1.6;
+  hemi.intensity = wCur.hemi + flash * 0.8;
+}
 
 // ---------- loaders ----------
 const draco = new DRACOLoader();
@@ -729,7 +794,7 @@ async function build() {
   document.getElementById('loading').remove();
   showBanner('Castleberry Cove');
   window.__wildberry = { sailTo, setHull, setPart, boat, crew, ISLANDS, camera, chest, CATALOG,
-    get boatBuild(){return {...boatBuild}},
+    get boatBuild(){return {...boatBuild}}, setWeather, get weather(){return weatherName},
     focusBoat(){ if(!boat) return; const p=boat.position.clone();
       controls.target.copy(p).y=2;
       const out=p.clone().sub(new THREE.Vector3(currentIsland.pos[0],0,currentIsland.pos[1]));
@@ -849,9 +914,10 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.1);
   elapsed += dt;
 
-  waterUniforms.uTime.value = elapsed;
+  waterUniforms.uTime.value = elapsed * (0.8 + wCur.amp*0.25);
+  updateWeather(dt);
   for (const cloud of clouds.children) {
-    cloud.position.x += cloud.userData.speed * dt;
+    cloud.position.x += cloud.userData.speed * wCur.cloudSpeed * dt;
     if (cloud.position.x > 230) cloud.position.x = -230;
   }
 
@@ -875,8 +941,8 @@ function animate() {
     }
     // bobbing
     boat.position.y = Math.sin(elapsed * 1.4) * 0.14;
-    boat.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
-    boat.rotation.x = Math.cos(elapsed * 0.9) * 0.018;
+    boat.rotation.z = Math.sin(elapsed * 1.1) * 0.025 * wCur.wind;
+    boat.rotation.x = Math.cos(elapsed * 0.9) * 0.018 * wCur.wind;
     // cinematic chase camera while sailing: low side angle, island ahead
     if (sailing) {
       const u2 = Math.min(sailing.t / sailing.dur, 1);
@@ -945,9 +1011,11 @@ let role=localStorage.getItem('wb-role')||null;
 let room=localStorage.getItem('wb-room')||null;
 let state=null, saveTimer=null, lastSeen=+(localStorage.getItem('wb-lastSeen')||0);
 const STARTERS=['hull:a','sail:pirate','flag:a','wheel:wooden','seat:pirate'];
-function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',boat:{hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{}};}
+function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',boat:{hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],weather:'clear',island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{}};}
 function migrate(st){st.boat=st.boat||{hull:st.hull||'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
-  st.owned=st.owned||[...STARTERS];st.album=st.album||[];st.hull=st.boat.hull;return st;}
+  st.owned=st.owned||[...STARTERS];st.album=st.album||[];st.weather=st.weather||'clear';st.hull=st.boat.hull;return st;}
+function applyWeather(){if(window.__wildberry&&state)window.__wildberry.setWeather(state.weather||'clear');
+  $('weatherBtn').textContent=(state.weather||'clear').replace(/^./,c=>c.toUpperCase());}
 function applyBoat(){if(!window.__wildberry||!state||!state.boat)return;
   for(const[cat,id]of Object.entries(state.boat))window.__wildberry.setPart(cat,id);}
 function localRooms(){try{return JSON.parse(localStorage.getItem('wb-rooms')||'{}')}catch(e){return{}}}
@@ -1073,14 +1141,14 @@ async function enterRoom(code,create){
   recap();localStorage.setItem('wb-lastSeen',Date.now());
   render();
   if(window.__wildberry){
-    applyBoat();
+    applyBoat();applyWeather();
     const isl=window.__wildberry.ISLANDS.find(i=>i.id===state.island);
     if(isl&&window.__wildberry.currentIsland!==state.island)window.__wildberry.sailTo(isl);
   }
   if(state.chatter&&!state.chatter.logged)openChatter();
   setInterval(async()=>{try{const r=await fetchState();
     if(r&&r.updatedAt>state.updatedAt){state=r;render();
-      state=migrate(state);applyBoat();if($('studioCard').classList.contains('open'))renderStudio();}
+      state=migrate(state);applyBoat();applyWeather();if($('studioCard').classList.contains('open'))renderStudio();}
   }catch(e){}},3500);
 }
 function showPicker(){
@@ -1149,6 +1217,11 @@ function renderAlbum(){
   document.querySelectorAll('#albumGrid img').forEach(img=>img.onclick=()=>{
     const big=$('albumBig');big.src=img.src;big.style.display='block';});
 }
+$('weatherBtn').onclick=()=>{if(!state)return;migrate(state);
+  const order=['clear','cloudy','rain','storm'];
+  state.weather=order[(order.indexOf(state.weather||'clear')+1)%order.length];
+  act(ROLES[role].label+' set weather to '+state.weather);
+  applyWeather();save();};
 $('boatBtn').onclick=()=>{if(!state)return;
   ['puzzleCard','chatterCard','logCard','picker','albumCard'].forEach(id=>$(id).classList.remove('open'));
   $('studioCard').classList.add('open');renderStudio();
