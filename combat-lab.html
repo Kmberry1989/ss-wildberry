@@ -889,7 +889,7 @@ function frame(){
     current.mixer.update(dt);
     for(const f of current.fingers){
       const a=(f.right?GRIP:REST)[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
-      _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
+      _q.setFromAxisAngle(_z,a*(f.right?1:-1)); // left rig mirrored: curl sign flips or wrist/fingers twist backwardf.bone.quaternion.multiply(_q);f.applied=_q.clone();
     }
     current.wrap.rotation.y = Math.PI/2;
     current.wrap.position.x = document.getElementById('dummy').checked ? -0.75 : 0;

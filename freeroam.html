@@ -641,7 +641,7 @@ class Character {
       for (const f of this.fingers[side]) {
         const a = cur[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
         if (Math.abs(a) < 0.001) continue;
-        _q.setFromAxisAngle(_z, a);
+        _q.setFromAxisAngle(_z, a*(side==='R'?1:-1)); // mirrored left rig
         f.bone.quaternion.multiply(_q);
         f.applied = _q.clone();
       }

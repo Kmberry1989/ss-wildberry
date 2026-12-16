@@ -420,7 +420,7 @@ function frame(){
     const k=Math.min(dt/.2,1);
     for(let j=0;j<4;j++)actor.cur[j]+=(target[j]-actor.cur[j])*k;
     for(const f of actor.fingers){const a=actor.cur[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
-      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
+      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)); // mirrored left rigf.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
   }
   controls.update();
   renderer.render(scene,camera);

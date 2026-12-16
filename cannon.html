@@ -383,7 +383,7 @@ function updateActor(actor,dt,phase){
   const curl=1-(actor.openHands||0);
   for(const f of actor.fingers){
     const a=REST[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1)*curl;
-    _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
+    _q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)); // mirrored left rigf.bone.quaternion.multiply(_q);f.applied=_q.clone();
   }
   // looking around: gentle head turns on top of whatever clip is playing
   if(actor.head){

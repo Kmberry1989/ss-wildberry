@@ -1343,7 +1343,7 @@ function frame(){
     current.mixer.update(dt);
     for(const f of current.fingers){
       const a=(document.getElementById('fingers').checked?REST[f.joint-1]:0)*(f.thumb?.8:f.pinky?1.15:1);
-      _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
+      _q.setFromAxisAngle(_z,a*(f.right?1:-1)); // mirrored left rigf.bone.quaternion.multiply(_q);f.applied=_q.clone();
     }
     current.wrap.rotation.y = Math.PI/2;
     if(document.getElementById('forward').checked&&current.oneShot){walkPhase+=dt*speed*2.2;planks.position.x=-(walkPhase%0.55);}

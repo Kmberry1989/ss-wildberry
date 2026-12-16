@@ -409,7 +409,7 @@ function frame(){
     const k=Math.min(dt/.2,1);
     for(let j=0;j<4;j++)current.cur[j]+=(target[j]-current.cur[j])*k;
     for(const f of current.fingers){const a=current.cur[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
-      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
+      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)); // mirrored left rigf.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
     // face profile for side view; forward = deck planks scroll + slight travel bob
     current.wrap.rotation.y = Math.PI/2;
     if(forward&&state.cand[state.sec]){walkPhase+=dt*speed*1.6;planks.position.x=-(walkPhase%0.5);}

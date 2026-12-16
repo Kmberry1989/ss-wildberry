@@ -677,7 +677,7 @@ function applyFingerOverlay() {
     if (typeof fixState !== 'undefined' && fixState.on && fixState.selected === f.bone) continue;
     const grip = f.right && typeof swordState !== 'undefined' && swordState.visible && swordState.holder;
     const a = (grip ? FINGER_GRIP : FINGER_REST)[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
-    _fq.setFromAxisAngle(_fz, a);
+    _fq.setFromAxisAngle(_fz, a*(f.right?1:-1)); // mirrored left rig
     f.bone.quaternion.multiply(_fq);
     f.applied = _fq.clone();
   }
@@ -877,7 +877,7 @@ function proceduralClips() {
     const rest = restPose && restPose.get(normName(b));
     const base = rest ? rest.localQ : f.bone.quaternion.clone();
     const amt = [0.9, 1.0, 0.8, 0.5][f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
-    const curl = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), amt);
+    const curl = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), amt*(f.right?1:-1));
     const curled = base.clone().multiply(curl);
     return track(b, [0,0.8,1.2,2], [base, curled, curled, base]);
   };
