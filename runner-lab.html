@@ -63,48 +63,973 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const CATS={
- run:{name:'Run',loop:true,cands:[
-  {id:'run_standard',name:'Standard Run',sub:'current runner'},
-  {id:'run_elaine',name:'Elaine Run',sub:'quick cycle'},
-  {id:'running_elaine',name:'Elaine Running',sub:'longer cycle'},
-  {id:'jog',name:'Jog',sub:'easy pace'},
-  {id:'jog_gesture',name:'Jogging',sub:'gesture set'},
-  {id:'jog_elaine',name:'Elaine Jog',sub:'relaxed'}]},
- jump:{name:'Jump / Dive',loop:false,cands:[
-  {id:'run_to_dive',name:'Run to Dive',sub:'dive over'},
-  {id:'running_jump',name:'Running Jump',sub:'leap'},
-  {id:'vault_over_box',name:'Vault Over Box',sub:'vault'},
-  {id:'jump_start',name:'Jump Start',sub:'takeoff'},
-  {id:'jump_loop',name:'Jump Loop',sub:'airborne'},
-  {id:'jump_land',name:'Jump Land',sub:'landing'}]},
- roll:{name:'Roll / Slide / Duck',loop:false,cands:[
-  {id:'run_to_roll',name:'Run to Roll',sub:'roll under'},
-  {id:'roll',name:'Roll',sub:'forward roll'},
-  {id:'slide_loop',name:'Slide',sub:'slide under',loop:true},
-  {id:'slide_start',name:'Slide Start',sub:'drop into slide'},
-  {id:'crouch_run',name:'Crouch Run',sub:'duck run',loop:true},
-  {id:'crouch_walk',name:'Crouch Walk',sub:'low walk',loop:true},
-  {id:'dodge',name:'Dodge',sub:'sidestep'}]},
- stumble:{name:'Stumble / Hit',loop:false,cands:[
-  {id:'tripping',name:'Tripping',sub:'trip and recover'},
-  {id:'stumble_back',name:'Stumble Backwards',sub:'knocked back'},
-  {id:'hit_chest',name:'Hit Chest',sub:'stagger'},
-  {id:'hit_head',name:'Hit Head',sub:'recoil'},
-  {id:'hit_knockback',name:'Knockback',sub:'sent back'},
-  {id:'knockdown',name:'Knockdown',sub:'down and up'}]},
- celebrate:{name:'Celebrate',loop:false,cands:[
-  {id:'library/gestures/fist_pump',name:'Fist Pump',sub:'victory pump'},
-  {id:'library/elaines-quest-mixamo/joyful_jump',name:'Joyful Jump',sub:'happy jump'},
-  {id:'library/gestures/excited',name:'Excited',sub:'big excitement'},
-  {id:'library/gestures/chicken_dance',name:'Chicken Dance',sub:'silly classic',loop:true},
-  {id:'library/elaines-quest-mixamo/macarena_dance',name:'Macarena',sub:'macarena dance',loop:true},
-  {id:'library/elaines-quest-mixamo/twist_dance',name:'Twist Dance',sub:'twist',loop:true},
-  {id:'library/elaines-quest-mixamo/ymca_dance',name:'YMCA Dance',sub:'letter arms',loop:true},
-  {id:'library/gestures/silly_dancing',name:'Silly Dancing',sub:'goofy dance',loop:true},
-  {id:'library/gestures/hokey_pokey',name:'Hokey Pokey',sub:'put your foot in',loop:true},
-  {id:'library/double-agent/bow_1046932',name:'Bow',sub:'take a bow'},
-  {id:'library/gestures/hand_raising',name:'Hand Raising',sub:'hands up'},
-  {id:'library/double-agent/butterfly_twirl',name:'Butterfly Twirl',sub:'spin twirl'}]}
+ "run": {
+  "name": "Run",
+  "loop": true,
+  "cands": [
+   {
+    "id": "run_standard",
+    "name": "Standard Run",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-enemy/charge",
+    "name": "Charge",
+    "sub": "Enemy set"
+   },
+   {
+    "id": "library/double-agent/goofy_running",
+    "name": "Goofy Running",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/great-sword/great_sword_run",
+    "name": "Great Sword Run",
+    "sub": "Mixamo Great Sword"
+   },
+   {
+    "id": "library/great-sword/great_sword_run_2",
+    "name": "Great Sword Run (2)",
+    "sub": "Mixamo Great Sword"
+   },
+   {
+    "id": "library/double-agent/idle_to_running",
+    "name": "Idle To Running",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/idle_to_sprint",
+    "name": "Idle To Sprint",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "jog_elaine",
+    "name": "Jog Elaine",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/double-agent/jog_strafe_left",
+    "name": "Jog Strafe Left",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/jog_strafe_right",
+    "name": "Jog Strafe Right",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "jog_gesture",
+    "name": "Jogging",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/double-agent/jogging_with_box",
+    "name": "Jogging With Box",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-enemy/mutant_run",
+    "name": "Mutant Run",
+    "sub": "Enemy set"
+   },
+   {
+    "id": "pistol_run",
+    "name": "Pistol Run",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/pistol_run_2",
+    "name": "Pistol Run 2",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/pistol_run_arc",
+    "name": "Pistol Run Arc",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/pistol_run_arc_2",
+    "name": "Pistol Run Arc 2",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/pistol_run_backward",
+    "name": "Pistol Run Backward",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/pistol_run_backward_arc",
+    "name": "Pistol Run Backward Arc",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/pistol_run_backward_arc_2",
+    "name": "Pistol Run Backward Arc 2",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/rifle_run",
+    "name": "Rifle Run",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "run_elaine",
+    "name": "Run Elaine",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/double-agent/running",
+    "name": "Running",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/running",
+    "name": "Running",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "running_elaine",
+    "name": "Running Elaine",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/slow_jog_backwards",
+    "name": "Slow Jog Backwards",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "sprint_forward",
+    "name": "Sprint Forward",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/standing_sprint_forward",
+    "name": "Standing Sprint Forward",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_run_2",
+    "name": "Sword And Shield Run (2)",
+    "sub": "Mixamo Sword & Shield"
+   },
+   {
+    "id": "sword_run",
+    "name": "Sword Run",
+    "sub": "Mixamo Sword & Shield"
+   },
+   {
+    "id": "library/elaines-quest-enemy/zombie_running",
+    "name": "Zombie Running",
+    "sub": "Enemy set"
+   }
+  ]
+ },
+ "jump": {
+  "name": "Jump / Dive",
+  "loop": false,
+  "cands": [
+   {
+    "id": "run_to_dive",
+    "name": "Run To Dive",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/big_jump",
+    "name": "Big Jump",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/big_jump",
+    "name": "Big Jump",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/great-sword/great_sword_jump",
+    "name": "Great Sword Jump",
+    "sub": "Mixamo Great Sword"
+   },
+   {
+    "id": "library/great-sword/great_sword_jump_2",
+    "name": "Great Sword Jump (2)",
+    "sub": "Mixamo Great Sword"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/hard_landing",
+    "name": "Hard Landing",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/inverted_double_kick_to_kip_up",
+    "name": "Inverted Double Kick To Kip Up",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest/jump",
+    "name": "Jump",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/double-agent/jump",
+    "name": "Jump",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/jump",
+    "name": "Jump",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/jump_from_wall",
+    "name": "Jump From Wall",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/jump_over",
+    "name": "Jump Over",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/jumping",
+    "name": "Jumping",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/jumping",
+    "name": "Jumping",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/jumping_down",
+    "name": "Jumping Down",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/jumping_down",
+    "name": "Jumping Down",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/jumping_spin",
+    "name": "Jumping Spin",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/jumping_up",
+    "name": "Jumping Up",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/landing",
+    "name": "Landing",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/run_to_flip",
+    "name": "Run To Flip",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "running_jump",
+    "name": "Running Jump",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/swing_to_land",
+    "name": "Swing To Land",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_jump",
+    "name": "Sword And Shield Jump",
+    "sub": "Mixamo Sword & Shield"
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_jump_2",
+    "name": "Sword And Shield Jump (2)",
+    "sub": "Mixamo Sword & Shield"
+   },
+   {
+    "id": "vault_over_box",
+    "name": "Vault Over Box",
+    "sub": "Mixamo"
+   }
+  ]
+ },
+ "roll": {
+  "name": "Roll / Slide / Duck",
+  "loop": false,
+  "cands": [
+   {
+    "id": "run_to_roll",
+    "name": "Run To Roll",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/crawling",
+    "name": "Crawling",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouch_cover_to_cover",
+    "name": "Crouch Cover To Cover",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouch_cover_turn",
+    "name": "Crouch Cover Turn",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouch_cover_turn_2",
+    "name": "Crouch Cover Turn 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouch_idle",
+    "name": "Crouch Idle",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "crouch_run",
+    "name": "Crouch Run",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouch_to_prone",
+    "name": "Crouch To Prone",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouch_to_stand",
+    "name": "Crouch To Stand",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouch_walk_strafe_left",
+    "name": "Crouch Walk Strafe Left",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouched_sneaking_left",
+    "name": "Crouched Sneaking Left",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouched_sneaking_left_2",
+    "name": "Crouched Sneaking Left 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouched_sneaking_right",
+    "name": "Crouched Sneaking Right",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouched_sneaking_right_2",
+    "name": "Crouched Sneaking Right 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouched_walking",
+    "name": "Crouched Walking",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/crouching_turn_90_right",
+    "name": "Crouching Turn 90 Right",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "dodge",
+    "name": "Dodge",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "slide_loop",
+    "name": "Slide",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "slide_start",
+    "name": "Slide Start",
+    "sub": "Mixamo Great Sword"
+   },
+   {
+    "id": "slide_exit",
+    "name": "Slide Exit",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest/fallingtoroll",
+    "name": "Falling To Roll",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/great-sword/great_sword_crouching",
+    "name": "Great Sword Crouching",
+    "sub": "Mixamo Great Sword",
+    "loop": true
+   },
+   {
+    "id": "library/great-sword/great_sword_crouching_2",
+    "name": "Great Sword Crouching (2)",
+    "sub": "Mixamo Great Sword",
+    "loop": true
+   },
+   {
+    "id": "library/great-sword/great_sword_crouching_3",
+    "name": "Great Sword Crouching (3)",
+    "sub": "Mixamo Great Sword",
+    "loop": true
+   },
+   {
+    "id": "library/great-sword/great_sword_crouching_4",
+    "name": "Great Sword Crouching (4)",
+    "sub": "Mixamo Great Sword",
+    "loop": true
+   },
+   {
+    "id": "library/great-sword/great_sword_crouching_5",
+    "name": "Great Sword Crouching (5)",
+    "sub": "Mixamo Great Sword",
+    "loop": true
+   },
+   {
+    "id": "library/great-sword/great_sword_crouching_6",
+    "name": "Great Sword Crouching (6)",
+    "sub": "Mixamo Great Sword",
+    "loop": true
+   },
+   {
+    "id": "library/great-sword/great_sword_slide_attack",
+    "name": "Great Sword Slide Attack",
+    "sub": "Mixamo Great Sword"
+   },
+   {
+    "id": "library/double-agent/idle_crouching",
+    "name": "Idle Crouching",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/idle_crouching_2",
+    "name": "Idle Crouching 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/left_cover_sneak",
+    "name": "Left Cover Sneak",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/left_cover_sneak",
+    "name": "Left Cover Sneak",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/left_cover_sneak_2",
+    "name": "Left Cover Sneak 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/low_crawl",
+    "name": "Low Crawl",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/low_crawl_2",
+    "name": "Low Crawl 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/moving_backward_in_crawl_position",
+    "name": "Moving Backward In Crawl Position",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/right_cover_sneak",
+    "name": "Right Cover Sneak",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/right_cover_sneak",
+    "name": "Right Cover Sneak",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/right_cover_sneak_2",
+    "name": "Right Cover Sneak 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/sneak_walk",
+    "name": "Sneak Walk",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/sneak_walk",
+    "name": "Sneak Walk",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/sneak_walk_2",
+    "name": "Sneak Walk 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/sneaking_forward",
+    "name": "Sneaking Forward",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/sneaking_forward_2",
+    "name": "Sneaking Forward 2",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/stand_to_roll",
+    "name": "Stand To Roll",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_crouch",
+    "name": "Sword And Shield Crouch",
+    "sub": "Mixamo Sword & Shield",
+    "loop": true
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_crouch_idle",
+    "name": "Sword And Shield Crouch Idle",
+    "sub": "Mixamo Sword & Shield",
+    "loop": true
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_crouching",
+    "name": "Sword And Shield Crouching",
+    "sub": "Mixamo Sword & Shield",
+    "loop": true
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_crouching_2",
+    "name": "Sword And Shield Crouching (2)",
+    "sub": "Mixamo Sword & Shield",
+    "loop": true
+   },
+   {
+    "id": "library/sword-and-shield/sword_and_shield_crouching_3",
+    "name": "Sword And Shield Crouching (3)",
+    "sub": "Mixamo Sword & Shield",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-enemy/zombie_crawl",
+    "name": "Zombie Crawl",
+    "sub": "Enemy set",
+    "loop": true
+   }
+  ]
+ },
+ "stumble": {
+  "name": "Stumble / Hit",
+  "loop": false,
+  "cands": [
+   {
+    "id": "stumble_back",
+    "name": "Stumble Backwards",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/big_kidney_hit",
+    "name": "Big Kidney Hit",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/drunk_stumbling_walking",
+    "name": "Drunk Stumbling Walking",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/fall_flat",
+    "name": "Fall Flat",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/falling",
+    "name": "Falling",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/falling_down",
+    "name": "Falling Down",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/falling_from_losing_balance",
+    "name": "Falling From Losing Balance",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/falling_into_pool",
+    "name": "Falling Into Pool",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "get_up",
+    "name": "Get Up",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/hit_by_car",
+    "name": "Hit By Car",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/hit_reaction",
+    "name": "Hit Reaction",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/hit_reaction_2",
+    "name": "Hit Reaction 2",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "knockdown",
+    "name": "Knocked Out",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/knocked_unconscious",
+    "name": "Knocked Unconscious",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/light_hit_to_head",
+    "name": "Light Hit To Head",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/medium_hit_to_head",
+    "name": "Medium Hit To Head",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/rifle_kneel_hit_to_back",
+    "name": "Rifle Kneel Hit To Back",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/shoulder_hit_and_fall",
+    "name": "Shoulder Hit And Fall",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/standing_up",
+    "name": "Standing Up",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/stumble_backwards",
+    "name": "Stumble Backwards",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "tripping",
+    "name": "Tripping",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/tripping_2",
+    "name": "Tripping 2",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/wall_crash",
+    "name": "Wall Crash",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "zombie_get_up",
+    "name": "Zombie Get Up",
+    "sub": "Enemy set"
+   },
+   {
+    "id": "library/elaines-quest-enemy/zombie_reaction_hit",
+    "name": "Zombie Reaction Hit",
+    "sub": "Enemy set"
+   },
+   {
+    "id": "library/elaines-quest-enemy/zombie_reaction_hit_1",
+    "name": "Zombie Reaction Hit (1)",
+    "sub": "Enemy set"
+   }
+  ]
+ },
+ "celebrate": {
+  "name": "Celebrate",
+  "loop": false,
+  "cands": [
+   {
+    "id": "library/double-agent/butterfly_twirl",
+    "name": "Butterfly Twirl",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/double-agent/being_cocky",
+    "name": "Being Cocky",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/gestures/being_cocky",
+    "name": "Being Cocky",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/double-agent/bow_1046932",
+    "name": "Bow",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "cheering",
+    "name": "Cheering",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/gestures/cheering_while_sitting",
+    "name": "Cheering While Sitting",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/chicken_dance",
+    "name": "Chicken Dance",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/gestures/chicken_dance",
+    "name": "Chicken Dance",
+    "sub": "Mixamo Gestures",
+    "loop": true
+   },
+   {
+    "id": "clap",
+    "name": "Clap",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/gestures/excited",
+    "name": "Excited",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/gestures/fist_pump",
+    "name": "Fist Pump",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/gestures/hand_raising",
+    "name": "Hand Raising",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "happy",
+    "name": "Happy",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/elaines-quest/happy_walk",
+    "name": "Happy Walk",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "happy_walk",
+    "name": "Happy Walk",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/hip_hop_dancing",
+    "name": "Hip Hop Dancing",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/hip_hop_dancing_1",
+    "name": "Hip Hop Dancing (1)",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/hip_hop_dancing_2",
+    "name": "Hip Hop Dancing (2)",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/joyful_jump",
+    "name": "Joyful Jump",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "laugh",
+    "name": "Laugh",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/laughing",
+    "name": "Laughing",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/macarena_dance",
+    "name": "Macarena Dance",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-enemy/mutant_flexing_muscles",
+    "name": "Mutant Flexing Muscles",
+    "sub": "Enemy set"
+   },
+   {
+    "id": "library/double-agent/rumba_dancing",
+    "name": "Rumba Dancing",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/rumba_dancing",
+    "name": "Rumba Dancing",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/salsa_dancing_1",
+    "name": "Salsa Dancing 1",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/salsa_dancing_4",
+    "name": "Salsa Dancing 4",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/salsa_dancing_5",
+    "name": "Salsa Dancing 5",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/salsa_dancing_6",
+    "name": "Salsa Dancing 6",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/double-agent/salsa_dancing_7",
+    "name": "Salsa Dancing 7",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/gestures/silly_dancing",
+    "name": "Silly Dancing",
+    "sub": "Mixamo Gestures",
+    "loop": true
+   },
+   {
+    "id": "library/gestures/sitting_clap",
+    "name": "Sitting Clap",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/elaines-quest/sittingvictory",
+    "name": "Sitting Victory",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/slide_hip_hop_dance",
+    "name": "Slide Hip Hop Dance",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/gestures/standing_greeting",
+    "name": "Standing Greeting",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/swing_dancing",
+    "name": "Swing Dancing",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "library/elaines-quest-mixamo/twist_dance",
+    "name": "Twist Dance",
+    "sub": "Mixamo",
+    "loop": true
+   },
+   {
+    "id": "wave",
+    "name": "Wave",
+    "sub": "Elaine set"
+   },
+   {
+    "id": "library/double-agent/waving",
+    "name": "Waving",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/waving",
+    "name": "Waving",
+    "sub": "Mixamo"
+   },
+   {
+    "id": "waving",
+    "name": "Waving",
+    "sub": "Mixamo Gestures"
+   },
+   {
+    "id": "library/elaines-quest-mixamo/ymca_dance",
+    "name": "YMCA Dance",
+    "sub": "Mixamo",
+    "loop": true
+   }
+  ]
+ }
 };
 const CHARS=[
  {id:'vickie',name:'Mom',group:'Crew',file:'assets/library/characters/players/player_vickie.glb'},
@@ -121,7 +1046,8 @@ const CHARS=[
  {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
  {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
  {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
-const state={char:'kyle',cat:'run',cand:{run:null,jump:null,roll:null,stumble:null,celebrate:null},picks:{run:null,jump:null,roll:null,stumble:null,celebrate:null},cam:'side'};
+const DEFAULT_PICKS={run:'run_standard',jump:'run_to_dive',roll:'run_to_roll',stumble:'stumble_back',celebrate:'library/double-agent/butterfly_twirl'};
+const state={char:'kyle',cat:'run',cand:{...DEFAULT_PICKS},picks:{...DEFAULT_PICKS},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
