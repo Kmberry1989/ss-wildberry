@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>S.S. Wildberry — Phase 2</title>
+<title>S.S. Wildberry — Phase 3 Boat Studio</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -70,6 +70,27 @@
   .answers div { padding:8px 0; font-size:14px; }
   #puzzleBtn { bottom:calc(76px + env(safe-area-inset-bottom)); right:10px; position:fixed; z-index:10;
     background:#b7791f; color:#fff; border:1px solid #e0a83c; border-radius:11px; padding:11px 14px; font-size:14px; font-weight:800; cursor:pointer; display:none; }
+  #boatBtn{bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);position:fixed;z-index:11;
+    background:#b7791f;color:#fff;border:1px solid #e0a83c;border-radius:11px;padding:11px 22px;font-size:15px;font-weight:800;cursor:pointer}
+  #hulls{display:none}
+  #studioCard{bottom:calc(64px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
+  #studioTabs{display:flex;gap:6px;margin:10px 0}
+  #studioTabs button{flex:1;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:8px;padding:8px 2px;font-size:12.5px;font-weight:700;cursor:pointer}
+  #studioTabs button.on{background:#b7791f;color:#fff}
+  #partGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .part{background:#12394e;border:1px solid rgba(244,236,216,.35);border-radius:11px;padding:12px 8px;color:#f4ecd8;cursor:pointer;text-align:center}
+  .part .nm{font-size:14px;font-weight:700}
+  .part .pr{font-size:12px;color:#ffd97a;font-weight:700;margin-top:4px}
+  .part.equipped{border-color:#e0a83c;background:#5a4310}
+  .part.cant{opacity:.55}
+  .part.shake{animation:wbpartshake .4s}
+  @keyframes wbpartshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #albumCard{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-height:66dvh;overflow-y:auto}
+  #albumGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #albumGrid figure{margin:0}
+  #albumGrid img{width:100%;border-radius:9px;display:block;cursor:pointer}
+  #albumGrid figcaption{font-size:10.5px;color:#cfe3ee;padding:3px 1px;line-height:1.35}
+  #albumBig{width:100%;border-radius:10px;display:none;margin-bottom:8px}
   @media (max-width:560px){ #hud2{top:calc(88px + env(safe-area-inset-top))} #logBtn{top:calc(88px + env(safe-area-inset-top))} #recap{top:calc(132px + env(safe-area-inset-top))} }
 </style>
 <script type="importmap">
@@ -100,6 +121,24 @@
 <div id="recap" class="chip"></div>
 <button id="puzzleBtn">Puzzle</button>
 
+<button id="boatBtn">Boat</button>
+<div id="studioCard" class="card">
+  <h2>Boat Studio</h2>
+  <div class="sub" id="studioCoins"></div>
+  <div id="studioTabs"></div>
+  <div id="partGrid"></div>
+  <div class="rowbtns" style="margin-top:10px">
+    <button id="photoBtn">Photo</button>
+    <button id="albumBtn">Album</button>
+    <button id="closeStudio">Close</button>
+  </div>
+</div>
+<div id="albumCard" class="card">
+  <h2>Photo Album</h2>
+  <img id="albumBig" alt="">
+  <div id="albumGrid"></div>
+  <button class="bigbtn" id="closeAlbum">Close</button>
+</div>
 <div id="picker" class="card">
   <h2>S.S. Wildberry</h2>
   <div class="sub" id="pickerSub">Who is sailing?</div>
@@ -151,7 +190,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 // ---------- renderer / scene ----------
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -160,7 +199,7 @@ stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fd4e6);
-scene.fog = new THREE.Fog(0x9fd4e6, 170, 360);
+scene.fog = new THREE.Fog(0x9fd4e6, 240, 540);
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -168,15 +207,15 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.49;
 controls.minDistance = 8;
-controls.maxDistance = 230;
+controls.maxDistance = 330;
 controls.target.set(0, 1, 0);
 
 function frameCamera() {
   const a = innerWidth / innerHeight;
   if (a < 0.8) { // portrait: high overview so all 7 islands + labels fit
-    camera.position.set(0, 154, 86);
+    camera.position.set(0, 212, 118);
   } else {
-    const d = a < 1.2 ? 92 : 82;
+    const d = a < 1.2 ? 132 : 118;
     camera.position.set(0, d * 0.58, d * 0.84);
   }
   controls.target.set(0, 1, a < 0.8 ? 2 : 7);
@@ -191,13 +230,119 @@ const fill = new THREE.DirectionalLight(0xbcd6ee, 0.55);
 fill.position.set(-25, 18, -20);
 scene.add(fill);
 
-// ---------- water ----------
-const waterGeo = new THREE.PlaneGeometry(340, 340, 56, 56);
+// ---------- sky dome + clouds ----------
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { sunDir: { value: new THREE.Vector3(30,45,20).normalize() } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `varying vec3 vDir; uniform vec3 sunDir;
+    void main(){
+      float h = clamp(vDir.y, -0.05, 1.0);
+      vec3 horizon = vec3(0.624,0.831,0.902);
+      vec3 mid = vec3(0.478,0.749,0.882);
+      vec3 zenith = vec3(0.263,0.553,0.816);
+      vec3 col = mix(horizon, mid, smoothstep(0.0,0.22,h));
+      col = mix(col, zenith, smoothstep(0.2,0.75,h));
+      float sunAmt = max(dot(normalize(vDir), sunDir), 0.0);
+      col += vec3(1.0,0.88,0.62) * (pow(sunAmt,180.0)*0.9 + pow(sunAmt,10.0)*0.16);
+      float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453)/255.0;
+      gl_FragColor = vec4(col + dither, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), skyMat));
+
+const clouds = new THREE.Group();
+{
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true,
+    emissive: 0x8899aa, emissiveIntensity: 0.25 });
+  let seed = 7; const rnd = () => { seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  for (let i = 0; i < 16; i++) {
+    const cloud = new THREE.Group();
+    const puffs = 3 + Math.floor(rnd()*3);
+    for (let j = 0; j < puffs; j++) {
+      const r = 3.2 + rnd()*3.4;
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cloudMat);
+      puff.position.set(j*3.6 - puffs*1.8 + rnd()*1.6, rnd()*1.4, rnd()*2.4 - 1.2);
+      puff.scale.y = 0.55;
+      cloud.add(puff);
+    }
+    const a = rnd()*Math.PI*2, rad = 130 + rnd()*100;
+    cloud.position.set(Math.cos(a)*rad, 72 + rnd()*36, Math.sin(a)*rad);
+    cloud.userData.speed = 0.5 + rnd()*0.8;
+    clouds.add(cloud);
+  }
+}
+scene.add(clouds);
+
+// ---------- stylized water ----------
+const waterUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+  uTime: { value: 0 },
+  uDeep: { value: new THREE.Color(0x1d6f8e) },
+  uShallow: { value: new THREE.Color(0x2e8fb0) },
+  uSky: { value: new THREE.Color(0x9fd4e6) },
+  uSunDir: { value: new THREE.Vector3(30,45,20).normalize() }
+}]);
+const waterGeo = new THREE.PlaneGeometry(560, 560, 150, 150);
 waterGeo.rotateX(-Math.PI / 2);
-const waterBase = waterGeo.attributes.position.array.slice();
-const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({
-  color: 0x2e8fb0, roughness: 0.55, metalness: 0.05, flatShading: true,
-  transparent: false, opacity: 1 }));
+const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
+  uniforms: waterUniforms, fog: true,
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vNormal; varying vec3 vWorld; varying float vCrest;
+    #include <fog_pars_vertex>
+    vec3 gerstner(vec2 dir, float steep, float len, vec3 p, inout vec3 tang, inout vec3 binorm) {
+      float k = 6.28318 / len;
+      float c = sqrt(9.8 / k);
+      vec2 d = normalize(dir);
+      float f = k * (dot(d, p.xz) - c * uTime);
+      float a = steep / k;
+      tang += vec3(-d.x*d.x*steep*sin(f), d.x*steep*cos(f), -d.x*d.y*steep*sin(f));
+      binorm += vec3(-d.x*d.y*steep*sin(f), d.y*steep*cos(f), -d.y*d.y*steep*sin(f));
+      return vec3(d.x*a*cos(f), a*sin(f), d.y*a*cos(f));
+    }
+    void main(){
+      vec3 p = position;
+      vec3 tang = vec3(1.0,0.0,0.0), binorm = vec3(0.0,0.0,1.0);
+      p += gerstner(vec2(1.0,0.3), 0.10, 26.0, position, tang, binorm);
+      p += gerstner(vec2(-0.7,1.0), 0.08, 17.0, position, tang, binorm);
+      p += gerstner(vec2(0.4,-1.0), 0.06, 11.0, position, tang, binorm);
+      p += gerstner(vec2(1.0,1.0), 0.045, 6.5, position, tang, binorm);
+      p += gerstner(vec2(-1.0,-0.4), 0.03, 4.2, position, tang, binorm);
+      vNormal = normalize(cross(binorm, tang));
+      vCrest = p.y;
+      vec4 wp = modelMatrix * vec4(p,1.0);
+      vWorld = wp.xyz;
+      vec4 mvPosition = viewMatrix * wp;
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: `
+    uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSky; uniform vec3 uSunDir; uniform float uTime;
+    varying vec3 vNormal; varying vec3 vWorld; varying float vCrest;
+    #include <fog_pars_fragment>
+    void main(){
+      vec3 n = normalize(vNormal);
+      // fine ripple detail
+      float rip = sin(vWorld.x*1.7 + uTime*1.6) * sin(vWorld.z*1.9 - uTime*1.3);
+      n = normalize(n + vec3(rip*0.045, 0.0, rip*0.04));
+      vec3 viewDir = normalize(cameraPosition - vWorld);
+      float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
+      vec3 col = mix(uDeep, uShallow, clamp(vCrest*1.4 + 0.45, 0.0, 1.0));
+      col = mix(col, uSky, fres*0.55);
+      vec3 hv = normalize(viewDir + uSunDir);
+      float spec = pow(max(dot(n, hv), 0.0), 140.0);
+      col += vec3(1.0,0.92,0.75) * spec * 0.9;
+      float foam = smoothstep(0.34, 0.5, vCrest + rip*0.05);
+      col = mix(col, vec3(0.96,0.99,1.0), foam*0.38);
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`
+}));
 scene.add(water);
 
 // ---------- loaders ----------
@@ -403,20 +548,30 @@ function makeLabel(text) {
 
 // ---------- world data ----------
 const ISLANDS = [
-  { id: 'castleberry', name: 'Castleberry Cove', file: 'island-castleberry-cove.glb', pos: [0, 24] },
-  { id: 'sandy',       name: 'Sandy Steps Isle', file: 'island-sandy-steps-isle.glb', pos: [-22, 6] },
-  { id: 'bigleaf',     name: 'Bigleaf Bluff',    file: 'island-bigleaf-bluff.glb',    pos: [-16, -16] },
-  { id: 'gemshine',    name: 'Gemshine Cay',     file: 'island-gemshine-cay.glb',     pos: [2, -25] },
-  { id: 'snowcap',     name: 'Snowcap Nook',     file: 'island-snowcap-nook.glb',     pos: [19, -16] },
-  { id: 'skullbone',   name: 'Skullbone Bay',    file: 'island-skullbone-bay.glb',    pos: [24, 2] },
-  { id: 'lava',        name: 'Lava Lump',        file: 'island-lava-lump.glb',        pos: [17, 18] },
+  { id: 'castleberry', name: 'Castleberry Cove', file: 'island-castleberry-cove.glb', pos: [0, 38] },
+  { id: 'sandy',       name: 'Sandy Steps Isle', file: 'island-sandy-steps-isle.glb', pos: [-35, 9] },
+  { id: 'bigleaf',     name: 'Bigleaf Bluff',    file: 'island-bigleaf-bluff.glb',    pos: [-26, -26] },
+  { id: 'gemshine',    name: 'Gemshine Cay',     file: 'island-gemshine-cay.glb',     pos: [3, -40] },
+  { id: 'snowcap',     name: 'Snowcap Nook',     file: 'island-snowcap-nook.glb',     pos: [30, -26] },
+  { id: 'skullbone',   name: 'Skullbone Bay',    file: 'island-skullbone-bay.glb',    pos: [38, 3] },
+  { id: 'lava',        name: 'Lava Lump',        file: 'island-lava-lump.glb',        pos: [27, 29] },
 ];
-const ISLAND_W = 15;      // island width in world units
-const DOCK_DIST = 12.5;   // boat stops this far from island center
+const ISLAND_W = 21;      // island width in world units
+const DOCK_DIST = 17.5;   // boat stops this far from island center
 
 const islandObjs = [];
 let boat, crew = {}, npcs = [];
 let hulls = {}, currentHull = 'a';
+const CATALOG = {
+  hull:[{id:'a',name:'Hull A',file:'hull_a.glb',price:0},{id:'b',name:'Hull B',file:'hull_b.glb',price:75},{id:'c',name:'Hull C',file:'hull_c.glb',price:125}],
+  sail:[{id:'pirate',name:'Pirate Sail',file:'sail_pirate.glb',price:0},{id:'a',name:'Sail A',file:'sail_a.glb',price:25},{id:'b',name:'Sail B',file:'sail_b.glb',price:50},{id:'c',name:'Sail C',file:'sail_c.glb',price:75}],
+  flag:[{id:'a',name:'Flag A',file:'flag_a.glb',price:0},{id:'b',name:'Flag B',file:'flag_b.glb',price:25},{id:'c',name:'Flag C',file:'flag_c.glb',price:50},{id:'d',name:'Flag D',file:'flag_d.glb',price:75}],
+  wheel:[{id:'wooden',name:'Wooden Wheel',file:'wheel.glb',price:0},{id:'brass',name:'Brass Wheel',file:'wheel_brass.glb',price:50},{id:'pirate',name:'Pirate Wheel',file:'wheel_pirate.glb',price:75},{id:'aqua',name:'Aqua Wheel',file:'wheel_aqua.glb',price:100}],
+  seat:[{id:'pirate',name:'Pirate Seat',file:'seat.glb',price:0},{id:'cream',name:'Cream Seat',file:'seat_cream.glb',price:25},{id:'teal',name:'Teal Seat',file:'seat_teal.glb',price:50},{id:'royal',name:'Royal Seat',file:'seat_royal.glb',price:125}]
+};
+window.WB_CATALOG = CATALOG;
+let partObjs = {hull:{},sail:{},flag:{},wheel:{},seat:{}};
+let boatBuild = {hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
 let sailing = null, currentIsland = ISLANDS[0];
 const banner = document.getElementById('banner');
 let bannerTimer = 0;
@@ -453,8 +608,7 @@ async function build() {
   // preload everything in parallel (Draco worker pool), then assemble
   const ALL = ['anim_idle.glb','anim_walk.glb','anim_wave.glb','anim_happy.glb',
     ...ISLANDS.map(i => i.file),
-    'hull_a.glb','hull_b.glb','hull_c.glb','sail_pirate.glb','flag_a.glb','wheel.glb',
-    'seat.glb','chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
+    ...Object.values(CATALOG).flat().map(p=>p.file),'chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
     'skeleton_edward.glb','pirate_1.glb'];
   await Promise.all(ALL.map(f => loadAsset(f)));
 
@@ -471,11 +625,11 @@ async function build() {
     const wrap = normalize(g.scene, ISLAND_W, 'x');
     const size = wrap.userData.size;
     // sink the diorama chunk so the waterline sits ~38% up its height
-    wrap.position.set(isl.pos[0], -size.y * 0.16, isl.pos[1]);
+    wrap.position.set(isl.pos[0], -size.y * 0.02, isl.pos[1]);
     wrap.rotation.y = (isl.pos[0] * 7 + isl.pos[1] * 13) % 360 * Math.PI / 180;
     scene.add(wrap);
     isl.wrap = wrap; isl.size = size;
-    isl.topY = size.y * 0.84;
+    isl.topY = size.y * 0.98;
     const label = makeLabel(isl.name);
     label.position.set(isl.pos[0], isl.topY + 2.3, isl.pos[1]);
     label.userData.aspect = label.scale.x / label.scale.y;
@@ -489,39 +643,32 @@ async function build() {
   // boat assembly
   boat = new THREE.Group();
   scene.add(boat);
-  for (const key of ['a', 'b', 'c']) {
-    const g = await loadAsset('hull_' + key + '.glb');
-    const hull = normalize(g.scene, 8, 'z'); // 8 units long
-    hull.position.y = -hull.userData.size.y * 0.42; // draft
-    hull.visible = key === currentHull;
-    hulls[key] = hull;
-    boat.add(hull);
+  const partPlace = {
+    hull:  {norm:[8,'z'],    pos:h=>[0,-h.userData.size.y*0.42,0]},
+    sail:  {norm:[4.6,'y'],  pos:()=>[0,deckYref()-0.9,1.15], dbl:true},
+    flag:  {norm:[1.7,'x'],  pos:()=>[0.35,deckYref()+3.1,1.15], dbl:true},
+    wheel: {norm:[1.25,'y'], pos:()=>[ -0.55,deckYref()-0.75,-2.85], rot:[-0.18,0,0]},
+    seat:  {norm:[1.05,'y'], pos:()=>[1.15,deckYref()-0.75,-2.7], rot:[0,Math.PI,0]}
+  };
+  function deckYref(){ return partObjs.hull.a ? partObjs.hull.a.userData.size.y*0.58 : 1.2; }
+  for (const [cat, parts] of Object.entries(CATALOG)) {
+    for (const part of parts) {
+      const g = await loadAsset(part.file);
+      if (partPlace[cat].dbl) g.scene.traverse(o=>{ if(o.isMesh) o.material.side=THREE.DoubleSide; });
+      const wrap = normalize(g.scene, partPlace[cat].norm[0], partPlace[cat].norm[1]);
+      partObjs[cat][part.id] = wrap;
+      boat.add(wrap);
+    }
   }
-  const deckY = hulls.a.userData.size.y * 0.58;
-
-  const sailG = await loadAsset('sail_pirate.glb');
-  sailG.scene.traverse(o => { if (o.isMesh) o.material.side = THREE.DoubleSide; });
-  const sail = normalize(sailG.scene, 4.6, 'y');
-  sail.position.set(0, deckY - 0.9, 1.15);
-  boat.add(sail);
-
-  const flagG = await loadAsset('flag_a.glb');
-  flagG.scene.traverse(o => { if (o.isMesh) o.material.side = THREE.DoubleSide; });
-  const flag = normalize(flagG.scene, 1.7, 'x');
-  flag.position.set(0.35, deckY + 3.1, 1.15);
-  boat.add(flag);
-
-  const wheelG = await loadAsset('wheel.glb');
-  const wheel = normalize(wheelG.scene, 1.25, 'y');
-  wheel.position.set(-0.55, deckY - 0.75, -2.85);
-  wheel.rotation.x = -0.18;
-  boat.add(wheel);
-
-  const seatG = await loadAsset('seat.glb');
-  const seat = normalize(seatG.scene, 1.05, 'y');
-  seat.position.set(1.15, deckY - 0.75, -2.7);
-  seat.rotation.y = Math.PI;
-  boat.add(seat);
+  hulls = partObjs.hull;
+  const deckY = deckYref();
+  for (const cat of Object.keys(CATALOG)) {
+    for (const [id, wrap] of Object.entries(partObjs[cat])) {
+      wrap.position.set(...partPlace[cat].pos(wrap));
+      if (partPlace[cat].rot) wrap.rotation.set(...partPlace[cat].rot);
+      wrap.visible = boatBuild[cat] === id;
+    }
+  }
 
   const chestG = await loadAsset('chest.glb');
   const chest = normalize(chestG.scene, 0.85, 'x');
@@ -581,7 +728,18 @@ async function build() {
 
   document.getElementById('loading').remove();
   showBanner('Castleberry Cove');
-  window.__wildberry = { sailTo, setHull, boat, crew, ISLANDS, camera, chest, celebrate(){crew.kyle.play('happy');crew.vickie.play('happy');crew.rochelle.play('happy');}, get sailing() { return !!sailing; },
+  window.__wildberry = { sailTo, setHull, setPart, boat, crew, ISLANDS, camera, chest, CATALOG,
+    get boatBuild(){return {...boatBuild}},
+    focusBoat(){ if(!boat) return; const p=boat.position.clone();
+      controls.target.copy(p).y=2;
+      const out=p.clone().sub(new THREE.Vector3(currentIsland.pos[0],0,currentIsland.pos[1]));
+      if(out.lengthSq()<1) out.set(0,0,1); out.normalize();
+      camera.position.copy(p).add(out.multiplyScalar(24)).add(new THREE.Vector3(7,9,0)); },
+    capturePhoto(){ renderer.render(scene,camera);
+      const src=renderer.domElement, c=document.createElement('canvas');
+      c.width=320; c.height=Math.round(320*src.height/src.width);
+      c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+      return c.toDataURL('image/jpeg',0.68); }, celebrate(){crew.kyle.play('happy');crew.vickie.play('happy');crew.rochelle.play('happy');}, get sailing() { return !!sailing; },
     get currentIsland() { return currentIsland.id; } };
 
   // deep-link poses for screenshots / sharing: ?hull=c&goto=skullbone&pose=arrived|sailing
@@ -619,7 +777,7 @@ function sailTo(island) {
   const midB = baseMid.clone().sub(perp.clone().multiplyScalar(from.distanceTo(to) * 0.2));
   const mid = clearance(midA) >= clearance(midB) ? midA : midB;
   const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
-  sailing = { island, curve, t: 0, dur: THREE.MathUtils.clamp(from.distanceTo(to) / 6.5, 3.2, 7) };
+  sailing = { island, curve, t: 0, dur: THREE.MathUtils.clamp(from.distanceTo(to) / 7.5, 4.5, 9) };
   crew.kyle.play('walk'); crew.vickie.play('idle'); crew.rochelle.play('wave');
   dispatchEvent(new CustomEvent('wb:sail',{detail:{island:island.id}}));
 }
@@ -635,14 +793,17 @@ function arrive(island) {
 }
 
 // ---------- hull switcher ----------
-function setHull(key) {
-  if (!hulls[key]) return;
-  currentHull = key;
-  for (const [k, h] of Object.entries(hulls)) h.visible = k === key;
-  document.querySelectorAll('#hulls button').forEach(b =>
-    b.classList.toggle('on', b.dataset.hull === key));
-  dispatchEvent(new CustomEvent('wb:hull',{detail:{hull:key}}));
+function setPart(cat, id) {
+  if (!partObjs[cat] || !partObjs[cat][id]) return false;
+  boatBuild[cat] = id;
+  for (const [k, o] of Object.entries(partObjs[cat])) o.visible = k === id;
+  if (cat === 'hull') { currentHull = id;
+    document.querySelectorAll('#hulls button').forEach(b =>
+      b.classList.toggle('on', b.dataset.hull === id)); }
+  dispatchEvent(new CustomEvent('wb:part',{detail:{cat,id}}));
+  return true;
 }
+function setHull(key) { setPart('hull', key); }
 document.querySelectorAll('#hulls button').forEach(b =>
   b.addEventListener('click', () => setHull(b.dataset.hull)));
 document.getElementById('assetsBtn').addEventListener('click', () =>
@@ -659,6 +820,13 @@ renderer.domElement.addEventListener('pointerup', e => {
   const moved = Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]);
   downPos = null;
   if (moved > 7 || performance.now() - downTime > 450) return;
+  if (sailing) { // tap skips the cinematic
+    boat.position.copy(sailing.curve.getPoint(1));
+    boat.rotation.y = Math.atan2(sailing.island.pos[0] - boat.position.x,
+                                 sailing.island.pos[1] - boat.position.z);
+    arrive(sailing.island);
+    return;
+  }
   const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects(islandObjs, false);
@@ -681,14 +849,11 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.1);
   elapsed += dt;
 
-  // water waves
-  const pos = waterGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = waterBase[i * 3], z = waterBase[i * 3 + 2];
-    pos.array[i * 3 + 1] = Math.sin(x * 0.16 + elapsed * 1.1) * 0.16 +
-                           Math.cos(z * 0.19 + elapsed * 0.8) * 0.16;
+  waterUniforms.uTime.value = elapsed;
+  for (const cloud of clouds.children) {
+    cloud.position.x += cloud.userData.speed * dt;
+    if (cloud.position.x > 230) cloud.position.x = -230;
   }
-  pos.needsUpdate = true; // flatShading derives face normals in-shader
 
   if (boat) {
     const prev = boat.position.clone();
@@ -712,17 +877,24 @@ function animate() {
     boat.position.y = Math.sin(elapsed * 1.4) * 0.14;
     boat.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
     boat.rotation.x = Math.cos(elapsed * 0.9) * 0.018;
-    // camera follow while sailing; dolly in from overview distance
+    // cinematic chase camera while sailing: low side angle, island ahead
     if (sailing) {
-      if (camera.position.distanceTo(boat.position) > 46) {
-        const want = boat.position.clone().add(new THREE.Vector3(13, 16, 21));
-        camera.position.lerp(want, Math.min(dt * 0.9, 1));
-        controls.target.lerp(boat.position.clone().setY(2), Math.min(dt * 1.6, 1));
-      } else {
-        const delta = boat.position.clone().sub(prev); delta.y = 0;
-        camera.position.add(delta);
-        controls.target.add(delta);
+      const u2 = Math.min(sailing.t / sailing.dur, 1);
+      const tan2 = sailing.curve.getTangent(Math.min(u2, 0.999)); tan2.y = 0; tan2.normalize();
+      const side = new THREE.Vector3(-tan2.z, 0, tan2.x);
+      const want = boat.position.clone().add(tan2.clone().multiplyScalar(-17))
+        .add(side.multiplyScalar(5)).add(new THREE.Vector3(0, 5.5 + (1-u2)*9, 0));
+      camera.position.lerp(want, Math.min(dt * 2.8, 1));
+      const look = boat.position.clone().add(tan2.multiplyScalar(7)).setY(2.5);
+      controls.target.lerp(look, Math.min(dt * 2.2, 1));
+      const targetFov = 50 + Math.sin(u2 * Math.PI) * 8;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov += (targetFov - camera.fov) * Math.min(dt * 2, 1);
+        camera.updateProjectionMatrix();
       }
+    } else if (Math.abs(camera.fov - 50) > 0.05) {
+      camera.fov += (50 - camera.fov) * Math.min(dt * 2.5, 1);
+      camera.updateProjectionMatrix();
     }
     for (const ch of Object.values(crew)) ch.update(dt);
     for (const ch of npcs) ch.update(dt);
@@ -772,7 +944,12 @@ const FB=(window.WILDBERRY_FIREBASE_CONFIG&&window.WILDBERRY_FIREBASE_CONFIG.dat
 let role=localStorage.getItem('wb-role')||null;
 let room=localStorage.getItem('wb-room')||null;
 let state=null, saveTimer=null, lastSeen=+(localStorage.getItem('wb-lastSeen')||0);
-function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{}};}
+const STARTERS=['hull:a','sail:pirate','flag:a','wheel:wooden','seat:pirate'];
+function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',boat:{hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{}};}
+function migrate(st){st.boat=st.boat||{hull:st.hull||'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
+  st.owned=st.owned||[...STARTERS];st.album=st.album||[];st.hull=st.boat.hull;return st;}
+function applyBoat(){if(!window.__wildberry||!state||!state.boat)return;
+  for(const[cat,id]of Object.entries(state.boat))window.__wildberry.setPart(cat,id);}
 function localRooms(){try{return JSON.parse(localStorage.getItem('wb-rooms')||'{}')}catch(e){return{}}}
 function mirror(){try{return JSON.parse(localStorage.getItem('wb-state-'+room)||'null')}catch(e){return null}}
 async function fetchState(){
@@ -889,21 +1066,21 @@ function recap(){
 async function enterRoom(code,create){
   room=code;localStorage.setItem('wb-room',room);localStorage.setItem('wb-role',role);
   let remote=null;try{remote=await fetchState();}catch(e){}
-  state=remote||blank();
+  state=migrate(remote||blank());
   if(!remote)await pushState().catch(()=>{});
   state.crew[role]=Date.now();act(ROLES[role].label+' came aboard');save();
   $('picker').classList.remove('open');
   recap();localStorage.setItem('wb-lastSeen',Date.now());
   render();
   if(window.__wildberry){
-    if(state.hull)window.__wildberry.setHull(state.hull);
+    applyBoat();
     const isl=window.__wildberry.ISLANDS.find(i=>i.id===state.island);
     if(isl&&window.__wildberry.currentIsland!==state.island)window.__wildberry.sailTo(isl);
   }
   if(state.chatter&&!state.chatter.logged)openChatter();
   setInterval(async()=>{try{const r=await fetchState();
     if(r&&r.updatedAt>state.updatedAt){state=r;render();
-      if(window.__wildberry&&state.hull)window.__wildberry.setHull(state.hull);}
+      state=migrate(state);applyBoat();if($('studioCard').classList.contains('open'))renderStudio();}
   }catch(e){}},3500);
 }
 function showPicker(){
@@ -932,7 +1109,61 @@ $('closeLog').onclick=()=>$('logCard').classList.remove('open');
 addEventListener('wb:arrive',e=>{if(!state)return;state.island=e.detail.island;
   act(ROLES[role].label+' sailed to '+NAMES[state.island]);save();
   setTimeout(()=>{if(!state.chatter||state.chatter.logged)openPuzzle();},700);});
-addEventListener('wb:hull',e=>{if(!state||state.hull===e.detail.hull)return;state.hull=e.detail.hull;save();});
+addEventListener('wb:part',e=>{if(!state)return;migrate(state);
+  if(state.boat[e.detail.cat]===e.detail.id)return;
+  state.boat[e.detail.cat]=e.detail.id;state.hull=state.boat.hull;save();});
+// Phase 3 studio
+let studioTab='hull';
+function partName(cat,id){const p=(window.WB_CATALOG[cat]||[]).find(x=>x.id===id);return p?p.name:id;}
+function renderStudio(){
+  if(!state||!window.WB_CATALOG)return;migrate(state);
+  $('studioCoins').textContent=state.coins+' coins';
+  const cats=Object.keys(window.WB_CATALOG);
+  $('studioTabs').innerHTML=cats.map(c=>'<button data-cat="'+c+'" class="'+(c===studioTab?'on':'')+'">'+c[0].toUpperCase()+c.slice(1)+'</button>').join('');
+  document.querySelectorAll('#studioTabs button').forEach(b=>b.onclick=()=>{studioTab=b.dataset.cat;renderStudio();});
+  $('partGrid').innerHTML=window.WB_CATALOG[studioTab].map(p=>{
+    const key=studioTab+':'+p.id,owned=state.owned.includes(key),eq=state.boat[studioTab]===p.id;
+    const label=eq?'Equipped':owned?'Owned':p.price+' coins';
+    return '<button class="part'+(eq?' equipped':'')+(!owned&&state.coins<p.price?' cant':'')+'" data-part="'+p.id+'"><div class="nm">'+p.name+'</div><div class="pr">'+label+'</div></button>';
+  }).join('');
+  document.querySelectorAll('#partGrid .part').forEach(b=>b.onclick=()=>tapPart(studioTab,b.dataset.part,b));
+}
+function tapPart(cat,id,el){
+  const p=window.WB_CATALOG[cat].find(x=>x.id===id),key=cat+':'+id;
+  if(!state.owned.includes(key)){
+    if(state.coins<p.price){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return;}
+    state.coins-=p.price;state.owned.push(key);
+    act(ROLES[role].label+' bought '+p.name);
+  }
+  state.boat[cat]=id;state.hull=state.boat.hull;
+  act(ROLES[role].label+' equipped '+p.name);
+  if(window.__wildberry)window.__wildberry.setPart(cat,id);
+  save();renderStudio();
+}
+function renderAlbum(){
+  migrate(state);
+  $('albumBig').style.display='none';
+  $('albumGrid').innerHTML=state.album.length?[...state.album].reverse().map((ph,i)=>
+    '<figure><img src="'+ph.img+'" data-i="'+i+'"><figcaption>'+ph.caption+'</figcaption></figure>').join('')
+    :'<div class="logentry">No photos yet.</div>';
+  document.querySelectorAll('#albumGrid img').forEach(img=>img.onclick=()=>{
+    const big=$('albumBig');big.src=img.src;big.style.display='block';});
+}
+$('boatBtn').onclick=()=>{if(!state)return;
+  ['puzzleCard','chatterCard','logCard','picker','albumCard'].forEach(id=>$(id).classList.remove('open'));
+  $('studioCard').classList.add('open');renderStudio();
+  if(window.__wildberry)window.__wildberry.focusBoat();};
+$('closeStudio').onclick=()=>$('studioCard').classList.remove('open');
+$('albumBtn').onclick=()=>{renderAlbum();$('studioCard').classList.remove('open');$('albumCard').classList.add('open');};
+$('closeAlbum').onclick=()=>$('albumCard').classList.remove('open');
+$('photoBtn').onclick=()=>{if(!state||!window.__wildberry)return;migrate(state);
+  const img=window.__wildberry.capturePhoto();
+  const caption=Object.entries(state.boat).map(([c,id])=>partName(c,id)).join(' / ')+' — '+ROLES[role].label+', '+new Date().toLocaleDateString();
+  state.album.push({img,caption,role,at:Date.now()});
+  if(state.album.length>12)state.album=state.album.slice(-12);
+  act(ROLES[role].label+' took a boat photo');
+  save();renderAlbum();$('studioCard').classList.remove('open');$('albumCard').classList.add('open');};
+window.__wb3={renderStudio,renderAlbum,tapPart,get tab(){return studioTab},set tab(v){studioTab=v}};
 window.__wb2={get state(){return state},get role(){return role},get room(){return room},QUESTIONS,WORDS,openPuzzle,openChatter};
 if(role&&room){const iv=setInterval(()=>{if(window.__wildberry){clearInterval(iv);enterRoom(room,false);}},300);
   setTimeout(()=>{clearInterval(iv);if(!state)enterRoom(room,false);},6000);}
