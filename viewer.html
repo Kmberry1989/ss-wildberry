@@ -157,7 +157,7 @@
       <button class="primary" id="loadAnimFolder">Load animations folder</button>
       <button id="loadAnims">Load animation files</button>
     </div>
-    <div class="sub">Load the whole <b>animations</b> folder for all 207 categorized clips at once, or pick individual files.</div>
+    <div class="sub" id="animLibraryNote">Loading the animation library…</div>
     <div class="btnrow">
       <select id="clipCat" style="flex:1"></select>
     </div>
@@ -233,7 +233,7 @@ const ROSTER = [
                'skeleton_kyle.glb','skeleton_vickie.glb','skeleton_rochelle.glb',
                'play_kyle.fbx','play_vickie.fbx','play_rochelle.fbx',
                'skeleton_kyle.fbx','skeleton_vickie.fbx','skeleton_rochelle.fbx']],
-  ['NPCs', ['pirate_1.glb','pirate_2.glb','pirate_3.glb','skeleton_edward.glb',
+  ['NPCs', ['pirate_1.glb','pirate_2.glb','pirate_3.glb','pirate_4.glb','skeleton_edward.glb',
             'skeleton_pirate_1.glb','tribal_1.glb',
             'pirate_1.fbx','pirate_2.fbx','pirate_3.fbx','pirate_4.fbx',
             'skeleton_edward.fbx','skeleton_pirate1.fbx','tribal_1.fbx']],
@@ -332,7 +332,7 @@ const fbxLoader = new FBXLoader();
 const files = new Map();       // filename -> File (loaded from disk)
 let currentModel = null, currentName = '', mixer = null, action = null;
 let skeletonHelper = null, wireMode = 'solid', spinOn = false, wireClones = [], lastStats = null, fpsFrames = 0, fpsTime = 0, fps = 0;
-let clips = [];                // {name, clip, source}
+let clips = [];                // {name, category, clip, source}; library entries start with clip:null (lazy)
 let currentClip = null, playing = true, loopOn = true, inPlace = true;
 
 function setStatus(msg) { statusEl.textContent = msg; }
@@ -666,13 +666,55 @@ function adaptClip(clip) {
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
 
-function playClip(entry) {
+// Library clips are listed from the manifest without downloading their
+// GLBs; the file is fetched and parsed on first play, then cached on the
+// entry (clip + sourceScene) so replays and retargeting reuse it.
+function loadLibraryClip(entry) {
+  if (entry.clip) return Promise.resolve(entry);
+  if (entry._loading) return entry._loading;
+  entry._loading = (async () => {
+    const url = 'assets/animations/' +
+      entry.file.split('/').map(encodeURIComponent).join('/');
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const parsed = await parseModel(await r.arrayBuffer(), entry.file);
+    const a = parsed.animations.find(x => x.duration > 0.05) || parsed.animations[0];
+    if (!a) throw new Error('no animation in ' + entry.file);
+    entry.clip = a; entry.sourceScene = parsed.scene; entry.duration = a.duration;
+    return entry;
+  })().catch(e => { entry._loading = null; throw e; });
+  return entry._loading;
+}
+
+let clipLoadSeq = 0; // a newer click wins over a still-loading library clip
+async function playClip(entry) {
+  if (entry && entry.source === 'library' && !entry.clip) {
+    const seq = ++clipLoadSeq;
+    // Keep the current pose/clip playing until the library clip is ready:
+    // no stopping the action, no resetPose, so the model never T-poses.
+    setStatus('Loading ' + entry.name + ' from library…');
+    entry.pending = true; renderClipList();
+    try { await loadLibraryClip(entry); }
+    catch(e) {
+      entry.pending = false;
+      if (seq === clipLoadSeq) {
+        setStatus('Could not load ' + entry.name + ' from library — ' + e.message);
+        renderClipList();
+      }
+      return;
+    }
+    entry.pending = false;
+    if (seq !== clipLoadSeq) return; // superseded by a newer pick
+  } else {
+    clipLoadSeq++; // cancel any pending library load
+  }
   currentClip = entry;
   if (action) { action.stop(); action = null; }
   document.getElementById('clipName').textContent = entry ? entry.name : 'No animation';
   if (!entry || !mixer) { renderClipList(); return; }
   resetPose();
-  const adapted = (entry.source === 'loaded' || entry.source === 'builtin')
+  const adapted = (entry.source === 'loaded' || entry.source === 'builtin' ||
+                   entry.source === 'library')
     ? (retargetClip(entry) || adaptClip(entry.clip)) : adaptClip(entry.clip);
   if (!adapted.tracks.length) { setStatus('No matching bones for ' + entry.name + ' on ' + currentName); renderClipList(); return; }
   action = mixer.clipAction(adapted);
@@ -766,13 +808,14 @@ const ANIM_CATEGORIES = [
   'Hit, death & falls', 'Drunk & silly', 'Magic & special', 'Other',
 ];
 function categorizeClip(name) {
-  const n = name.toLowerCase().replace(/_mixamo_fit_inplace_anim_only/g, '');
+  const n = name.toLowerCase().replace(/_mixamo_fit_inplace_anim_only/g, '')
+    .replace(/[_-]+/g, ' ');
   const has = (...words) => words.some(w => n.includes(w));
   if (has('drunk', 'zombie')) return 'Drunk & silly';
   if (has('spell', 'sparkle', 'flying')) return 'Magic & special';
-  if (n.startsWith('idle_') && !has('talking')) return 'Idle & standing';
+  if (n.startsWith('idle ') && !has('talking')) return 'Idle & standing';
   if (has('pistol', 'sword', 'melee', 'punch', 'shield')) return 'Combat & weapons';
-  if (has('hit_', 'death', 'knockback', 'falling')) return 'Hit, death & falls';
+  if (has('hit ', 'death', 'knockback', 'falling')) return 'Hit, death & falls';
   if (has('dance', 'dancing', 'hokey', 'chicken', 'moonwalk', 'jumprope')) return 'Dance & celebration';
   if (has('sitting', 'sit to', 'stand to sit', 'standingup', 'laying', 'laytoidle',
           'sleeping', 'waking', 'yawn')) return 'Sitting, laying & sleep';
@@ -798,15 +841,24 @@ function categorizeClip(name) {
 }
 let clipCategory = 'All categories', clipSearch = '';
 
+function clipHaystack(c) {
+  return [c.name, c.rawName, c.origin, c.category, c.file]
+    .filter(Boolean).join(' ').toLowerCase().replace(/[_-]+/g, ' ');
+}
+
 function renderClipList() {
-  // category dropdown with live counts
+  // category dropdown with live counts (library + loaded + embedded)
   const sel = document.getElementById('clipCat');
   const counts = {};
-  for (const c of clips) if (c.source === 'loaded' || c.source === 'embedded')
-    counts[c.category] = (counts[c.category] || 0) + 1;
+  for (const c of clips)
+    if (c.source === 'library' || c.source === 'loaded' || c.source === 'embedded')
+      counts[c.category] = (counts[c.category] || 0) + 1;
   const total = Object.values(counts).reduce((a,b) => a+b, 0);
+  // Known categories first, then any extra categories the manifest brings.
+  const extraCats = Object.keys(counts)
+    .filter(c => c && !ANIM_CATEGORIES.includes(c)).sort();
   sel.innerHTML = '';
-  for (const cat of ['All categories', ...ANIM_CATEGORIES]) {
+  for (const cat of ['All categories', ...ANIM_CATEGORIES, ...extraCats]) {
     if (cat !== 'All categories' && !counts[cat]) continue;
     const o = document.createElement('option');
     o.value = cat;
@@ -816,36 +868,84 @@ function renderClipList() {
   sel.value = [...sel.options].some(o => o.value === clipCategory) ? clipCategory : 'All categories';
   clipCategory = sel.value;
   const el = document.getElementById('clipList'); el.innerHTML = '';
-  const groups = [['embedded','In this model'],['loaded','Loaded animations'],['builtin','Built-in'],['test','Rig tests']];
+  const frag = document.createDocumentFragment();
+  const query = clipSearch.replace(/[_-]+/g, ' ');
+  const groups = [['embedded','In this model'],['library','Library'],
+                  ['loaded','Loaded animations'],['builtin','Built-in'],['test','Rig tests']];
   for (const [src, label] of groups) {
     const list = clips.filter(c => c.source === src)
       .filter(c => src === 'builtin' || src === 'test' ||
         clipCategory === 'All categories' || c.category === clipCategory)
-      .filter(c => !clipSearch || c.name.toLowerCase().includes(clipSearch))
+      .filter(c => !query || clipHaystack(c).includes(query))
       .sort((a,b) => a.name.localeCompare(b.name));
     if (!list.length) continue;
     const g = document.createElement('div'); g.className = 'group';
-    g.textContent = (src === 'loaded' && clipCategory !== 'All categories')
-      ? label + ' — ' + clipCategory : label;
-    el.appendChild(g);
+    g.textContent = label +
+      ((src === 'library' || src === 'loaded') && clipCategory !== 'All categories'
+        ? ' — ' + clipCategory : '') + ' (' + list.length + ')';
+    frag.appendChild(g);
     for (const c of list) {
       const b = document.createElement('button');
-      b.className = 'item' + (c === currentClip ? ' active' : '');
-      b.innerHTML = `<span></span><span class="tag">${c.clip.duration.toFixed(2)}s</span>`;
+      b.className = 'item' + (c === currentClip || c.pending ? ' active' : '');
+      const dur = c.clip ? c.clip.duration : c.duration;
+      b.innerHTML = `<span></span><span class="tag">${dur != null ? dur.toFixed(2) + 's' : ''}</span>`;
       b.children[0].textContent = c.name;
+      if (c.origin) b.title = c.origin;
       b.onclick = () => { playClip(c); document.getElementById('rightPanel').classList.remove('open'); };
-      el.appendChild(b);
+      frag.appendChild(b);
     }
   }
   const stop = document.createElement('button');
   stop.className = 'item'; stop.innerHTML = '<span>Stop / bind pose</span>';
   stop.onclick = () => {
+    clipLoadSeq++; // cancel any pending library load
     if (action) action.stop(); action = null; currentClip = null;
     resetPose();
     document.getElementById('clipName').textContent = 'Bind pose';
     renderClipList();
   };
-  el.appendChild(stop);
+  frag.appendChild(stop);
+  el.appendChild(frag);
+}
+
+// List every converted library clip from the manifest without downloading
+// any GLB; each entry lazy-loads on first play (see loadLibraryClip).
+// Manifest clips: {name, display?, category?, file, bytes, duration, source}
+// where file may be a subpath like 'library/<source>/<slug>.glb'.
+async function loadAnimationLibrary() {
+  const note = document.getElementById('animLibraryNote');
+  try {
+    const r = await fetch('assets/animations/manifest.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const manifest = await r.json();
+    const list = Array.isArray(manifest) ? manifest : (manifest.clips || []);
+    clips = clips.filter(c => c.source !== 'library');
+    // Curated game clips duplicate library entries (same source); list each
+    // source once, preferring the library/ copy.
+    const librarySources = new Set(list
+      .filter(c => c && c.file && c.file.startsWith('library/') && c.source)
+      .map(c => c.source));
+    for (const c of list) {
+      if (!c || !c.file) continue;
+      if (!c.file.startsWith('library/') && c.source && librarySources.has(c.source)) continue;
+      const name = c.display || c.name || c.file.replace(/\.glb$/i, '');
+      let category = c.category || categorizeClip(c.name || name);
+      if (!c.category && category === 'Other' && c.source)
+        category = categorizeClip((c.name || name) + ' ' + c.source);
+      clips.push({ name, rawName: c.name || name, category,
+                   duration: typeof c.duration === 'number' ? c.duration : null,
+                   file: c.file, origin: c.source || '',
+                   source: 'library', clip: null, sourceScene: null });
+    }
+    const n = clips.filter(c => c.source === 'library').length;
+    if (note) note.innerHTML = 'Library included: <b>' + n + ' clips</b>, ' +
+      'loaded on tap. Folder/file load is optional for extra clips.';
+  } catch(e) {
+    // e.g. file:// where fetch is blocked: panel still works with folder load.
+    if (note) note.textContent = 'Animation library could not be loaded here ' +
+      '(it needs the hosted page). Load the animations folder or pick files instead.';
+  }
+  renderClipList();
 }
 
 async function ingestFiles(fileList, asAnimation) {
@@ -1341,6 +1441,7 @@ function tick() {
 }
 tick();
 
+loadAnimationLibrary();
 (async () => {
   try {
     const walk = await parseModel(b64ToBuffer(BUILTIN_WALK), 'walking.glb');
