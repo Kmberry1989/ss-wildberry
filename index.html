@@ -190,6 +190,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // ---------- renderer / scene ----------
 const stage = document.getElementById('stage');
@@ -645,6 +646,7 @@ const FLOAT_Y = 6.6;      // island base floats this far above the water
 
 const islandObjs = [];
 let boat, crew = {}, npcs = [];
+let creatures = null, updateCreatures = null;
 let hulls = {}, currentHull = 'a';
 const CATALOG = {
   hull:[{id:'a',name:'Hull A',file:'hull_a.glb',price:0},{id:'b',name:'Hull B',file:'hull_b.glb',price:75},{id:'c',name:'Hull C',file:'hull_c.glb',price:125}],
@@ -693,7 +695,7 @@ async function build() {
   const ALL = ['anim_idle.glb','anim_walk.glb','anim_wave.glb','anim_happy.glb',
     ...ISLANDS.map(i => i.file),
     ...Object.values(CATALOG).flat().map(p=>p.file),'chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
-    'skeleton_edward.glb','pirate_1.glb'];
+    'skeleton_edward.glb','pirate_1.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
   await Promise.all(ALL.map(f => loadAsset(f)));
 
   // animations first (shared source skeletons)
@@ -825,6 +827,319 @@ async function build() {
   pirate.mixer.setTime(2.1);
   npcs.push(pirate);
 
+
+  // ---------- creatures (rigged, code-driven) ----------
+  const creatureSrc = {};
+  for (const n of ['seagull','captain_chatter','shark','dolphin','whale','mourning_gecko','monkey'])
+    creatureSrc[n] = (await loadAsset(n + '.glb')).scene;
+  function makeCreature(name, scale, feetOffset = 0) {
+    const model = cloneSkinned(creatureSrc[name]);
+    forceOpaque(model);
+    const bones = {};
+    model.traverse(o => { if (o.isBone) bones[o.name] = o; });
+    const inner = new THREE.Group();
+    inner.position.y = feetOffset;
+    inner.add(model);
+    const holder = new THREE.Group();
+    holder.scale.setScalar(scale);
+    holder.add(inner);
+    return { name, holder, model, bones, scale, phase: Math.random() * Math.PI * 2 };
+  }
+  const setRot = (c, bone, x, y, z) => { const b = c.bones[bone]; if (b) b.rotation.set(x, y, z); };
+
+  // seagull flock circling islands + trailing gulls
+  const gulls = [];
+  ISLANDS.forEach((isl, i) => {
+    const g = makeCreature('seagull', 1.3 + (i % 3) * 0.16);
+    g.kind = 'circle'; g.island = isl;
+    g.radius = 19 + (i * 3.7) % 11;
+    g.height = 8 + (i * 2.3) % 7;
+    g.speed = (i % 2 ? -1 : 1) * (0.10 + (i % 4) * 0.015);
+    g.angle = i * 0.9;
+    scene.add(g.holder); gulls.push(g);
+  });
+  const trailGulls = [];
+  for (let i = 0; i < 3; i++) {
+    const g = makeCreature('seagull', 1.25 + i * 0.14);
+    g.kind = 'trail'; g.slot = i;
+    g.holder.position.set(boat.position.x, 9 + i * 1.6, boat.position.z);
+    scene.add(g.holder); trailGulls.push(g);
+  }
+
+  // Captain Chatter perched on the stern, rides the boat
+  const chatter = makeCreature('captain_chatter', 0.9, 0.5);
+  chatter.holder.position.set(-1.28, deckY - 0.28, -3.42);
+  chatter.holder.rotation.y = 0.35;
+  boat.add(chatter.holder);
+  let chatterFlutter = 0, chatterCardWasOpen = false;
+  window.__wbChatterFlutter = () => { chatterFlutter = 1.8; };
+
+  // sharks circling open water
+  const sharks = [];
+  [[0, 0, 25, 0.055, 0], [72, -58, 19, -0.07, 2.4]].forEach(([cx, cz, r, sp, a0]) => {
+    const s = makeCreature('shark', 4.5);
+    s.cx = cx; s.cz = cz; s.radius = r; s.speed = sp; s.angle = a0;
+    scene.add(s.holder); sharks.push(s);
+  });
+  let boatRock = 0, bumpCooldown = 20;
+
+  // dolphin pair
+  const dolphins = [];
+  for (let i = 0; i < 2; i++) {
+    const d = makeCreature('dolphin', 3.0);
+    d.slot = i;
+    scene.add(d.holder); dolphins.push(d);
+  }
+
+  // whale on a slow deep-water circuit + spout particles
+  const whale = makeCreature('whale', 11);
+  whale.angle = 2.2;
+  scene.add(whale.holder);
+  const SPOUT_N = 130;
+  const spoutPos = new Float32Array(SPOUT_N * 3);
+  const spoutVel = new Float32Array(SPOUT_N * 3);
+  const spoutGeo = new THREE.BufferGeometry();
+  spoutGeo.setAttribute('position', new THREE.BufferAttribute(spoutPos, 3));
+  const spout = new THREE.Points(spoutGeo, new THREE.PointsMaterial({
+    color: 0xeaf7ff, size: 0.55, transparent: true, opacity: 0.85, depthWrite: false }));
+  spout.frustumCulled = false; spout.visible = false;
+  scene.add(spout);
+  let spoutLife = 0, spoutTimer = 6;
+
+  // gecko + monkey on Bigleaf Bluff, parented to the island wrap (ride the bob)
+  const bigleaf = ISLANDS.find(i => i.id === 'bigleaf');
+  const gecko = makeCreature('mourning_gecko', 1.0, 0.3);
+  gecko.holder.position.set(bigleaf.pos[0] + 3.6, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] + 2.4);
+  scene.add(gecko.holder);
+  bigleaf.wrap.updateMatrixWorld(true);
+  bigleaf.wrap.attach(gecko.holder);
+  gecko.base = gecko.holder.position.clone();
+  gecko.target = gecko.base.clone(); gecko.pause = 0; gecko.heading = 0;
+
+  const monkey = makeCreature('monkey', 1.18, 0.5);
+  monkey.holder.position.set(bigleaf.pos[0] - 4.0, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] - 1.8);
+  scene.add(monkey.holder);
+  bigleaf.wrap.updateMatrixWorld(true);
+  bigleaf.wrap.attach(monkey.holder);
+  monkey.base = monkey.holder.position.clone();
+  monkey.target = monkey.base.clone(); monkey.pause = 2; monkey.heading = 0; monkey.wave = 0;
+
+  creatures = { gulls, trailGulls, chatter, sharks, dolphins, whale, gecko, monkey };
+  updateCreatures = (dt) => {
+    const t = elapsed;
+    const storm = weatherName === 'storm', rainW = weatherName === 'rain';
+    const calm = storm ? 0.35 : rainW ? 0.65 : 1; // creatures settle in bad weather
+    const flap = (c, freq, amp) => {
+      const glide = 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.45 + c.phase * 3));
+      const a = Math.sin(t * freq + c.phase * 7) * amp * glide * calm + 0.12;
+      setRot(c, 'wing_l_1', 0, 0, -a); setRot(c, 'wing_r_1', 0, 0, a);
+      setRot(c, 'wing_l_2', 0, 0, -a * 0.55); setRot(c, 'wing_r_2', 0, 0, a * 0.55);
+      setRot(c, 'tail', Math.sin(t * 2.1 + c.phase) * 0.12, 0, 0);
+      setRot(c, 'head', 0, Math.sin(t * 0.7 + c.phase * 5) * 0.3, 0);
+    };
+    // flock
+    for (const g of gulls) {
+      g.angle += g.speed * dt * (storm ? 1.5 : 1);
+      const isl = g.island;
+      const bob = Math.sin(t * 0.45 + isl.phase) * 0.55;
+      const h = isl.baseY + isl.size.y + g.height * (storm ? 0.45 : 1) + Math.sin(t * 0.8 + g.phase) * 1.1;
+      g.holder.position.set(isl.pos[0] + Math.cos(g.angle) * g.radius, h + bob,
+                            isl.pos[1] + Math.sin(g.angle) * g.radius);
+      const dir = Math.sign(g.speed);
+      g.holder.rotation.set(0, Math.atan2(-Math.sin(g.angle) * dir, Math.cos(g.angle) * dir), dir * 0.38);
+      flap(g, storm ? 13 : 9, 0.75);
+    }
+    // trailing gulls: follow the boat while sailing, circle it when docked
+    for (const g of trailGulls) {
+      g.holder.visible = !storm;
+      if (!g.holder.visible) continue;
+      const bp = boat.position;
+      let want;
+      if (sailing) {
+        const back = new THREE.Vector3(Math.sin(boat.rotation.y), 0, Math.cos(boat.rotation.y));
+        const side = new THREE.Vector3(back.z, 0, -back.x);
+        want = bp.clone().add(back.multiplyScalar(-8 - g.slot * 2.6))
+          .add(side.multiplyScalar((g.slot - 1) * 3.4 + Math.sin(t * 0.9 + g.phase) * 1.2));
+        want.y = 6.4 + g.slot * 1.5 + Math.sin(t * 1.3 + g.phase) * 0.7;
+      } else {
+        const a = t * 0.22 + g.slot * 2.1;
+        want = new THREE.Vector3(bp.x + Math.cos(a) * 13, 10.5 + g.slot * 1.4, bp.z + Math.sin(a) * 13);
+      }
+      const prev = g.holder.position.clone();
+      g.holder.position.lerp(want, Math.min(dt * (sailing ? 1.6 : 0.9), 1));
+      const vel = g.holder.position.clone().sub(prev);
+      if (vel.lengthSq() > 1e-6)
+        g.holder.rotation.y = Math.atan2(vel.x, vel.z);
+      g.holder.rotation.z = Math.sin(t * 0.9 + g.phase) * 0.25;
+      flap(g, 10, 0.8);
+    }
+    // Captain Chatter
+    {
+      const card = document.getElementById('chatterCard');
+      const open = card && card.classList.contains('open');
+      if (open && !chatterCardWasOpen) chatterFlutter = Math.max(chatterFlutter, 1.8);
+      chatterCardWasOpen = open;
+      chatterFlutter = Math.max(0, chatterFlutter - dt);
+      const excite = chatterFlutter > 0 ? Math.min(chatterFlutter, 1) : 0;
+      const hop = excite * Math.abs(Math.sin(t * 9)) * 0.16;
+      chatter.holder.position.y = deckY - 0.28 + hop + Math.sin(t * 2.2) * 0.015;
+      chatter.holder.rotation.y = 0.35 + Math.sin(t * 0.55) * 0.4 + excite * Math.sin(t * 7) * 0.25;
+      const a = 0.08 + excite * (0.55 + Math.sin(t * 16) * 0.45);
+      setRot(chatter, 'wing_l_1', 0, 0, -a); setRot(chatter, 'wing_r_1', 0, 0, a);
+      setRot(chatter, 'wing_l_2', 0, 0, -a * 0.5); setRot(chatter, 'wing_r_2', 0, 0, a * 0.5);
+      setRot(chatter, 'head', storm ? 0.35 : Math.sin(t * 1.7) * 0.14,
+             Math.sin(t * 0.8) * 0.55, Math.sin(t * 1.1) * 0.12);
+      setRot(chatter, 'tail_1', 0.15 + Math.sin(t * 2.6) * 0.12, 0, 0);
+      setRot(chatter, 'tail_2', 0.15 + Math.sin(t * 2.6 + 0.7) * 0.15, 0, 0);
+    }
+    // sharks
+    bumpCooldown -= dt;
+    for (const s of sharks) {
+      s.angle += s.speed * dt;
+      const x = s.cx + Math.cos(s.angle) * s.radius;
+      const z = s.cz + Math.sin(s.angle) * s.radius;
+      const dir = Math.sign(s.speed);
+      s.holder.position.set(x, (storm ? -1.7 : -0.68) + Math.sin(t * 0.9 + s.phase) * 0.14, z);
+      s.holder.rotation.set(0, Math.atan2(-Math.sin(s.angle) * dir, Math.cos(s.angle) * dir), 0);
+      const w = Math.sin(t * 2.6 + s.phase);
+      setRot(s, 'spine_2', 0, w * 0.10, 0);
+      setRot(s, 'spine_3', 0, Math.sin(t * 2.6 + s.phase - 0.6) * 0.16, 0);
+      setRot(s, 'spine_4', 0, Math.sin(t * 2.6 + s.phase - 1.2) * 0.22, 0);
+      setRot(s, 'tail', 0, Math.sin(t * 2.6 + s.phase - 1.8) * 0.34, 0);
+      setRot(s, 'pectoral_l', 0, 0, -0.15 + Math.sin(t * 2.6 + s.phase) * 0.08);
+      setRot(s, 'pectoral_r', 0, 0, 0.15 - Math.sin(t * 2.6 + s.phase) * 0.08);
+      // rare gentle bump if a shark passes close to the boat
+      if (bumpCooldown <= 0 && !sailing &&
+          Math.hypot(x - boat.position.x, z - boat.position.z) < 7.5) {
+        boatRock = 1; bumpCooldown = 45 + Math.random() * 30;
+      }
+    }
+    boatRock = Math.max(0, boatRock - dt * 0.55);
+    window.__wbBoatRock = Math.sin(t * 7) * 0.055 * boatRock;
+    // dolphins
+    for (const d of dolphins) {
+      d.holder.visible = !storm;
+      if (!d.holder.visible) continue;
+      const cyc = (t * 0.24 + d.slot * 0.5) % 1;
+      const arc = Math.sin(cyc * Math.PI);
+      if (sailing) {
+        const fwd = new THREE.Vector3(Math.sin(boat.rotation.y), 0, Math.cos(boat.rotation.y));
+        const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
+        const along = -4 + cyc * 13;
+        d.holder.position.copy(boat.position)
+          .add(fwd.multiplyScalar(along))
+          .add(side.multiplyScalar(d.slot ? 5.2 : -5.2));
+        d.holder.position.y = -1.15 + arc * 3.1;
+        d.holder.rotation.set(-Math.cos(cyc * Math.PI) * 0.85, boat.rotation.y, 0, 'YXZ');
+      } else {
+        const a = t * 0.16 + d.slot * 2.6;
+        const c = ISLANDS[0];
+        d.holder.position.set(c.pos[0] + Math.cos(a) * 17, -1.15 + arc * 2.4 * calm,
+                              c.pos[1] + Math.sin(a) * 17);
+        d.holder.rotation.set(-Math.cos(cyc * Math.PI) * 0.7, Math.atan2(-Math.sin(a), Math.cos(a)), 0, 'YXZ');
+      }
+      const beat = Math.sin(t * 7 + d.phase) * 0.3;
+      setRot(d, 'spine_3', beat * 0.4, 0, 0);
+      setRot(d, 'spine_4', beat * 0.6, 0, 0);
+      setRot(d, 'tail', -beat, 0, 0);
+      setRot(d, 'pectoral_l', 0, 0, -0.2); setRot(d, 'pectoral_r', 0, 0, 0.2);
+    }
+    // whale
+    {
+      whale.angle += dt * 0.021;
+      const R = 84;
+      const x = Math.cos(whale.angle) * R, z = Math.sin(whale.angle) * R;
+      const breachCyc = (t % 34) / 34;
+      const breaching = !storm && breachCyc > 0.82;
+      const bk = breaching ? Math.sin((breachCyc - 0.82) / 0.18 * Math.PI) : 0;
+      whale.holder.position.set(x, -1.3 + Math.sin(t * 0.35) * 0.3 + bk * 3.0, z);
+      whale.holder.rotation.set(-bk * 0.55, Math.atan2(-Math.sin(whale.angle), Math.cos(whale.angle)), bk * 0.18, 'YXZ');
+      const w = Math.sin(t * 1.5);
+      setRot(whale, 'spine_3', w * 0.07, 0, 0);
+      setRot(whale, 'spine_4', Math.sin(t * 1.5 - 0.7) * 0.11, 0, 0);
+      setRot(whale, 'tail', -Math.sin(t * 1.5 - 1.4) * 0.2, 0, 0);
+      setRot(whale, 'pectoral_l_1', 0, 0, -0.25 + Math.sin(t * 1.1) * 0.12);
+      setRot(whale, 'pectoral_r_1', 0, 0, 0.25 - Math.sin(t * 1.1) * 0.12);
+      setRot(whale, 'pectoral_l_2', 0, 0, -0.15); setRot(whale, 'pectoral_r_2', 0, 0, 0.15);
+      // spout when surfacing
+      spoutTimer -= dt;
+      if (spoutTimer <= 0 && !storm && whale.holder.position.y > -1.7) {
+        spoutTimer = 9 + Math.random() * 7;
+        spoutLife = 1.4; spout.visible = true;
+        const head = whale.holder.position.clone()
+          .add(new THREE.Vector3(Math.sin(whale.holder.rotation.y), 0, Math.cos(whale.holder.rotation.y)).multiplyScalar(3.4));
+        head.y = whale.holder.position.y + 1.9;
+        for (let i = 0; i < SPOUT_N; i++) {
+          spoutPos.set([head.x, head.y, head.z], i * 3);
+          spoutVel.set([(Math.random() - 0.5) * 1.6, 3.6 + Math.random() * 2.4, (Math.random() - 0.5) * 1.6], i * 3);
+        }
+      }
+      if (spoutLife > 0) {
+        spoutLife -= dt;
+        for (let i = 0; i < SPOUT_N; i++) {
+          spoutVel[i * 3 + 1] -= dt * 5.5;
+          spoutPos[i * 3] += spoutVel[i * 3] * dt;
+          spoutPos[i * 3 + 1] += spoutVel[i * 3 + 1] * dt;
+          spoutPos[i * 3 + 2] += spoutVel[i * 3 + 2] * dt;
+        }
+        spoutGeo.attributes.position.needsUpdate = true;
+        spout.material.opacity = Math.min(spoutLife, 1) * 0.85;
+        if (spoutLife <= 0) spout.visible = false;
+      }
+    }
+    // gecko scurry + monkey wander (local space on Bigleaf)
+    const wander = (c, speed, radius, hopAmp) => {
+      if (storm) { c.pause = Math.max(c.pause, 1); }
+      if (c.pause > 0) { c.pause -= dt; return 0; }
+      const to = c.target.clone().sub(c.holder.position); to.y = 0;
+      const dist = to.length();
+      if (dist < 0.25) {
+        c.pause = 1.2 + Math.random() * 3.2;
+        const a = Math.random() * Math.PI * 2, r = Math.random() * radius;
+        c.target.copy(c.base).add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+        return 0;
+      }
+      to.normalize();
+      c.holder.position.add(to.multiplyScalar(speed * dt * calm));
+      c.heading = Math.atan2(to.x, to.z);
+      c.holder.rotation.y = c.heading;
+      c.holder.position.y = c.base.y + Math.abs(Math.sin(t * 7 + c.phase)) * hopAmp;
+      return 1;
+    };
+    const gMove = wander(gecko, 1.5, 2.6, 0.03);
+    const legSwing = gMove ? Math.sin(t * 13) * 0.55 : 0;
+    setRot(gecko, 'leg_fl_1', legSwing, 0, -0.15); setRot(gecko, 'leg_br_1', legSwing, 0, 0.15);
+    setRot(gecko, 'leg_fr_1', -legSwing, 0, 0.15); setRot(gecko, 'leg_bl_1', -legSwing, 0, -0.15);
+    setRot(gecko, 'head', 0, Math.sin(t * 0.9) * 0.5, Math.sin(t * 1.7) * 0.1);
+    setRot(gecko, 'tail_1', -0.1, Math.sin(t * 1.8) * 0.22, 0);
+    setRot(gecko, 'tail_2', -0.12, Math.sin(t * 1.8 + 0.8) * 0.3, 0);
+    setRot(gecko, 'tail_3', -0.12, Math.sin(t * 1.8 + 1.6) * 0.36, 0);
+    setRot(gecko, 'spine_2', 0, gMove ? Math.sin(t * 6.5) * 0.14 : 0, 0);
+
+    const mMove = wander(monkey, 1.15, 3.0, 0.22);
+    monkey.wave = Math.max(0, monkey.wave - dt);
+    if (!mMove && monkey.wave <= 0 && Math.random() < dt * 0.14) monkey.wave = 2.2;
+    const armSwing = mMove ? Math.sin(t * 7) * 0.6 : Math.sin(t * 1.6) * 0.08;
+    setRot(monkey, 'arm_l_1', armSwing, 0, -0.25);
+    if (monkey.wave > 0) {
+      setRot(monkey, 'arm_r_1', 0, 0, 2.35);
+      setRot(monkey, 'arm_r_2', 0, 0, 0.5 + Math.sin(t * 10) * 0.55);
+    } else {
+      setRot(monkey, 'arm_r_1', -armSwing, 0, 0.25);
+      setRot(monkey, 'arm_r_2', -0.3, 0, 0);
+    }
+    setRot(monkey, 'arm_l_2', -0.35, 0, 0);
+    setRot(monkey, 'leg_l_1', mMove ? Math.sin(t * 7) * 0.55 : 0, 0, 0);
+    setRot(monkey, 'leg_r_1', mMove ? -Math.sin(t * 7) * 0.55 : 0, 0, 0);
+    setRot(monkey, 'leg_l_2', mMove ? Math.max(0, -Math.sin(t * 7)) * 0.7 : 0, 0, 0);
+    setRot(monkey, 'leg_r_2', mMove ? Math.max(0, Math.sin(t * 7)) * 0.7 : 0, 0, 0);
+    setRot(monkey, 'head', Math.sin(t * 1.3) * 0.1, Math.sin(t * 0.75) * 0.45, Math.sin(t * 1.9) * 0.08);
+    setRot(monkey, 'tail_1', 0, Math.sin(t * 2.0) * 0.25, 0);
+    setRot(monkey, 'tail_2', 0, Math.sin(t * 2.0 + 0.8) * 0.32, 0);
+    setRot(monkey, 'tail_3', 0, Math.sin(t * 2.0 + 1.6) * 0.38, 0);
+    setRot(monkey, 'spine', mMove ? 0.14 : Math.sin(t * 1.6) * 0.05, 0, 0);
+  };
+
   // start docked at Castleberry Cove, facing the island
   const start = dockPoint(currentIsland, new THREE.Vector3(64, 0, 58));
   boat.position.copy(start);
@@ -839,7 +1154,7 @@ async function build() {
 
   document.getElementById('loading').remove();
   showBanner('Castleberry Cove');
-  window.__wildberry = { sailTo, setHull, setPart, boat, crew, ISLANDS, camera, chest, CATALOG,
+  window.__wildberry = { sailTo, setHull, setPart, boat, crew, ISLANDS, camera, controls, chest, CATALOG,
     get boatBuild(){return {...boatBuild}}, setWeather, get weather(){return weatherName},
     focusBoat(){ if(!boat) return; const p=boat.position.clone();
       controls.target.copy(p).y=2;
@@ -850,7 +1165,7 @@ async function build() {
       const src=renderer.domElement, c=document.createElement('canvas');
       c.width=320; c.height=Math.round(320*src.height/src.width);
       c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-      return c.toDataURL('image/jpeg',0.68); }, celebrate(){crew.kyle.play('happy');crew.vickie.play('happy');crew.rochelle.play('happy');}, get sailing() { return !!sailing; },
+      return c.toDataURL('image/jpeg',0.68); }, celebrate(){crew.kyle.play('happy');crew.vickie.play('happy');crew.rochelle.play('happy');if(window.__wbChatterFlutter)window.__wbChatterFlutter();}, creatures:()=>creatures, chatterFlutter(){if(window.__wbChatterFlutter)window.__wbChatterFlutter();}, get sailing() { return !!sailing; },
     get currentIsland() { return currentIsland.id; },
     get idleBlend() { return idleBlend; },
     forceIdle() { lastInteract = -1e9; },
@@ -1010,7 +1325,7 @@ function animate() {
     }
     // bobbing
     boat.position.y = Math.sin(elapsed * 1.4) * 0.18;
-    boat.rotation.z = Math.sin(elapsed * 1.1) * 0.025 * wCur.wind;
+    boat.rotation.z = Math.sin(elapsed * 1.1) * 0.025 * wCur.wind + (window.__wbBoatRock||0);
     boat.rotation.x = Math.cos(elapsed * 0.9) * 0.018 * wCur.wind;
     // cinematic chase camera while sailing: low side angle, island ahead
     if (sailing) {
@@ -1071,6 +1386,7 @@ function animate() {
     }
     for (const ch of Object.values(crew)) ch.update(dt);
     for (const ch of npcs) ch.update(dt);
+    if (updateCreatures) updateCreatures(dt);
   }
 
   {
