@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>S.S. Wildberry — Sound Lab</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#0d2b38;color:#eef7fa;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  header{position:sticky;top:0;z-index:5;background:#0d2b38ee;backdrop-filter:blur(6px);
+    padding:12px 16px;border-bottom:1px solid #ffffff22}
+  h1{font-size:20px;margin:0 0 2px}
+  .sub{color:#a8c8d4;font-size:13px;margin:0}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+  .bar label{font-size:13px;color:#a8c8d4;display:flex;align-items:center;gap:6px}
+  input[type=range]{accent-color:#e8a13a;width:130px}
+  button{background:#17455a;color:#eef7fa;border:1px solid #ffffff33;border-radius:10px;
+    padding:8px 14px;font-size:14px;cursor:pointer}
+  button:active{transform:scale(.97)}
+  button.primary{background:#e8a13a;color:#24303a;border-color:#e8a13a;font-weight:700}
+  #meter{width:140px;height:22px;background:#081e28;border:1px solid #ffffff22;border-radius:6px}
+  main{padding:14px 16px 40px;max-width:980px;margin:0 auto}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:#8fc3d4;margin:22px 0 8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+  .card{background:#123a4c;border:1px solid #ffffff1f;border-radius:14px;padding:12px}
+  .card .name{font-weight:700;font-size:15px;margin-bottom:8px}
+  .card .name small{color:#8fc3d4;font-weight:400;margin-left:6px}
+  .variants{display:flex;gap:6px;flex-wrap:wrap}
+  .variants button{flex:1;padding:9px 4px;font-size:13px;white-space:nowrap}
+  .variants button.picked{background:#e8a13a;color:#24303a;border-color:#e8a13a;font-weight:700}
+  .loopbtn{margin-top:8px;width:100%;font-size:13px;padding:7px}
+  .loopbtn.on{background:#2e7d5b;border-color:#2e7d5b}
+  #picksOut{width:100%;min-height:64px;background:#081e28;color:#cfe8f0;border:1px solid #ffffff22;
+    border-radius:10px;padding:10px;font-size:13px;margin-top:10px}
+  @media (max-width:520px){.grid{grid-template-columns:1fr}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sound Lab</h1>
+  <p class="sub">Procedural sounds, no audio files. Tap a variant to hear it and make it your pick — the game uses your picks.</p>
+  <div class="bar">
+    <label>Volume <input id="vol" type="range" min="0" max="100" value="80"></label>
+    <button id="muteBtn" data-no-sfx>Mute</button>
+    <canvas id="meter" width="140" height="22"></canvas>
+    <button id="copyBtn" class="primary" data-no-sfx>Copy picks</button>
+  </div>
+</header>
+<main id="main"></main>
+<script src="assets/wildberry-sfx.js"></script>
+<script>
+(function(){
+'use strict';
+var S=window.WildberrySFX, main=document.getElementById('main');
+var groups={}, order=[];
+S.sounds.forEach(function(s){
+  if(!groups[s.group]){groups[s.group]=[];order.push(s.group);}
+  groups[s.group].push(s);
+});
+var loopOn={};
+order.forEach(function(g){
+  var h=document.createElement('h2');h.textContent=g;main.appendChild(h);
+  var grid=document.createElement('div');grid.className='grid';main.appendChild(grid);
+  groups[g].forEach(function(s){
+    var card=document.createElement('div');card.className='card';
+    var name=document.createElement('div');name.className='name';
+    name.innerHTML=s.label+(s.loop?'<small>loop</small>':'');
+    card.appendChild(name);
+    var row=document.createElement('div');row.className='variants';
+    s.variants.forEach(function(vn,vi){
+      var b=document.createElement('button');
+      b.textContent=(vi===S.getPick(s.id)?'● ':'▶ ')+vn;
+      b.setAttribute('data-no-sfx','');
+      if(vi===S.getPick(s.id))b.className='picked';
+      b.onclick=function(){
+        S.setPick(s.id,vi);
+        row.querySelectorAll('button').forEach(function(x,xi){
+          x.className=xi===vi?'picked':'';
+          x.textContent=(xi===vi?'● ':'▶ ')+s.variants[xi];
+        });
+        if(s.loop&&loopOn[s.id])S.startLoop(s.id,vi);else S.play(s.id,vi);
+        refreshOut();
+      };
+      row.appendChild(b);
+    });
+    card.appendChild(row);
+    if(s.loop){
+      var lb=document.createElement('button');lb.className='loopbtn';
+      lb.textContent='Start loop';lb.setAttribute('data-no-sfx','');
+      lb.onclick=function(){
+        if(loopOn[s.id]){S.stopLoop(s.id);loopOn[s.id]=false;
+          lb.textContent='Start loop';lb.classList.remove('on');}
+        else{S.startLoop(s.id);loopOn[s.id]=true;
+          lb.textContent='Stop loop';lb.classList.add('on');}
+      };
+      card.appendChild(lb);
+    }
+    grid.appendChild(card);
+  });
+});
+var out=document.createElement('textarea');out.id='picksOut';out.readOnly=true;
+main.appendChild(out);
+function picksText(){
+  var lines=['Wildberry sound picks:'];
+  S.sounds.forEach(function(s){
+    lines.push(s.label+': '+s.variants[S.getPick(s.id)]);
+  });
+  return lines.join('\n');
+}
+function refreshOut(){out.value=picksText();}
+refreshOut();
+document.getElementById('copyBtn').onclick=function(){
+  var btn=this;
+  function done(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy picks';},1400);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(picksText()).then(done,function(){out.select();});
+  else{out.select();try{document.execCommand('copy');done();}catch(e){}}
+};
+var vol=document.getElementById('vol');
+vol.value=Math.round(S.volume*100);
+vol.oninput=function(){S.setVolume(vol.value/100);};
+var muteBtn=document.getElementById('muteBtn');
+function muteLabel(){muteBtn.textContent=S.muted?'Unmute':'Mute';}
+muteLabel();
+muteBtn.onclick=function(){S.setMuted(!S.muted);muteLabel();};
+/* level meter */
+var meter=document.getElementById('meter'),mctx=meter.getContext('2d');
+var data=new Uint8Array(128);
+function drawMeter(){
+  requestAnimationFrame(drawMeter);
+  mctx.fillStyle='#081e28';mctx.fillRect(0,0,140,22);
+  var an=S.context?S.analyser:null;
+  if(!an)return;
+  an.getByteFrequencyData(data);
+  var peak=0;for(var i=0;i<64;i++)peak=Math.max(peak,data[i]);
+  var w=Math.min(136,peak/255*136);
+  mctx.fillStyle=peak>210?'#e85a3a':'#e8a13a';
+  mctx.fillRect(2,4,w,14);
+}
+drawMeter();
+window.__soundLab={sounds:S.sounds.length};
+})();
+</script>
+</body>
+</html>

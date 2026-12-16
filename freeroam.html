@@ -57,6 +57,7 @@
     #weapons button { font-size: 12px; padding: 7px 8px; }
   }
 </style>
+<script src="assets/wildberry-sfx.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -1014,12 +1015,14 @@ function attack() {
   player.playNamed(name, { loop: false, fade: 0.1 });
   P.lock = Math.min(player.actions[name].getClip().duration, 2.2);
   P.lockKind = 'attack';
+  if (window.WildberrySFX) WildberrySFX.play('swordSwing');
   P.attackHitT = 0.26;   // blade connects mid-swing
   player.setFingerMode('relax', 'grip');
 }
 function jump() {
   if (!player || !P.grounded || P.mode !== 'ground') return;
   P.grounded = false; P.mode = 'air'; P.vy = 5.4;
+  if (window.WildberrySFX) WildberrySFX.play('jump');
   P.lock = 0; P.lockKind = null;
   player.play('jumpStart', { loop: false, fade: 0.08, restart: true });
 }
@@ -1184,12 +1187,14 @@ function playerHit(fromPos) {
     P.lockKind = 'blockImpact';
     const mid = P.pos.clone().add(fromPos).multiplyScalar(0.5); mid.y = P.pos.y + 1.25;
     spawnRing(mid, 0xffd76a, 1);
+    if (window.WildberrySFX) WildberrySFX.play('blockImpact');
     P.knock.set(P.pos.x - fromPos.x, 0, P.pos.z - fromPos.z).normalize().multiplyScalar(2.4);
     player.setFingerMode('relax', 'grip');
     updateDuelHud();
     return 'blocked';
   }
   P.hp -= 1;
+  if (window.WildberrySFX) WildberrySFX.play(P.hp<=0?'knockdown':'hit');
   P.iframes = 0.7;
   P.knock.set(P.pos.x - fromPos.x, 0, P.pos.z - fromPos.z).normalize().multiplyScalar(3.2);
   const mid = P.pos.clone(); mid.y += 1.2;

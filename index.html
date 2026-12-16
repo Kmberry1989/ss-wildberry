@@ -95,6 +95,7 @@
   #albumBig{width:100%;border-radius:10px;display:none;margin-bottom:8px}
   @media (max-width:560px){ #hud2{top:calc(88px + env(safe-area-inset-top))} #logBtn{top:calc(88px + env(safe-area-inset-top))} #recap{top:calc(132px + env(safe-area-inset-top))} }
 </style>
+<script src="assets/wildberry-sfx.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -1511,6 +1512,7 @@ function sailTo(island) {
   sailing = { island, curve, t: 0, dur: THREE.MathUtils.clamp(from.distanceTo(to) / 17, 6.5, 14) };
   crew.kyle.play('walk'); crew.vickie.play('idle'); crew.rochelle.play('wave');
   dispatchEvent(new CustomEvent('wb:sail',{detail:{island:island.id}}));
+  if(window.WildberrySFX)WildberrySFX.play('sailWhoosh');
 }
 function arrive(island) {
   currentIsland = island;
@@ -1519,6 +1521,7 @@ function arrive(island) {
   crew.kyle.play('happy'); crew.vickie.play('happy'); crew.rochelle.play('happy');
   showBanner(island.name);
   dispatchEvent(new CustomEvent('wb:arrive',{detail:{island:island.id}}));
+  if(window.WildberrySFX)WildberrySFX.play('arrivalChime');
   setTimeout(() => {
     if (!sailing) { crew.kyle.play('idle'); crew.vickie.play('idle'); crew.rochelle.play('idle'); }
   }, 3600);
@@ -1812,6 +1815,7 @@ function renderPuzzle(){
 function placeTile(i){
   const p=state.puzzle;if(!p||p.placed.some(x=>x.tile===i))return;
   p.placed.push({tile:i,letter:p.tiles[i],role});
+  if(window.WildberrySFX)WildberrySFX.play('puzzlePlace');
   act(ROLES[role].label+' placed a stone at '+NAMES[p.island]);
   if(p.placed.length===p.word.length){
     if(p.placed.map(x=>x.letter).join('')===p.word){solvePuzzle();return;}
@@ -1823,6 +1827,7 @@ function placeTile(i){
   save();renderPuzzle();
 }
 function solvePuzzle(){
+  if(window.WildberrySFX){WildberrySFX.play('solveFanfare');setTimeout(()=>WildberrySFX.play('coin'),350);setTimeout(()=>WildberrySFX.play('chestOpen'),650);}
   const p=state.puzzle;
   state.coins+=25;state.solved[p.island]=true;state.solvedCount++;
   act(ROLES[role].label+' solved '+NAMES[p.island]);
