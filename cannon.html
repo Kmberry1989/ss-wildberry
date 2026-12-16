@@ -316,9 +316,12 @@ async function buildActor(file,height,clipIds){
     const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
     if(m){const joint=/^(Left|Right)$/i.test(m[1])?+m[3]:+m[2];
       fingers.push({bone:o,joint,thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2])});}});
-  let head=null;
-  model.traverse(o=>{if(o.isBone&&/(^|[:_])head$/i.test(o.name))head=o;});
-  const actor={wrap,model,mixer,actions,fingers,head,current:null,openHands:0,openTarget:0,
+  let head=null;const hands={};
+  model.traverse(o=>{if(!o.name)return; // rig joints are plain nodes, not isBone
+    if(/(^|[:_])head$/i.test(o.name))head=o;
+    if(/^hand[._]?l$/i.test(o.name)||/lefthand$/i.test(o.name))hands.left=o;
+    if(/^hand[._]?r$/i.test(o.name)||/righthand$/i.test(o.name))hands.right=o;});
+  const actor={wrap,model,mixer,actions,fingers,head,hands,current:null,openHands:0,openTarget:0,
     homeClip:'idle',idlePool:[],nextGesture:0,busyUntil:0,playToken:0,hopStart:0,hopDur:0,currentId:'idle',
     baseX:0,baseRotY:0,phase:Math.random()*6.28,celebrating:false};
   if(actions.idle){actions.idle.setLoop(THREE.LoopRepeat,Infinity).play();actor.current=actions.idle;}
@@ -484,7 +487,7 @@ function splash(pos,color){
 }
 
 // ---------- crew + props ----------
-let mom,son,bonus,edward,chatter,cannonPivot,cannonBase,loadedBall,chest,pileGroup,chatterPost;
+let mom,son,bonus,edward,chatter,cannonPivot,cannonBase,loadedBall,chest,pileGroup,chatterPost,pileTop,heldBall,rollBall;
 // Flat 2D wooden cradle base: transparent side-profile image on a
 // camera-facing plane under the barrel. Swap CANNON_BASE_ASSET to restyle.
 function buildCannonBase(){
@@ -515,10 +518,15 @@ async function buildScene(){
   // cannonball pile by Son
   const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
   pileGroup=new THREE.Group();scene.add(pileGroup);
-  for(const[px,py,pz]of[[-3.2,.32,.95],[-2.62,.32,1.0],[-2.92,.32,.4],[-2.92,.85,.68]]){
+  for(const[px,py,pz]of[[-2.25,.32,1.05],[-1.68,.32,1.1],[-1.97,.32,.5],[-1.97,.85,.78]]){
     const b=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),pileMat);
-    b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);
+    b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);pileTop=b;
   }
+  // ball Kyle actually picks up + the replacement that rolls in
+  heldBall=new THREE.Mesh(new THREE.SphereGeometry(.30,18,14),pileMat);
+  heldBall.castShadow=true;heldBall.visible=false;scene.add(heldBall);
+  rollBall=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),pileMat);
+  rollBall.castShadow=true;rollBall.visible=false;scene.add(rollBall);
   // chest for the win
   const chg=await loader.loadAsync('./assets/chest.glb');
   chest=normalize(chg.scene,1.15);forceOpaque(chest);
@@ -527,7 +535,7 @@ async function buildScene(){
   // Mom away from the cannon aiming up at the sky, Bonus Daughter firing side, Son loading
   mom=await buildActor('./assets/player_vickie.glb',1.95,['idle','pistol_aim','point','wave','cheering','happy','talking','laugh','clap','dance','surprised']);
   mom.homeClip='pistol_aim';mom.idlePool=['point','wave','laugh','clap'];
-  mom.wrap.position.set(-1.55,DECK_Y,.95);mom.baseY=DECK_Y;mom.baseX=-1.55;mom.wrap.rotation.y=.3;
+  mom.wrap.position.set(-3.05,DECK_Y,.8);mom.baseY=DECK_Y;mom.baseX=-3.05;mom.wrap.rotation.y=.3;
   playLoop(mom,'pistol_aim');mom.nextGesture=perf+2600;
   bonus=await buildActor('./assets/player_rochelle.glb',1.95,['idle','interact','wave','cheering','happy','talking','laugh','clap','dance','point']);
   bonus.homeClip='talking';bonus.idlePool=['talking','laugh','clap','wave','point','happy'];
@@ -535,7 +543,7 @@ async function buildScene(){
   playLoop(bonus,'talking');bonus.nextGesture=perf+1500;
   son=await buildActor('./assets/player_kyle.glb',2.05,['idle','pickup','interact','wave','cheering','happy','idle_foldarms','talking','laugh','clap','dance','point','carry_heavy']);
   son.homeClip='idle_foldarms';son.idlePool=['point','laugh','clap','wave'];
-  son.wrap.position.set(-2.7,DECK_Y,.95);son.baseY=DECK_Y;son.baseX=-2.7;son.wrap.rotation.y=.5;
+  son.wrap.position.set(-1.55,DECK_Y,1.0);son.baseY=DECK_Y;son.baseX=-1.55;son.wrap.rotation.y=.5;
   playLoop(son,'idle_foldarms');son.nextGesture=perf+2000;
   // Captain Chatter on a post
   chatterPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,1.5,8),ropeMat);
@@ -744,6 +752,46 @@ function setAim(angle){
   state.aim=THREE.MathUtils.clamp(angle,-1.15,1.15);
   updateTrajectory();
 }
+// Son picks a cannonball off the pile (prop rides in his hands), then a
+// fresh one rolls in from off-screen left into the empty pile slot.
+let loadSeq=null;
+function loadBall(){
+  if(!son||loadSeq)return;
+  const id=state.shots%3===0?'carry_heavy':'pickup';
+  const dur=(playOnce(son,id)||1.6)*1000;
+  loadSeq={start:perf,dur,grabAt:dur*.38,releaseAt:dur*.92,grabbed:false,released:false,rolling:false};
+  son.nextGesture=perf+dur+1600;
+}
+const _hv1=new THREE.Vector3(),_hv2=new THREE.Vector3();
+function updateLoadSeq(){
+  if(!loadSeq||!son)return;
+  const t=perf-loadSeq.start;
+  if(!loadSeq.grabbed&&t>=loadSeq.grabAt){
+    loadSeq.grabbed=true;
+    if(pileTop)pileTop.visible=false;
+    if(heldBall)heldBall.visible=true;
+    loadSeq.rollStart=perf+250;loadSeq.rolling=true;
+    if(rollBall){rollBall.visible=true;rollBall.position.set(-6.8,DECK_Y+.32,.78);rollBall.rotation.set(0,0,0);}
+  }
+  if(loadSeq.grabbed&&!loadSeq.released&&heldBall&&son.hands.left&&son.hands.right){
+    son.hands.left.getWorldPosition(_hv1);son.hands.right.getWorldPosition(_hv2);
+    heldBall.position.copy(_hv1).add(_hv2).multiplyScalar(.5);
+    heldBall.position.z+=.12;heldBall.position.y-=.05;
+  }
+  if(loadSeq.rolling&&rollBall&&perf>=loadSeq.rollStart){
+    const rt=Math.min(1,(perf-loadSeq.rollStart)/1500),e=1-Math.pow(1-rt,3);
+    const x=-6.8+(-1.97+6.8)*e;
+    rollBall.rotation.z=-(x+6.8)/.32; // rolling, not sliding
+    // roll along the deck, then hop up into the top slot at the end
+    const hop=rt>.82?Math.sin((rt-.82)/.18*Math.PI)*.0+(rt-.82)/.18*.53:0;
+    rollBall.position.set(x,DECK_Y+.32+hop,.78);
+    if(rt>=1){loadSeq.rolling=false;rollBall.visible=false;if(pileTop)pileTop.visible=true;}
+  }
+  if(!loadSeq.released&&t>=loadSeq.releaseAt){
+    loadSeq.released=true;if(heldBall)heldBall.visible=false; // into the cannon
+  }
+  if(t>=loadSeq.dur+400&&!loadSeq.rolling)loadSeq=null;
+}
 function fire(){
   if(state.flying||state.over)return false;
   if(window.WildberrySFX)WildberrySFX.play('cannonFire');
@@ -762,7 +810,7 @@ function fire(){
   }
   burst(muzzle(),state.current,7);
   state.current=state.next;state.next=pickBall();
-  setTimeout(()=>{playOnce(son,state.shots%3===0?'carry_heavy':'pickup');},260);
+  setTimeout(loadBall,260);
   updateHUD();updateTrajectory();
   return true;
 }
@@ -919,6 +967,7 @@ function frame(){
   perf=performance.now();
   stepFlight(dt);
   updateActor(mom,dt,0);updateActor(bonus,dt,2.1);updateActor(son,dt,4.2);updateActor(edward,dt,1.3);
+  updateLoadSeq();
   if(cannonPivot){const rk=Math.min(1,dt*7);
     cannonPivot.position.y+=(DECK_Y+1.0-cannonPivot.position.y)*rk;
     cannonPivot.position.x+=(0-cannonPivot.position.x)*rk;}
@@ -984,7 +1033,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,remaining,celebrate,crew:()=>({mom,bonus,son,edward}),
+  state,fire,setAim,loadLevel,remaining,celebrate,loadBall,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),
   testPop(){
     // find a pair, place a matching third next to it, resolve
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){

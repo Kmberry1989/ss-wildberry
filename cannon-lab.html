@@ -206,11 +206,11 @@ const CANDS={
   {id:'quick_informal_bow',name:'Quick Informal Bow',sub:'little bow',file:A+'library/mixamo-new/quick_informal_bow.glb'}]
 };
 const CREW=[
- {id:'mom',name:'Mom',role:'aims',file:'assets/player_vickie.glb',x:-1.45,rotY:0.35,height:1.9,
+ {id:'mom',name:'Mom',role:'aims',file:'assets/player_vickie.glb',x:-2.55,rotY:0.35,height:1.9,
   rows:[['aim','Aim','point'],['idle','Idle','talking'],['celebrate','Celebrate','cheering'],['react','React pop','laugh']]},
  {id:'bonus',name:'Bonus Daughter',role:'fires',file:'assets/player_rochelle.glb',x:1.35,rotY:-0.3,height:1.9,
   rows:[['fire','Fire','pulling_lever'],['idle','Idle','happy'],['celebrate','Celebrate','macarena_dance'],['react','React pop','surprised']]},
- {id:'son',name:'Son',role:'loads',file:'assets/player_kyle.glb',x:-2.35,rotY:0.5,height:2.0,
+ {id:'son',name:'Son',role:'loads',file:'assets/player_kyle.glb',x:-1.35,rotY:0.5,height:2.0,
   rows:[['load','Load','pickup'],['idle','Idle','idle_foldarms'],['celebrate','Celebrate','clap'],['react','React pop','happy']]}
 ];
 const picks={}; // "mom:aim" -> cand id
@@ -499,7 +499,7 @@ async function buildScene(){
   base.position.set(0.35,0.48,0.42);scene.add(base);
   // cannonball pile by Son
   const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
-  for(const[px,py,pz]of[[-3.05,.26,.75],[-2.58,.26,.8],[-2.82,.26,.35],[-2.82,.68,.55]]){
+  for(const[px,py,pz]of[[-1.85,.26,.8],[-1.38,.26,.85],[-1.62,.26,.4],[-1.62,.68,.6]]){
     const b=new THREE.Mesh(new THREE.SphereGeometry(.26,18,14),pileMat);
     b.position.set(px,py,pz);b.castShadow=true;scene.add(b);
   }
