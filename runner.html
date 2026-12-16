@@ -18,7 +18,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 #mute{position:absolute;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
 #hint{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12.5px;font-weight:700;opacity:.9;white-space:nowrap;text-shadow:0 1px 4px rgba(16,42,58,.7);z-index:3;pointer-events:none}
 #msg{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:rgba(16,42,58,.9);border:1px solid rgba(244,236,216,.35);border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:4}
-#card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(13,42,58,.4);z-index:5}
+#card{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding-bottom:9vh;background:rgba(13,42,58,.4);z-index:5}
 #cardInner{background:#10303f;border:1px solid rgba(244,236,216,.4);border-radius:18px;padding:22px;max-width:min(420px,90vw);text-align:center;display:flex;flex-direction:column;gap:12px}
 #cardInner h1{font-size:24px}
 #cardInner .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -61,10 +61,11 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 // Kyle Runner Lab picks Dec 16, played as-is (no rig overlays;
 // arms pump naturally with the corrected retarget delta below):
 // Run run_standard, Jump/Dive running_jump, Roll run_to_roll,
-// Stumble stumble_back. Sprint/Celebrate: no pick yet, current kept.
+// Stumble stumble_back, Celebrate Butterfly Twirl.
+const CELEBRATE='library/double-agent/butterfly_twirl';
 const CLIPS=['idle','run_standard','running_jump',
  'run_to_roll','slide_start','slide_loop','slide_exit',
- 'crouch_run','stumble_back','cheering','wave','happy'];
+ 'crouch_run','stumble_back','cheering','wave','happy',CELEBRATE];
 const CREW=[
  {name:'Mom',file:'./assets/player_vickie.glb',height:1.62},
  {name:'Son',file:'./assets/player_kyle.glb',height:1.72},
@@ -516,6 +517,7 @@ let lane=1,laneX=0,playerY=0,airT=-1,airDur=.95,airH=1.45;
 let lowMode=null,lowUntil=0;
 let speed=BASE_SPEED,distance=0,coinCount=0,stumbles=0,invulnUntil=0,stumbleUntil=0;
 let spawnZ=-38,perf=0,speedOverride=0,chatterT=2,runTime=0;
+let celebrateUntil=0,nextMilestone=25,celebrateCam=0;
 const scoreEl=document.getElementById('score');
 const msgEl=document.getElementById('msg');
 let msgTimer=0;
@@ -562,6 +564,7 @@ function startRun(){
   clearField();
   lane=1;laneX=0;playerY=0;airT=-1;lowMode=null;
   speed=BASE_SPEED;distance=0;coinCount=0;stumbles=0;invulnUntil=0;stumbleUntil=0;runTime=0;
+  celebrateUntil=0;nextMilestone=25;
   state='run';
   document.getElementById('card').style.display='none';
   playLoop(actor,runClip(),runRate());
@@ -569,24 +572,33 @@ function startRun(){
   showMsg('Go! Swipe up to jump, down to roll',1800);
   sfx('sailWhoosh');
 }
+function celebrate(milestone){
+  // Butterfly Twirl from the front, zoomed in: camera arcs smoothly
+  // around to a front close-up (see frame), then eases back behind.
+  celebrateUntil=perf+3400;
+  playOnceFit(actor,CELEBRATE,3.4);
+  showMsg(milestone+' coins!',2200);
+  sfx('winFanfare');
+}
 function endRun(){
   state='over';
-  playLoop(actor,'cheering',1);
+  celebrateUntil=perf+1e9; // hold front close-up on the victory twirl
+  playLoop(actor,CELEBRATE,1);
   sfx('winFanfare');
   document.getElementById('cardTitle').textContent='Nice run, '+actor.name+'!';
   document.getElementById('cardText').textContent=
     Math.floor(distance)+' m · '+coinCount+' coins. The crew cheers you on — go again?';
-  document.getElementById('card').style.display='flex';
+  setTimeout(()=>{if(state==='over')document.getElementById('card').style.display='flex';},2600);
 }
 function doDive(){
   if(state==='ready'){startRun();return;}
-  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil)return;
+  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   airT=0;airDur=.95;airH=1.5;
   playOnceFit(actor,'running_jump',airDur+.25);
   sfx('jump');
 }
 function startLow(){
-  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil)return;
+  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   lowMode='slide';
   playOnceFit(actor,'slide_start',.42);
   setTimeout(()=>{if(lowMode==='slide')playLoop(actor,'slide_loop',1.4);},420);
@@ -599,7 +611,7 @@ function endLow(){
   setTimeout(()=>{if(state==='run'&&!lowMode&&airT<0)playLoop(actor,runClip(),runRate());},450);
 }
 function doRoll(){
-  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil)return;
+  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   lowMode='roll';lowUntil=perf+820;
   playOnceFit(actor,'run_to_roll',.85);
   sfx('sailWhoosh');
@@ -784,12 +796,19 @@ window.__runner={
   spawnCoinsAhead:lanePick=>spawnCoins(lanePick,-10,4,.95),
   clear:clearField,setSpeed:v=>{speedOverride=v;},
   actorClip:()=>actor&&actor.current?actor.current.getClip().name:null,
+  get celebrateCam(){return celebrateCam;},
+  get celebrating(){return perf<celebrateUntil;},
+  celebrate:()=>celebrate(25),end:endRun,
 };
 let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(.05,(now-last)/1000);last=now;dtGlobal=dt;perf=now;
-  const running=state==='run';
+  const dtReal=Math.min(.25,(now-last)/1000);const dt=Math.min(.05,dtReal);last=now;dtGlobal=dt;perf=now;
+  const celebrating=perf<celebrateUntil;
+  const running=state==='run'&&!celebrating;
+  if(state==='run'&&frame._wasCelebrating&&!celebrating&&!lowMode&&airT<0)
+    playLoop(actor,runClip(),runRate());
+  frame._wasCelebrating=celebrating;
   if(running){
     runTime+=dt;
     speed=speedOverride||Math.max(4.2,Math.min(MAX_SPEED,BASE_SPEED+runTime*.055-(perf<stumbleUntil?2.2:0)));
@@ -826,6 +845,8 @@ function frame(now){
          Math.abs((playerY+.95)-c.baseY)<1.05){
         c.taken=true;coinCount+=c.gem?5:1;
         sfx(c.gem?'chestOpen':'coin');
+        if(coinCount>=nextMilestone){const m=nextMilestone;nextMilestone+=25;
+          if(airT<0&&!lowMode)celebrate(m);}
         scene.remove(c.group);coins.splice(i,1);updateScore();
         continue;
       }
@@ -854,8 +875,22 @@ function frame(now){
     actor.wrap.visible=!(perf<invulnUntil&&state==='run'&&Math.floor(now/110)%2===0);
     updateActor(actor);
   }
-  camera.position.set(laneX*.55,3.55+playerY*.32,7.6);
-  camera.lookAt(laneX*.72,1.25+playerY*.4,-9);
+  // Smooth arc: behind -> side -> front close-up for the twirl, ease back.
+  const camTarget=(celebrating||state==='over')?1:0;
+  celebrateCam+=(camTarget-celebrateCam)*Math.min(1,dtReal*2.4);
+  if(Math.abs(camTarget-celebrateCam)<.002)celebrateCam=camTarget;
+  const ct=celebrateCam*celebrateCam*(3-2*celebrateCam); // smoothstep
+  const ang=ct*Math.PI;                       // 0 behind, PI in front
+  const rad=7.6+(4.1-7.6)*ct;                // zoom in
+  const camY=(3.55+playerY*.32)+(1.85-(3.55+playerY*.32))*ct;
+  camera.position.set(
+    laneX*.55+(laneX-laneX*.55)*ct+Math.sin(ang)*rad*.82,
+    camY,
+    Math.cos(ang)*rad);
+  camera.lookAt(
+    laneX*.72+(laneX-laneX*.72)*ct,
+    (1.25+playerY*.4)+(1.12-(1.25+playerY*.4))*ct,
+    -9+9*ct);
   sun.position.set(laneX+7,13,7);sun.target.position.set(laneX,0,-4);
   sparkles.material.opacity=.5+Math.sin(now*.003)*.3;
   sparkles.position.x=Math.sin(now*.00021)*2.5;
