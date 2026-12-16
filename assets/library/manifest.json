@@ -1,13 +1,14 @@
 {
-  "count": 148,
-  "totalBytes": 14357280,
+  "count": 155,
+  "totalBytes": 14734304,
   "categories": {
     "boats": 41,
     "characters": 13,
     "environments": 8,
     "items": 64,
     "seats": 15,
-    "steering-wheels": 7
+    "steering-wheels": 7,
+    "creatures": 7
   },
   "files": [
     {
@@ -225,6 +226,34 @@
     {
       "path": "assets/library/characters/players/skeleton_vickie.glb",
       "bytes": 207788
+    },
+    {
+      "path": "assets/library/creatures/captain_chatter.glb",
+      "bytes": 80228
+    },
+    {
+      "path": "assets/library/creatures/dolphin.glb",
+      "bytes": 37656
+    },
+    {
+      "path": "assets/library/creatures/monkey.glb",
+      "bytes": 64624
+    },
+    {
+      "path": "assets/library/creatures/mourning_gecko.glb",
+      "bytes": 57908
+    },
+    {
+      "path": "assets/library/creatures/seagull.glb",
+      "bytes": 53120
+    },
+    {
+      "path": "assets/library/creatures/shark.glb",
+      "bytes": 38184
+    },
+    {
+      "path": "assets/library/creatures/whale.glb",
+      "bytes": 45304
     },
     {
       "path": "assets/library/environments/boat_breakers.glb",
