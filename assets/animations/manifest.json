@@ -1,6 +1,6 @@
 {
- "count": 72,
- "totalBytes": 3584364,
+ "count": 101,
+ "totalBytes": 4978468,
  "clips": [
   {
    "name": "cheering",
@@ -505,6 +505,209 @@
    "bytes": 43612,
    "duration": 1.333,
    "source": "actionforge/zombie_walk_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "strafe_left",
+   "file": "strafe_left.glb",
+   "bytes": 30620,
+   "duration": 1.033,
+   "source": "double-agent/Strafe_Left.fbx"
+  },
+  {
+   "name": "strafe_right",
+   "file": "strafe_right.glb",
+   "bytes": 29152,
+   "duration": 1.433,
+   "source": "double-agent/Strafe_Right.fbx"
+  },
+  {
+   "name": "backpedal",
+   "file": "backpedal.glb",
+   "bytes": 41172,
+   "duration": 1.5,
+   "source": "double-agent/Walk_Unarmed_Backward.fbx"
+  },
+  {
+   "name": "turn_left",
+   "file": "turn_left.glb",
+   "bytes": 28508,
+   "duration": 0.867,
+   "source": "double-agent/Turn_Left.fbx"
+  },
+  {
+   "name": "turn_right",
+   "file": "turn_right.glb",
+   "bytes": 27952,
+   "duration": 0.833,
+   "source": "double-agent/Turn_Right.fbx"
+  },
+  {
+   "name": "sword_walk",
+   "file": "sword_walk.glb",
+   "bytes": 42544,
+   "duration": 1.1,
+   "source": "sword-and-shield/sword and shield walk.fbx"
+  },
+  {
+   "name": "sword_run",
+   "file": "sword_run.glb",
+   "bytes": 41844,
+   "duration": 0.7,
+   "source": "sword-and-shield/sword and shield run.fbx"
+  },
+  {
+   "name": "sword_strafe_left",
+   "file": "sword_strafe_left.glb",
+   "bytes": 42280,
+   "duration": 1.3,
+   "source": "sword-and-shield/sword and shield strafe (2).fbx"
+  },
+  {
+   "name": "sword_strafe_right",
+   "file": "sword_strafe_right.glb",
+   "bytes": 41924,
+   "duration": 1.133,
+   "source": "sword-and-shield/sword and shield strafe.fbx"
+  },
+  {
+   "name": "sword_block_idle",
+   "file": "sword_block_idle.glb",
+   "bytes": 36116,
+   "duration": 1.4,
+   "source": "sword-and-shield/sword and shield block idle.fbx"
+  },
+  {
+   "name": "sword_block_impact",
+   "file": "sword_block_impact.glb",
+   "bytes": 42996,
+   "duration": 0.767,
+   "source": "sword-and-shield/sword and shield impact.fbx"
+  },
+  {
+   "name": "knockdown",
+   "file": "knockdown.glb",
+   "bytes": 81172,
+   "duration": 4.933,
+   "source": "double-agent/Knocked_Out.fbx"
+  },
+  {
+   "name": "get_up",
+   "file": "get_up.glb",
+   "bytes": 70924,
+   "duration": 2.7,
+   "source": "double-agent/Getting_Up.fbx"
+  },
+  {
+   "name": "death_back",
+   "file": "death_back.glb",
+   "bytes": 78972,
+   "duration": 4.6,
+   "source": "double-agent/Dying_Backwards.fbx"
+  },
+  {
+   "name": "death_forward",
+   "file": "death_forward.glb",
+   "bytes": 94400,
+   "duration": 3.667,
+   "source": "double-agent/Standing_React_Death_Forward.fbx"
+  },
+  {
+   "name": "death_zombie",
+   "file": "death_zombie.glb",
+   "bytes": 52340,
+   "duration": 2.967,
+   "source": "elaines-quest-enemy/Zombie Death.fbx"
+  },
+  {
+   "name": "dodge",
+   "file": "dodge.glb",
+   "bytes": 55480,
+   "duration": 2.333,
+   "source": "double-agent/Dodging.fbx"
+  },
+  {
+   "name": "ladder_climb",
+   "file": "ladder_climb.glb",
+   "bytes": 48992,
+   "duration": 0.767,
+   "source": "double-agent/Climbing_Ladder.fbx"
+  },
+  {
+   "name": "ledge_hang",
+   "file": "ledge_hang.glb",
+   "bytes": 48896,
+   "duration": 1.3,
+   "source": "elaines-quest-mixamo/Braced Hang.fbx"
+  },
+  {
+   "name": "point",
+   "file": "point.glb",
+   "bytes": 59340,
+   "duration": 4.7,
+   "source": "double-agent/Pointing_Forward.fbx"
+  },
+  {
+   "name": "carry_heavy",
+   "file": "carry_heavy.glb",
+   "bytes": 51380,
+   "duration": 2.867,
+   "source": "double-agent/Walk_Carry_Heavy_Front.fbx"
+  },
+  {
+   "name": "fishing_cast",
+   "file": "fishing_cast.glb",
+   "bytes": 66600,
+   "duration": 8.767,
+   "source": "fishing/Fishing Cast.fbx"
+  },
+  {
+   "name": "fishing_idle",
+   "file": "fishing_idle.glb",
+   "bytes": 24044,
+   "duration": 3.533,
+   "source": "fishing/Fishing Idle.fbx"
+  },
+  {
+   "name": "pistol_walk",
+   "file": "pistol_walk.glb",
+   "bytes": 40876,
+   "duration": 0.8,
+   "source": "double-agent/Pistol_Walk.fbx"
+  },
+  {
+   "name": "pistol_run",
+   "file": "pistol_run.glb",
+   "bytes": 39560,
+   "duration": 0.733,
+   "source": "double-agent/Pistol_Run.fbx"
+  },
+  {
+   "name": "pistol_strafe_left",
+   "file": "pistol_strafe_left.glb",
+   "bytes": 39956,
+   "duration": 0.567,
+   "source": "double-agent/Pistol_Strafe_Left.fbx"
+  },
+  {
+   "name": "pistol_strafe_right",
+   "file": "pistol_strafe_right.glb",
+   "bytes": 39164,
+   "duration": 0.6,
+   "source": "double-agent/Pistol_Strafe_Right.fbx"
+  },
+  {
+   "name": "pistol_backpedal",
+   "file": "pistol_backpedal.glb",
+   "bytes": 41352,
+   "duration": 1.033,
+   "source": "double-agent/Pistol_Walk_Backward.fbx"
+  },
+  {
+   "name": "zombie_get_up",
+   "file": "zombie_get_up.glb",
+   "bytes": 55548,
+   "duration": 5.8,
+   "source": "elaines-quest-enemy/Zombie Stand Up from Back.fbx"
   }
  ]
 }

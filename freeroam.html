@@ -23,7 +23,10 @@
     border-radius: 9px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   #chars button.on, #emotes button.on { background: #b7791f; border-color: #e0a83c; color: #fff; }
   #emotes { right: 10px; top: 50%; transform: translateY(-50%);
-    display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+  #duel { top: calc(58px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    padding: 6px 12px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    pointer-events: none; display: none; }
   #emotes button { min-width: 76px; text-align: center; }
   #weapons { left: 10px; bottom: calc(56px + env(safe-area-inset-bottom));
     display: flex; gap: 6px; padding: 6px; }
@@ -47,7 +50,8 @@
     #title { font-size: 13px; padding: 7px 9px; }
     #chars button { font-size: 12px; padding: 7px 8px; }
     #emotes { top: auto; transform: none; bottom: calc(96px + env(safe-area-inset-bottom)); right: 10px; }
-    #emotes button { min-width: 64px; padding: 8px 6px; font-size: 12px; }
+    #emotes button { min-width: 58px; padding: 7px 5px; font-size: 11.5px; }
+    #duel { top: calc(100px + env(safe-area-inset-top)); font-size: 11.5px; }
     #controls { display: none; }
     #weapons { bottom: calc(158px + env(safe-area-inset-bottom)); }
     #weapons button { font-size: 12px; padding: 7px 8px; }
@@ -70,22 +74,27 @@
     <button data-char="rochelle">Bonus Daughter</button>
   </div>
 </div>
+<div id="duel" class="chip"></div>
 <div id="emotes" class="chip">
   <button data-act="jump">Jump</button>
   <button data-act="wave">Wave</button>
   <button data-act="dance">Dance</button>
   <button data-act="talk">Talk</button>
-  <button data-act="happy">Happy</button>
+  <button data-act="laugh">Laugh</button>
   <button data-act="cheer">Cheer</button>
+  <button data-act="point">Point</button>
+  <button data-act="happy">Happy</button>
   <button data-act="sword" id="swordBtn">Sword</button>
   <button data-act="attack">Attack</button>
+  <button data-act="block" id="blockBtn">Block</button>
+  <button data-act="dodge">Dodge</button>
 </div>
 <div id="weapons" class="chip">
   <button data-weapon="rapier">Rapier</button>
   <button data-weapon="fencing">Fencing</button>
   <button data-weapon="shortsword">Short sword</button>
 </div>
-<div id="controls" class="chip">WASD move &middot; Shift run &middot; Space jump &middot; drag camera &middot; Q wave &middot; E dance &middot; T talk &middot; H happy &middot; F sword &middot; Z/X/C weapon &middot; J attack &middot; K block &middot; Ctrl roll</div>
+<div id="controls" class="chip">WASD move/strafe &middot; Shift run &middot; Space jump &middot; drag camera &middot; F sword &middot; J/click attack &middot; K/right-click block &middot; Ctrl dodge &middot; Q wave &middot; E dance &middot; T talk &middot; L laugh &middot; P point</div>
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="fade"></div>
 <div id="loading">Loading Bigleaf Bluff</div>
@@ -360,7 +369,15 @@ const CONTRACT_CLIPS = ['idle','idle_foldarms','walk','jog','sprint','happy_walk
   'drunk_idle','drunk_walk','zombie_walk',
   // walk/run candidates (Kyle asked for another walking animation; the default
   // walk is picked from these, NOT the actionforge walk_loop)
-  'walk_gesture','walk_gesture2','walk_formal','jog_gesture','run_elaine','running_elaine','jog_elaine'];
+  'walk_gesture','walk_gesture2','walk_formal','jog_gesture','run_elaine','running_elaine','jog_elaine',
+  // gap-fillers converted from the 774-clip library (Double Agent / sword packs)
+  'strafe_left','strafe_right','backpedal','turn_left','turn_right',
+  'sword_walk','sword_run','sword_strafe_left','sword_strafe_right',
+  'sword_block_idle','sword_block_impact','knockdown','get_up',
+  'death_back','death_forward','death_zombie','dodge','ladder_climb','ledge_hang',
+  'point','carry_heavy','fishing_cast','fishing_idle',
+  'pistol_walk','pistol_run','pistol_strafe_left','pistol_strafe_right','pistol_backpedal','zombie_get_up',
+  'hit_head','hit_knockback','punch_cross','sword_dash','sword_heavy','clap','sitting_idle'];
 const clipLib = {};   // name -> { scene, clip }
 async function loadClips() {
   // Prefer assets/animations/manifest.json (array of clip names, or {clips:[...]})
@@ -426,7 +443,33 @@ const ALIASES = {
   roll: ['roll', 'jump_start', 'happy'],
   swimIdle: () => ['swim_idle', IDLE_CLIP, 'idle'],
   swordIdle: () => ['sword_idle', IDLE_CLIP, 'idle'],
-  swordBlock: () => ['sword_block', 'sword_idle', IDLE_CLIP, 'idle'],
+  swordBlock: () => ['sword_block_idle', 'sword_block', 'sword_idle', IDLE_CLIP, 'idle'],
+  blockImpact: () => ['sword_block_impact', 'hit_knockback', 'sword_block', IDLE_CLIP],
+  swordWalk: () => ['sword_walk', ...WALK_ORDER],
+  swordRun: () => ['sword_run', ...RUN_ORDER],
+  swordStrafeLeft: () => ['sword_strafe_left', 'strafe_left', ...WALK_ORDER],
+  swordStrafeRight: () => ['sword_strafe_right', 'strafe_right', ...WALK_ORDER],
+  strafeLeft: () => ['strafe_left', 'sword_strafe_left', ...WALK_ORDER],
+  strafeRight: () => ['strafe_right', 'sword_strafe_right', ...WALK_ORDER],
+  backpedal: () => ['backpedal', 'pistol_backpedal', ...WALK_ORDER],
+  turnLeft: () => ['turn_left', IDLE_CLIP, 'idle'],
+  turnRight: () => ['turn_right', IDLE_CLIP, 'idle'],
+  knockdown: () => ['knockdown', 'death_back', 'death', 'hit_knockback'],
+  getUp: () => ['get_up', 'sit_to_stand', IDLE_CLIP, 'idle'],
+  zombieGetUp: () => ['zombie_get_up', 'get_up', 'sit_to_stand', IDLE_CLIP],
+  deathBack: () => ['death_back', 'death', 'knockdown'],
+  deathForward: () => ['death_forward', 'death', 'knockdown'],
+  deathZombie: () => ['death_zombie', 'death_back', 'death'],
+  dodge: () => ['dodge', 'roll', 'jump_start'],
+  point: ['point', 'wave', 'waving'],
+  ladder: ['ladder_climb', 'climbing'],
+  ledge: ['ledge_hang', 'climbing'],
+  carry: () => ['carry_heavy', 'walk_carry', ...WALK_ORDER],
+  fishingCast: ['fishing_cast', 'interact'],
+  fishingIdle: () => ['fishing_idle', IDLE_CLIP, 'idle'],
+  hit: ['hit_chest', 'hit_head', 'hit_knockback'],
+  hitHead: ['hit_head', 'hit_chest'],
+  hitKnockback: ['hit_knockback', 'hit_chest'],
   interact: ['interact', 'pickup', 'chest_open', 'wave'],
   foldarms: () => ['idle_foldarms', IDLE_CLIP, 'idle'],
   drunk: () => ['drunk_idle', IDLE_CLIP, 'idle'],
@@ -435,7 +478,7 @@ const ALIASES = {
 function resolveClip(ch, key) {
   let chain = ALIASES[key] || [key];
   if (typeof chain === 'function') chain = chain();
-  for (const name of chain) if (ch.actions[name]) return name;
+  for (const name of chain) if (ch.canPlay(name)) return name;
   return null;
 }
 // sword_attack excluded from the cycle: its mid-frame reads arms-out stylized
@@ -459,13 +502,10 @@ class Character {
     shadowify(model, true, false);
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = {};
-    const rest = snapshotRest(model);
-    for (const name of clipNames) {
-      const entry = clipLib[name];
-      if (!entry) continue;
-      const clip = retargetClip(model, rest, entry);
-      if (clip) this.actions[name] = this.mixer.clipAction(clip);
-    }
+    // Lazy retarget: with 100+ clips and skeleton twins, retargeting every
+    // clip for every character up front takes minutes. Retarget on first play.
+    this.clipNames = new Set(clipNames);
+    this.restPose = snapshotRest(model);
     this.current = null; this.currentName = null;
     // finger bones per side: [{bone, joint 1..3, thumb}]
     this.fingers = { L: [], R: [] };
@@ -493,15 +533,45 @@ class Character {
     this.fingerTarget = { L: FINGER_CURL.relax, R: FINGER_CURL.relax };
     this.swords = {};   // weapon id -> holder attached to right hand
   }
+  canPlay(name) {
+    return !!this.actions[name] || (this.clipNames.has(name) && !!clipLib[name]);
+  }
+  ensureAction(name) {
+    if (this.actions[name]) return this.actions[name];
+    const entry = clipLib[name];
+    if (!entry || !this.clipNames.has(name)) return null;
+    // Retarget math assumes the wrap sits at origin identity (as at
+    // construction, when restPose was captured). Lazy retarget happens
+    // wherever the character currently stands, so reset the wrap first
+    // or the current world position gets baked into the hips track.
+    const savedPos = this.wrap.position.clone();
+    const savedQuat = this.wrap.quaternion.clone();
+    const savedScale = this.wrap.scale.clone();
+    this.wrap.position.set(0, 0, 0);
+    this.wrap.quaternion.identity();
+    this.wrap.scale.setScalar(1);
+    this.wrap.updateMatrixWorld(true);
+    const clip = retargetClip(this.model, this.restPose, entry);
+    this.wrap.position.copy(savedPos);
+    this.wrap.quaternion.copy(savedQuat);
+    this.wrap.scale.copy(savedScale);
+    this.wrap.updateMatrixWorld(true);
+    if (!clip) return null;
+    this.actions[name] = this.mixer.clipAction(clip);
+    return this.actions[name];
+  }
   has(key) { return !!resolveClip(this, key); }
   duration(key) {
     const name = resolveClip(this, key);
-    return name ? this.actions[name].getClip().duration : 0;
+    if (!name) return 0;
+    const a = this.ensureAction(name);
+    return a ? a.getClip().duration : 0;
   }
   play(key, { loop = true, fade = 0.22, timeScale = 1, restart = false } = {}) {
     const name = resolveClip(this, key);
     if (!name) return null;
-    const next = this.actions[name];
+    const next = this.ensureAction(name);
+    if (!next) return null;
     if (next === this.current && !restart) {
       next.timeScale = timeScale;
       return name;
@@ -516,7 +586,7 @@ class Character {
     return name;
   }
   playNamed(name, { loop = true, fade = 0.15, timeScale = 1 } = {}) {
-    const next = this.actions[name];
+    const next = this.ensureAction(name);
     if (!next) return null;
     next.reset();
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
@@ -578,10 +648,9 @@ function groundAt(x, z) {
 }
 
 const PLAYER_CLIPS = [...new Set([...CONTRACT_CLIPS, IDLE_CLIP])];
-const NPC_CLIPS = ['idle','idle_foldarms','walk','walk_gesture','walk_gesture2','walk_formal',
-  'happy_walk','talking','waving','wave','happy','drunk_idle','drunk_walk','zombie_walk','laugh'];
-let players = {}, player = null, playerKey = 'kyle';
-let pirate = null, edward = null;
+const NPC_CLIPS = [...new Set([...CONTRACT_CLIPS, IDLE_CLIP])];
+let players = {}, skeletonPlayers = {}, player = null, playerKey = 'kyle';
+let pirate = null, pirateSkeleton = null, edward = null;
 let creatures = {};
 
 
@@ -769,38 +838,46 @@ async function build() {
     ['kyle', 'player_kyle.glb', 1.74],
     ['rochelle', 'player_rochelle.glb', 1.68],
   ];
+  const attachWeapons = (ch) => {
+    if (!ch.handBones.R) return;
+    for (const w of WEAPONS) {
+      const proto = weaponProtos[w.id];
+      if (!proto) continue;
+      const holder = new THREE.Group();
+      const sword = proto.placeholder
+        ? normalize(cloneSkinned(proto.scene), 0.98, 'y')
+        : cloneSkinned(proto.scene);
+      forceOpaque(sword);
+      shadowify(sword, true, false);
+      holder.add(sword);
+      holder.position.set(...w.offset);
+      holder.rotation.set(...w.rot);
+      ch.handBones.R.add(holder);
+      ch.wrap.updateMatrixWorld(true);
+      const sbox = new THREE.Box3().setFromObject(sword);
+      const ssize = sbox.getSize(new THREE.Vector3());
+      const slen = Math.max(ssize.x, ssize.y, ssize.z);
+      if (slen > 1e-6) holder.scale.multiplyScalar(w.length / slen);
+      holder.visible = false;
+      ch.swords[w.id] = holder;
+    }
+  };
+  window.__frAttachWeapons = attachWeapons;
   for (const [key, file, h] of crewDefs) {
     const g = await loadAsset(file);
     const ch = new Character(cloneSkinned(g.scene), PLAYER_CLIPS, h);
     scene.add(ch.wrap);
-    if (ch.handBones.R) {
-      for (const w of WEAPONS) {
-        const proto = weaponProtos[w.id];
-        if (!proto) continue;
-        const holder = new THREE.Group();
-        // real swords: grip origin at the handle, keep model origin;
-        // placeholder prop: centered so the grip sits in the fist
-        const sword = proto.placeholder
-          ? normalize(cloneSkinned(proto.scene), 0.98, 'y')
-          : cloneSkinned(proto.scene);
-        forceOpaque(sword);
-        shadowify(sword, true, false);
-        holder.add(sword);
-        holder.position.set(...w.offset);
-        holder.rotation.set(...w.rot);
-        ch.handBones.R.add(holder);
-        // measure in world space and rescale to the configured length
-        // (hand-bone world scale varies wildly between rigs)
-        ch.wrap.updateMatrixWorld(true);
-        const sbox = new THREE.Box3().setFromObject(sword);
-        const ssize = sbox.getSize(new THREE.Vector3());
-        const slen = Math.max(ssize.x, ssize.y, ssize.z);
-        if (slen > 1e-6) holder.scale.multiplyScalar(w.length / slen);
-        holder.visible = false;
-        ch.swords[w.id] = holder;
-      }
-    }
+    attachWeapons(ch);
     players[key] = ch;
+    // skeleton twin for skeleton mode (knockout swap, cozy no-fail)
+    try {
+      const sg = await loadAsset('library/characters/players/skeleton_' + key + '.glb');
+      const sk = new Character(cloneSkinned(sg.scene), PLAYER_CLIPS, h);
+      sk.wrap.visible = false;
+      scene.add(sk.wrap);
+      attachWeapons(sk);
+      skeletonPlayers[key] = sk;
+    } catch (e) { /* skeleton mode falls back to normal model */ }
   }
 
   // NPCs
@@ -809,6 +886,12 @@ async function build() {
   pirate.wrap.position.set(-8, PLATEAU_Y, -1);
   scene.add(pirate.wrap);
   pirate.reveal();
+  try {
+    const psg = await loadAsset('library/characters/npc/skeleton_pirate_1.glb');
+    pirateSkeleton = new Character(cloneSkinned(psg.scene), NPC_CLIPS, 1.8);
+    pirateSkeleton.wrap.visible = false;
+    scene.add(pirateSkeleton.wrap);
+  } catch (e) { /* pirate skeleton optional */ }
 
   const edG = await loadAsset('skeleton_edward.glb');
   edward = new Character(cloneSkinned(edG.scene), NPC_CLIPS, 1.85);
@@ -854,23 +937,29 @@ const P = {
   lock: 0, lockKind: null,   // one-shot action lock (emote/attack/roll/land)
   sword: false, weapon: 'rapier', blocking: false, attackIdx: 0,
   rollDir: new THREE.Vector3(), swimT: 0, speedNow: 0,
+  hp: 3, skeleton: false, iframes: 0, attackHitT: -1, seq: null, seqT: 0,
+  knock: new THREE.Vector3(), lockTarget: null, moveClip: null,
 };
 const cam = { yaw: 0.35, pitch: 0.34, dist: 8.5, target: new THREE.Vector3(), override: null };
 const keys = new Set();
 const joyVec = { x: 0, y: 0, active: false };
-let debugFreeze = false, elapsed = 0;
+let debugFreeze = false, elapsed = 0, debugTimeScale = 1;
 
-function setChar(key) {
+const CHAR_NAMES = { vickie: 'Mom', kyle: 'Son', rochelle: 'Bonus Daughter' };
+function setChar(key, keepSkeleton = false) {
   if (!players[key]) return;
-  for (const [k, ch] of Object.entries(players)) ch.wrap.visible = false;
+  if (!keepSkeleton) { P.skeleton = false; P.hp = 3; P.seq = null; }
+  for (const ch of Object.values(players)) ch.wrap.visible = false;
+  for (const ch of Object.values(skeletonPlayers)) ch.wrap.visible = false;
   playerKey = key;
-  player = players[key];
+  player = (P.skeleton && skeletonPlayers[key]) ? skeletonPlayers[key] : players[key];
   player.wrap.position.copy(P.pos);
   player.wrap.rotation.y = P.heading;
   refreshWeaponVisibility();
   player.reveal();           // idle applied before the model is shown
   document.querySelectorAll('#chars button').forEach(b =>
     b.classList.toggle('on', b.dataset.char === key));
+  if (typeof updateDuelHud === 'function') updateDuelHud();
 }
 function refreshWeaponVisibility() {
   if (!player) return;
@@ -893,25 +982,39 @@ function setWeapon(id) {
 function playEmote(name) {
   if (!player || P.mode !== 'ground') return;
   const map = { wave: 'wave', dance: 'dance', talk: 'talk', happy: 'happy',
-    laugh: 'laugh', cheer: 'cheer', clap: 'clap', interact: 'interact' };
+    laugh: 'laugh', cheer: 'cheer', clap: 'clap', interact: 'interact', point: 'point' };
   const key = map[name] || name;
   const played = player.play(key, { loop: false, fade: 0.18, restart: true });
   if (!played) return;
   P.lock = Math.min(player.duration(key) || 1.6, 4.5);
   P.lockKind = 'emote';
-  const open = ['wave','talk','cheer','clap'].includes(key);
+  const open = ['wave','talk','cheer','clap','point'].includes(key);
   player.setFingerMode(open ? 'open' : 'relax', P.sword ? 'grip' : (open ? 'open' : 'relax'));
 }
 function attack() {
-  if (!player || P.mode !== 'ground' || P.lockKind === 'attack') return;
+  if (!player || P.mode !== 'ground' || P.seq ||
+      ['attack','hit','knockdown','getup','blockImpact'].includes(P.lockKind)) return;
+  const tgt = nearestDuel(4.6);
+  if (tgt) {
+    P.heading = Math.atan2(tgt.ch.wrap.position.x - P.pos.x,
+                           tgt.ch.wrap.position.z - P.pos.z);
+    // lunge step so swings connect instead of whiffing at duel range
+    const tp = tgt.ch.wrap.position;
+    const dist = Math.hypot(tp.x - P.pos.x, tp.z - P.pos.z);
+    if (dist > 1.5) {
+      P.pos.x += Math.sin(P.heading) * Math.min(0.55, dist - 1.4);
+      P.pos.z += Math.cos(P.heading) * Math.min(0.55, dist - 1.4);
+    }
+  }
   if (!P.sword) setSword(true);
-  const avail = ATTACK_CYCLE.filter(n => player.actions[n]);
+  const avail = ATTACK_CYCLE.filter(n => player.canPlay(n));
   if (!avail.length) return;
   const name = avail[P.attackIdx % avail.length];
   P.attackIdx++;
   player.playNamed(name, { loop: false, fade: 0.1 });
   P.lock = Math.min(player.actions[name].getClip().duration, 2.2);
   P.lockKind = 'attack';
+  P.attackHitT = 0.26;   // blade connects mid-swing
   player.setFingerMode('relax', 'grip');
 }
 function jump() {
@@ -920,13 +1023,28 @@ function jump() {
   P.lock = 0; P.lockKind = null;
   player.play('jumpStart', { loop: false, fade: 0.08, restart: true });
 }
-function roll() {
-  if (!player || P.mode !== 'ground' || P.lock > 0) return;
-  P.rollDir.set(Math.sin(P.heading), 0, Math.cos(P.heading));
-  const played = player.play('roll', { loop: false, fade: 0.1, restart: true });
-  P.lock = played ? Math.min(player.duration('roll') || 0.6, 0.9) : 0.55;
-  P.lockKind = 'roll';
+function dodge() {
+  if (!player || P.mode !== 'ground' || P.lock > 0 || P.seq) return;
+  const input = inputVector();
+  const fwdH = new THREE.Vector3(Math.sin(P.heading), 0, Math.cos(P.heading));
+  const rightH = new THREE.Vector3(-Math.cos(P.heading), 0, Math.sin(P.heading));
+  if (input.mag > 0.12 && P.sword) {
+    P.rollDir.copy(fwdH).multiplyScalar(input.y).addScaledVector(rightH, input.x).normalize();
+  } else if (input.mag > 0.12) {
+    const fwd = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+    const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
+    P.rollDir.copy(fwd).multiplyScalar(input.y).addScaledVector(right, input.x).normalize();
+    P.heading = Math.atan2(P.rollDir.x, P.rollDir.z);
+  } else {
+    P.rollDir.copy(fwdH).multiplyScalar(-1);   // hop back
+  }
+  const played = player.play('dodge', { loop: false, fade: 0.08, restart: true, timeScale: 2.2 });
+  P.lock = played ? Math.min(Math.max((player.duration('dodge') || 0.55) / 2.2, 0.4), 0.95) : 0.55;
+  P.lockKind = 'dodge';
+  P.iframes = P.lock + 0.08;
+  player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
 }
+function roll() { dodge(); }
 function respawn() {
   P.pos.copy(RESPAWN);
   P.heading = Math.PI;
@@ -946,17 +1064,405 @@ function inputVector() {
   return { x, y, mag: Math.min(len, 1) };
 }
 
+// ---------- combat: duels, block impact, knockdown, skeleton mode ----------
+// Cozy rules: 3 hits to knockdown, no fail. Knockout swaps in the skeleton
+// twin, who gets up drunk/zombie-style and keeps playing.
+const duels = [];
+const fxRings = [];
+function spawnRing(pos, color = 0xffd76a, big = 1) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.42 * big, 0.045 * big, 8, 28),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 }));
+  ring.position.copy(pos);
+  ring.rotation.x = Math.PI / 2.4;
+  scene.add(ring);
+  fxRings.push({ ring, t: 0 });
+  // spark burst: small bright spheres flying out
+  for (let i = 0; i < 10; i++) {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5),
+      new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 1 }));
+    sp.position.copy(pos);
+    const a = Math.random() * Math.PI * 2;
+    sp.userData.vel = new THREE.Vector3(Math.cos(a) * (1.6 + Math.random() * 2),
+      1.2 + Math.random() * 1.8, Math.sin(a) * (1.6 + Math.random() * 2));
+    scene.add(sp);
+    fxRings.push({ ring: sp, t: 0, spark: true });
+  }
+}
+function updateFx(dt) {
+  for (let i = fxRings.length - 1; i >= 0; i--) {
+    const f = fxRings[i];
+    f.t += dt;
+    if (f.spark) {
+      f.ring.position.addScaledVector(f.ring.userData.vel, dt);
+      f.ring.userData.vel.y -= 6 * dt;
+      f.ring.material.opacity = Math.max(0, 1 - f.t / 0.45);
+      if (f.t > 0.45) { scene.remove(f.ring); fxRings.splice(i, 1); }
+    } else {
+      const k = 1 + f.t * 5.5;
+      f.ring.scale.setScalar(k);
+      f.ring.material.opacity = Math.max(0, 0.95 - f.t * 2.6);
+      if (f.t > 0.4) { scene.remove(f.ring); fxRings.splice(i, 1); }
+    }
+  }
+}
+function makeDuel(name, normalCh, skeletonCh, home, kind) {
+  return { name, normalCh, skeletonCh, ch: normalCh, home: home.clone(), kind,
+    mode: kind === 'pirate' ? 'patrol' : 'idle', hp: 3, skeleton: false,
+    wp: 0, pause: 0, attackCd: 1.6, strafeDir: 1, strafeT: 2, timer: 0,
+    strikeT: -1, heading: 0, seq: null };
+}
+function initDuels() {
+  duels.length = 0;
+  if (pirate) duels.push(makeDuel('Pirate', pirate, pirateSkeleton,
+    new THREE.Vector3(-8, PLATEAU_Y, -1), 'pirate'));
+  if (edward) duels.push(makeDuel('Edward', edward, edward,
+    new THREE.Vector3(-7.2, PLATEAU_Y, 7.6), 'edward'));
+}
+function duelDist(d) {
+  const p = d.ch.wrap.position;
+  return Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
+}
+function nearestDuel(maxDist) {
+  let best = null, bd = maxDist;
+  for (const d of duels) {
+    if (d.mode === 'hidden' || d.seq) continue;
+    const dist = duelDist(d);
+    if (dist < bd) { bd = dist; best = d; }
+  }
+  return best;
+}
+function updateDuelHud() {
+  const el = document.getElementById('duel');
+  const active = duels.find(d => ['engage','telegraph','strike','block','hit'].includes(d.mode));
+  if (active || P.hp < 3 || P.skeleton) {
+    el.style.display = 'block';
+    el.textContent = (CHAR_NAMES[playerKey] || 'Crew') + ' ' + Math.max(P.hp, 0) + '/3' +
+      (P.skeleton ? ' skeleton' : '') +
+      (active ? '  ·  ' + active.name + ' ' + Math.max(active.hp, 0) + '/3' : '');
+  } else el.style.display = 'none';
+}
+function swapPlayerSkeleton(on) {
+  P.skeleton = on;
+  setChar(playerKey, true);
+  player.wrap.position.copy(P.pos);
+  player.wrap.rotation.y = P.heading;
+  refreshWeaponVisibility();
+}
+function swapDuelSkeleton(d, on) {
+  if (!d.skeletonCh || d.skeletonCh === d.normalCh) { d.skeleton = on; return; }
+  const pos = d.ch.wrap.position.clone(), rot = d.ch.wrap.rotation.y;
+  d.ch.wrap.visible = false;
+  d.skeleton = on;
+  d.ch = on ? d.skeletonCh : d.normalCh;
+  d.ch.wrap.position.copy(pos);
+  d.ch.wrap.rotation.y = rot;
+  d.ch.wrap.visible = true;
+  if (d.kind === 'pirate') pirate = d.ch;
+  d.ch.play('idle', { fade: 0 });
+  d.ch.update(0.016);
+}
+function startPlayerKnockdown() {
+  P.seq = 'knockdown'; P.seqT = 0;
+  const played = player.play('knockdown', { loop: false, fade: 0.1, restart: true });
+  P.lock = played ? Math.min(Math.max(player.duration('knockdown') || 1, 0.7), 2.2) : 1;
+  P.lockKind = 'knockdown';
+  P.seqT = P.lock;
+  player.setFingerMode('relax', 'relax');
+  spawnRing(P.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), 0x9fd4e6, 1.6);
+}
+function playerHit(fromPos) {
+  if (P.seq || P.iframes > 0 || P.mode !== 'ground') return false;
+  const toSrc = Math.atan2(fromPos.x - P.pos.x, fromPos.z - P.pos.z);
+  let d = toSrc - P.heading;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  if (P.blocking && Math.abs(d) < 1.25) {
+    // blocked: impact clip, sparks, small pushback, no hp loss
+    player.play('blockImpact', { loop: false, fade: 0.06, restart: true });
+    P.lock = Math.min(Math.max(player.duration('blockImpact') || 0.45, 0.3), 0.8);
+    P.lockKind = 'blockImpact';
+    const mid = P.pos.clone().add(fromPos).multiplyScalar(0.5); mid.y = P.pos.y + 1.25;
+    spawnRing(mid, 0xffd76a, 1);
+    P.knock.set(P.pos.x - fromPos.x, 0, P.pos.z - fromPos.z).normalize().multiplyScalar(2.4);
+    player.setFingerMode('relax', 'grip');
+    updateDuelHud();
+    return 'blocked';
+  }
+  P.hp -= 1;
+  P.iframes = 0.7;
+  P.knock.set(P.pos.x - fromPos.x, 0, P.pos.z - fromPos.z).normalize().multiplyScalar(3.2);
+  const mid = P.pos.clone(); mid.y += 1.2;
+  spawnRing(mid, 0xff9a7a, 0.9);
+  if (P.hp <= 0) { startPlayerKnockdown(); }
+  else {
+    player.play(Math.random() < 0.5 ? 'hit' : 'hitKnockback',
+      { loop: false, fade: 0.07, restart: true });
+    P.lock = 0.5; P.lockKind = 'hit';
+    player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
+  }
+  updateDuelHud();
+  return true;
+}
+function updatePlayerSeq(dt) {
+  if (!P.seq) return;
+  P.seqT -= dt;
+  if (P.seqT > 0) return;
+  if (P.seq === 'knockdown') {
+    swapPlayerSkeleton(true);
+    player.play('deathZombie', { loop: false, fade: 0.15, restart: true });
+    P.seq = 'dead'; P.seqT = 2.6;
+    P.lock = 2.6; P.lockKind = 'knockdown';
+  } else if (P.seq === 'dead') {
+    const key = P.skeleton ? 'zombieGetUp' : 'getUp';
+    const played = player.play(key, { loop: false, fade: 0.2, restart: true, timeScale: 1.7 });
+    P.seq = 'getup';
+    P.seqT = played ? Math.min(Math.max((player.duration(key) || 1.4) / 1.7, 0.8), 3.4) : 1.4;
+    P.lock = P.seqT; P.lockKind = 'getup';
+  } else if (P.seq === 'getup') {
+    P.seq = null; P.hp = 3; P.lock = 0; P.lockKind = null; P.iframes = 1.2;
+    player.play('cheer', { loop: false, fade: 0.2, restart: true });
+    P.lock = 1.1; P.lockKind = 'emote';
+  }
+  updateDuelHud();
+}
+function startDuelKnockdown(d) {
+  d.seq = 'knockdown'; d.mode = 'knockdown';
+  const played = d.ch.play('knockdown', { loop: false, fade: 0.1, restart: true });
+  d.timer = played ? Math.min(Math.max(d.ch.duration('knockdown') || 1, 0.7), 2.2) : 1;
+  const pos = d.ch.wrap.position.clone(); pos.y += 0.6;
+  spawnRing(pos, 0x9fd4e6, 1.6);
+}
+function npcHit(d) {
+  if (d.seq || d.mode === 'hidden') return false;
+  d.mode = 'engage';
+  // sometimes they block: impact feedback, no hp loss
+  const p = d.ch.wrap.position;
+  const toPlayer = Math.atan2(P.pos.x - p.x, P.pos.z - p.z);
+  let dd = toPlayer - d.heading;
+  while (dd > Math.PI) dd -= Math.PI * 2;
+  while (dd < -Math.PI) dd += Math.PI * 2;
+  if (Math.abs(dd) < 1.2 && Math.random() < 0.3) {
+    d.ch.play('blockImpact', { loop: false, fade: 0.06, restart: true });
+    d.mode = 'block'; d.timer = 0.55;
+    const mid = p.clone().add(P.pos).multiplyScalar(0.5); mid.y = PLATEAU_Y + 1.25;
+    spawnRing(mid, 0xffd76a, 1);
+    updateDuelHud();
+    return 'blocked';
+  }
+  d.hp -= 1;
+  const mid = p.clone(); mid.y += 1.2;
+  spawnRing(mid, 0xff9a7a, 0.9);
+  // knockback away from player, stay on plateau
+  const away = p.clone().sub(P.pos); away.y = 0;
+  if (away.lengthSq() > 0.01) {
+    away.normalize().multiplyScalar(0.55);
+    p.add(away);
+    const r = Math.hypot(p.x, p.z);
+    if (r > PLATEAU_R - 1) { p.x *= (PLATEAU_R - 1) / r; p.z *= (PLATEAU_R - 1) / r; }
+  }
+  if (d.hp <= 0) startDuelKnockdown(d);
+  else {
+    d.ch.play(Math.random() < 0.5 ? 'hit' : 'hitHead', { loop: false, fade: 0.07, restart: true });
+    d.mode = 'hit'; d.timer = 0.55;
+  }
+  updateDuelHud();
+  return true;
+}
+function resolvePlayerAttack() {
+  const d = nearestDuel(3.3);
+  if (!d) return;
+  const p = d.ch.wrap.position;
+  const to = Math.atan2(p.x - P.pos.x, p.z - P.pos.z);
+  let dd = to - P.heading;
+  while (dd > Math.PI) dd -= Math.PI * 2;
+  while (dd < -Math.PI) dd += Math.PI * 2;
+  if (Math.abs(dd) < 1.35) npcHit(d);
+}
+const PIRATE_POINTS = [[-8,-1],[-3,-9],[5,-8],[9,1],[3,7],[-5,6]];
+function updateDuel(d, dt) {
+  const ch = d.ch, p = ch.wrap.position;
+  p.y = PLATEAU_Y;
+  const dist = duelDist(d);
+  const facePlayer = (rate = 6) => {
+    d.heading = angleLerp(d.heading,
+      Math.atan2(P.pos.x - p.x, P.pos.z - p.z), Math.min(dt * rate, 1));
+    ch.wrap.rotation.y = d.heading;
+  };
+  const moveToward = (tx, tz, speed) => {
+    const dx = tx - p.x, dz = tz - p.z, len = Math.hypot(dx, dz);
+    if (len < 0.05) return len;
+    p.x += dx / len * speed * dt;
+    p.z += dz / len * speed * dt;
+    const r = Math.hypot(p.x, p.z);
+    if (r > PLATEAU_R - 0.8) { p.x *= (PLATEAU_R - 0.8) / r; p.z *= (PLATEAU_R - 0.8) / r; }
+    return len;
+  };
+  ch.setFingerMode('relax', 'grip');
+
+  if (d.seq) {
+    d.timer -= dt;
+    if (d.timer <= 0) {
+      if (d.seq === 'knockdown') {
+        swapDuelSkeleton(d, true);
+        d.ch.play('deathZombie', { loop: false, fade: 0.15, restart: true });
+        d.seq = 'dead'; d.timer = 2.6;
+      } else if (d.seq === 'dead') {
+        const key = d.skeleton ? 'zombieGetUp' : 'getUp';
+        const played = d.ch.play(key, { loop: false, fade: 0.2, restart: true, timeScale: 1.7 });
+        d.seq = 'getup';
+        d.timer = played ? Math.min(Math.max((d.ch.duration(key) || 1.4) / 1.7, 0.8), 3.4) : 1.4;
+      } else if (d.seq === 'getup') {
+        d.seq = null; d.mode = 'retreat';
+      }
+    }
+    d.ch.update(dt);
+    return;
+  }
+
+  switch (d.mode) {
+    case 'hidden':
+      d.timer -= dt;
+      if (d.timer <= 0) {
+        swapDuelSkeleton(d, false);
+        d.hp = 3;
+        d.ch.wrap.position.copy(d.home);
+        d.ch.wrap.visible = true;
+        d.mode = d.kind === 'pirate' ? 'patrol' : 'idle';
+        d.ch.reveal();
+        if (d.kind === 'edward') d.ch.play('drunk');
+      }
+      break;
+    case 'retreat': {
+      const len = moveToward(d.home.x, d.home.z, 2.0);
+      d.heading = angleLerp(d.heading,
+        Math.atan2(d.home.x - p.x, d.home.z - p.z), Math.min(dt * 4, 1));
+      ch.wrap.rotation.y = d.heading;
+      ch.play(d.skeleton ? 'zombie' : 'drunk', { fade: 0.3 });
+      if (d.skeleton) ch.playNamed(
+        ch.canPlay('zombie_walk') ? 'zombie_walk' : (ch.canPlay('drunk_walk') ? 'drunk_walk' : 'idle'),
+        { fade: 0.3 });
+      else ch.playNamed(ch.canPlay('drunk_walk') ? 'drunk_walk' : 'idle', { fade: 0.3 });
+      if (len < 0.6) {
+        ch.wrap.visible = false;
+        d.mode = 'hidden'; d.timer = 9;
+      }
+      break;
+    }
+    case 'patrol': {
+      if (dist < 6.5 && P.mode === 'ground') { d.mode = 'engage'; d.attackCd = 1.2; break; }
+      if (d.pause > 0) {
+        d.pause -= dt;
+        ch.play('foldarms', { fade: 0.3 });
+      } else {
+        const [tx, tz] = PIRATE_POINTS[d.wp];
+        const len = moveToward(tx, tz, 1.55);
+        d.heading = angleLerp(d.heading, Math.atan2(tx - p.x, tz - p.z), Math.min(dt * 4, 1));
+        ch.wrap.rotation.y = d.heading;
+        ch.playNamed(PIRATE_WALK_ORDER.find(n => ch.canPlay(n)) || 'idle', { fade: 0.25 });
+        if (len < 0.4) {
+          d.wp = (d.wp + 1) % PIRATE_POINTS.length;
+          d.pause = 2.5 + Math.random() * 2.5;
+        }
+      }
+      break;
+    }
+    case 'idle': {   // Edward, drunk until provoked or approached
+      if (dist < 5 && P.mode === 'ground') { d.mode = 'engage'; d.attackCd = 1.4; break; }
+      ch.play('drunk', { fade: 0.4 });
+      ch.setFingerMode('relax', 'relax');
+      break;
+    }
+    case 'hit': case 'block':
+      facePlayer();
+      d.timer -= dt;
+      if (d.timer <= 0) { d.mode = 'engage'; d.attackCd = Math.max(d.attackCd, 0.7); }
+      break;
+    case 'telegraph':
+      facePlayer(3);
+      ch.play('swordIdle', { fade: 0.12 });
+      d.timer -= dt;
+      if (d.timer <= 0) {
+        d.mode = 'strike'; d.timer = 0.85; d.strikeT = 0.28;
+        const avail = ['sword_heavy','sword_a','sword_b','sword_dash'].filter(n => ch.canPlay(n));
+        if (avail.length) ch.playNamed(avail[Math.floor(Math.random() * avail.length)],
+          { loop: false, fade: 0.08 });
+        else ch.play('swordIdle', { fade: 0.1 });
+      }
+      break;
+    case 'strike':
+      facePlayer(2);
+      if (d.strikeT > 0) {
+        d.strikeT -= dt;
+        if (d.strikeT <= 0 && duelDist(d) < 2.9) playerHit(p.clone());
+      }
+      d.timer -= dt;
+      if (d.timer <= 0) {
+        d.mode = 'engage';
+        d.attackCd = 1.5 + Math.random() * 1.1;
+      }
+      break;
+    case 'engage': default: {
+      if (dist > 16) {
+        d.hp = 3;
+        d.mode = d.kind === 'pirate' ? 'patrol' : 'idle';
+        updateDuelHud();
+        break;
+      }
+      facePlayer();
+      d.attackCd -= dt;
+      d.strafeT -= dt;
+      if (d.strafeT <= 0) {
+        d.strafeDir *= -1;
+        d.strafeT = 1.6 + Math.random() * 1.6;
+        if (Math.random() < 0.22) {   // occasional guard stance
+          d.mode = 'block'; d.timer = 0.7;
+          ch.play('swordBlock', { fade: 0.12 });
+          break;
+        }
+      }
+      if (dist > 2.5) {
+        moveToward(P.pos.x, P.pos.z, 2.35);
+        ch.play('swordWalk', { fade: 0.2 });
+      } else if (dist < 1.65) {
+        moveToward(p.x + (p.x - P.pos.x), p.z + (p.z - P.pos.z), 1.7);
+        ch.play('backpedal', { fade: 0.2 });
+      } else {
+        // circle-strafe around the player
+        const rx = -(P.pos.z - p.z), rz = (P.pos.x - p.x);
+        const rl = Math.hypot(rx, rz) || 1;
+        moveToward(p.x + rx / rl * d.strafeDir * 3, p.z + rz / rl * d.strafeDir * 3, 1.9);
+        ch.play(d.strafeDir > 0 ? 'swordStrafeRight' : 'swordStrafeLeft', { fade: 0.2 });
+      }
+      if (d.attackCd <= 0 && dist < 3.1) {
+        d.mode = 'telegraph'; d.timer = 0.55;
+        const pos = p.clone(); pos.y += 1.7;
+        spawnRing(pos, 0xffb03a, 0.7);
+      }
+      break;
+    }
+  }
+  if (d.mode !== 'hidden') d.ch.update(dt);
+}
+
 function updatePlayer(dt) {
   if (!player) return;
   const input = inputVector();
   const running = keys.has('ShiftLeft') || keys.has('ShiftRight') ||
     (joyVec.active && input.mag > 0.92);
-  P.blocking = P.sword && (keys.has('KeyK') || mouseBlock);
+  P.blocking = P.sword && (keys.has('KeyK') || mouseBlock || touchBlock);
+  if (P.iframes > 0) P.iframes -= dt;
+  if (P.attackHitT > 0) {
+    P.attackHitT -= dt;
+    if (P.attackHitT <= 0) resolvePlayerAttack();
+  }
+  updatePlayerSeq(dt);
   if (P.lock > 0) {
     P.lock -= dt;
-    if (P.lock <= 0) P.lockKind = null;
+    if (P.lock <= 0 && !P.seq) P.lockKind = null;
   }
-  const locked = P.lock > 0 && P.lockKind !== 'roll';
+  const locked = P.lock > 0 && P.lockKind !== 'dodge';
+  P.lockTarget = P.sword ? nearestDuel(10) : null;
 
   if (P.mode === 'swim') {
     P.swimT -= dt;
@@ -970,16 +1476,48 @@ function updatePlayer(dt) {
       P.swimT = 99;
     }
   } else {
-    // movement direction, camera-relative
-    const fwd = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
-    const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
-    const move = fwd.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
-    const moving = input.mag > 0.12 && !locked && !P.blocking;
+    const moving = input.mag > 0.12 && !locked;
     let speed = 0;
-    if (P.lockKind === 'roll' && P.lock > 0) {
-      speed = 7.5;
+    P.moveClip = null;
+    if (P.lockKind === 'dodge' && P.lock > 0) {
+      speed = 7.2;
       P.pos.addScaledVector(P.rollDir, speed * dt);
-    } else if (moving) {
+    } else if (P.sword && P.mode === 'ground' && !locked) {
+      // Sword drawn: lock-on-ish facing. Face the nearest duelist, else the
+      // camera forward; W advances, S backpedals, A/D strafe around.
+      let wantHeading;
+      if (P.lockTarget) {
+        const tp = P.lockTarget.ch.wrap.position;
+        wantHeading = Math.atan2(tp.x - P.pos.x, tp.z - P.pos.z);
+      } else {
+        wantHeading = Math.atan2(-Math.sin(cam.yaw), -Math.cos(cam.yaw));
+      }
+      let dh = wantHeading - P.heading;
+      while (dh > Math.PI) dh -= Math.PI * 2;
+      while (dh < -Math.PI) dh += Math.PI * 2;
+      P.heading += dh * Math.min(dt * (P.lockTarget ? 7 : 4.5), 1);
+      if (moving) {
+        const fwdH = new THREE.Vector3(Math.sin(P.heading), 0, Math.cos(P.heading));
+        const rightH = new THREE.Vector3(-Math.cos(P.heading), 0, Math.sin(P.heading));
+        const fSpeed = input.y > 0 ? (running ? 6.4 : 3.4) : 2.3;
+        const sSpeed = running ? 4.6 : 2.7;
+        const vel = fwdH.multiplyScalar(input.y * fSpeed)
+          .add(rightH.multiplyScalar(input.x * sSpeed));
+        if (P.blocking) vel.multiplyScalar(0.45);
+        speed = vel.length();
+        P.pos.addScaledVector(vel, dt);
+        if (P.lockKind === 'emote') { P.lock = 0; P.lockKind = null; }
+        if (P.blocking) P.moveClip = 'swordBlock';
+        else if (Math.abs(input.y) >= Math.abs(input.x))
+          P.moveClip = input.y > 0 ? (running ? 'swordRun' : 'swordWalk') : 'backpedal';
+        else P.moveClip = input.x < 0 ? 'swordStrafeLeft' : 'swordStrafeRight';
+      } else if (Math.abs(dh) > 0.45 && !P.blocking) {
+        P.moveClip = dh > 0 ? 'turnLeft' : 'turnRight';
+      }
+    } else if (moving && !P.blocking) {
+      const fwd = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+      const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
+      const move = fwd.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
       speed = (running ? 7.0 : 3.3) * Math.max(input.mag, 0.35);
       move.normalize();
       P.pos.addScaledVector(move, speed * dt);
@@ -989,8 +1527,14 @@ function updatePlayer(dt) {
       while (d < -Math.PI) d += Math.PI * 2;
       P.heading += d * Math.min(dt * 10, 1);
       if (P.lockKind === 'emote') { P.lock = 0; P.lockKind = null; }
+      P.moveClip = running ? 'run' : 'walk';
     }
-    P.speedNow = (locked || P.blocking) ? 0 : speed;
+    // knockback impulse decay
+    if (P.knock.lengthSq() > 0.001) {
+      P.pos.addScaledVector(P.knock, dt);
+      P.knock.multiplyScalar(Math.max(0, 1 - dt * 7));
+    }
+    P.speedNow = locked ? 0 : speed;
 
     // ground / gravity
     const g = groundAt(P.pos.x, P.pos.z);
@@ -1019,16 +1563,15 @@ function updatePlayer(dt) {
 
     // clip selection
     if (P.mode === 'air') {
-      if (!(P.lockKind === 'jump')) player.play('jumpLoop', { fade: 0.15 });
+      player.play('jumpLoop', { fade: 0.15 });
       player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
     } else if (P.lock > 0 && P.lockKind) {
       // one-shot in progress; finger mode set by the action
-    } else if (P.blocking) {
+    } else if (P.blocking && !moving) {
       player.play('swordBlock', { fade: 0.12 });
       player.setFingerMode('relax', 'grip');
-    } else if (moving) {
-      if (running) player.play('run', { fade: 0.18, timeScale: 1 });
-      else player.play('walk', { fade: 0.18, timeScale: 1 });
+    } else if (P.moveClip) {
+      player.play(P.moveClip, { fade: 0.16, timeScale: 1 });
       player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
     } else {
       player.play(P.sword ? 'swordIdle' : 'idle', { fade: 0.25 });
@@ -1043,8 +1586,6 @@ function updatePlayer(dt) {
 }
 
 // ---------- NPC + creature updates ----------
-const pirateAI = { wp: 0, pause: 0,
-  points: [[-8,-1],[-3,-9],[5,-8],[9,1],[3,7],[-5,6]] };
 function angleLerp(a, b, t) {
   let d = b - a;
   while (d > Math.PI) d -= Math.PI * 2;
@@ -1052,35 +1593,7 @@ function angleLerp(a, b, t) {
   return a + d * t;
 }
 function updateNPCs(dt) {
-  if (pirate) {
-    const p = pirate.wrap.position;
-    if (pirateAI.pause > 0) {
-      pirateAI.pause -= dt;
-      pirate.play('foldarms', { fade: 0.3 });
-      pirate.setFingerMode('relax', 'grip');
-    } else {
-      const [tx, tz] = pirateAI.points[pirateAI.wp];
-      const dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
-      if (dist < 0.4) {
-        pirateAI.wp = (pirateAI.wp + 1) % pirateAI.points.length;
-        pirateAI.pause = 2.5 + Math.random() * 2.5;
-      } else {
-        p.x += dx / dist * 1.55 * dt;
-        p.z += dz / dist * 1.55 * dt;
-        pirate.wrap.rotation.y = angleLerp(pirate.wrap.rotation.y,
-          Math.atan2(dx, dz), Math.min(dt * 4, 1));
-        pirate.playNamed(PIRATE_WALK_ORDER.find(n => pirate.actions[n]) || 'idle', { fade: 0.25 });
-        pirate.setFingerMode('relax', 'grip');
-      }
-    }
-    p.y = PLATEAU_Y;
-    pirate.update(dt);
-  }
-  if (edward) {
-    edward.play('drunk', { fade: 0.4 });
-    edward.setFingerMode('relax', 'relax');
-    edward.update(dt);
-  }
+  for (const d of duels) updateDuel(d, dt);
   const t = elapsed;
   const wander = (c, speed, radius, hopAmp) => {
     if (c.pause > 0) { c.pause -= dt; return 0; }
@@ -1168,7 +1681,7 @@ function updateCamera(dt) {
   camera.lookAt(cam.target);
 }
 // ---------- input ----------
-let mouseBlock = false;
+let mouseBlock = false, touchBlock = false;
 addEventListener('keydown', e => {
   if (e.repeat) { keys.add(e.code); return; }
   keys.add(e.code);
@@ -1181,13 +1694,15 @@ addEventListener('keydown', e => {
     case 'KeyE': playEmote('dance'); break;
     case 'KeyT': playEmote('talk'); break;
     case 'KeyH': playEmote('happy'); break;
+    case 'KeyL': playEmote('laugh'); break;
+    case 'KeyP': playEmote('point'); break;
     case 'KeyG': playEmote('interact'); break;
     case 'KeyF': setSword(!P.sword); break;
     case 'KeyZ': setWeapon(WEAPONS[0].id); break;
     case 'KeyX': setWeapon(WEAPONS[1].id); break;
     case 'KeyC': setWeapon(WEAPONS[2].id); break;
     case 'KeyJ': attack(); break;
-    case 'ControlLeft': case 'ControlRight': e.preventDefault(); roll(); break;
+    case 'ControlLeft': case 'ControlRight': e.preventDefault(); dodge(); break;
   }
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -1261,6 +1776,12 @@ document.querySelectorAll('#emotes button').forEach(b =>
     if (act === 'jump') jump();
     else if (act === 'sword') setSword(!P.sword);
     else if (act === 'attack') attack();
+    else if (act === 'dodge') dodge();
+    else if (act === 'block') {
+      touchBlock = !touchBlock;
+      if (touchBlock && !P.sword) setSword(true);
+      b.classList.toggle('on', touchBlock);
+    }
     else playEmote(act);
   }));
 
@@ -1275,7 +1796,43 @@ resize();
 // ---------- debug hooks (automation / screenshots) ----------
 window.__fr = {
   ready: false,
-  setChar, playEmote, attack, jump, roll,
+  setChar, playEmote, attack, jump, roll, dodge,
+  combat: {
+    engage(name) {
+      const d = duels.find(x => x.name.toLowerCase() === String(name || 'pirate').toLowerCase());
+      if (!d) return false;
+      d.mode = 'engage'; d.attackCd = 0.8;
+      return true;
+    },
+    hitPlayer() {
+      const d = nearestDuel(99);
+      const from = d ? d.ch.wrap.position.clone()
+        : P.pos.clone().add(new THREE.Vector3(Math.sin(P.heading), 0, Math.cos(P.heading)));
+      P.iframes = 0;
+      return playerHit(from);
+    },
+    hitNpc(name) {
+      const d = duels.find(x => x.name.toLowerCase() === String(name || 'pirate').toLowerCase());
+      return d ? npcHit(d) : false;
+    },
+    setBlock(on) { touchBlock = !!on; if (on) setSword(true); },
+    setSkeleton(on) { swapPlayerSkeleton(!!on); updateDuelHud(); },
+    teleportNpc(name, x, z) {
+      const d = duels.find(v => v.name.toLowerCase() === String(name).toLowerCase());
+      if (!d) return false;
+      d.ch.wrap.position.set(x, PLATEAU_Y, z);
+      d.ch.wrap.visible = true;
+      return true;
+    },
+    state: () => ({
+      hp: P.hp, skeleton: P.skeleton, seq: P.seq, lock: P.lockKind,
+      blocking: P.blocking, moveClip: P.moveClip,
+      lockTarget: P.lockTarget ? P.lockTarget.name : null,
+      duels: duels.map(d => ({ name: d.name, mode: d.mode, hp: d.hp,
+        skeleton: d.skeleton, seq: d.seq, clip: d.ch.currentName,
+        pos: d.ch.wrap.position.toArray().map(v => +v.toFixed(2)) })),
+    }),
+  },
   equipSword: on => setSword(on === undefined ? !P.sword : !!on),
   setWeapon,
   teleport(x, z, y) {
@@ -1300,11 +1857,12 @@ window.__fr = {
   boneNames() { const out=[]; if(player) player.model.traverse(o=>{if(o.isBone)out.push(o.name)}); return out; },
   srcBoneNames(name) { const e=clipLib[name]; if(!e) return null; const out=[]; e.scene.traverse(o=>{out.push((o.isBone?'B:':'')+o.name)}); return out.slice(0,90); },
   freeze(on) { debugFreeze = !!on; },
+  setTimeScale(v) { debugTimeScale = Math.max(0.1, Math.min(v || 1, 8)); },
   setRelaxCurl(arr) { if (Array.isArray(arr) && arr.length === 3) FINGER_CURL.relax = arr; },
   fingerCurl: () => ({ ...FINGER_CURL }),
   poseClip(name, t01 = 0.5) {
     // hold one clip at a phase, finger overlay on (walk-candidate comparison)
-    if (!player || !player.actions[name]) return false;
+    if (!player || !player.canPlay(name)) return false;
     player.playNamed(name, { loop: true, fade: 0 });
     const a = player.actions[name];
     a.time = a.getClip().duration * t01;
@@ -1343,6 +1901,12 @@ window.__fr = {
       clipsLoaded: Object.keys(clipLib).length,
       actions: player ? Object.keys(player.actions) : [],
       pirateClip: pirate ? pirate.currentName : null,
+      combat: window.__fr.combat.state(),
+      camPos: camera.position.toArray().map(v => +v.toFixed(2)),
+      camTarget: cam.target.toArray().map(v => +v.toFixed(2)),
+      camYaw: +cam.yaw.toFixed(2), camDist: cam.dist,
+      playerVisible: player ? player.wrap.visible : null,
+      playerWrapPos: player ? player.wrap.position.toArray().map(v => +v.toFixed(2)) : null,
       fingers: player ? { L: player.fingers.L.length, R: player.fingers.R.length } : null,
       fingerQ: player ? [...player.fingers.L, ...player.fingers.R].map(f =>
         f.bone.quaternion.toArray().map(v => +v.toFixed(3))) : null,
@@ -1354,7 +1918,7 @@ window.__fr = {
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = Math.min(clock.getDelta(), 0.05) * debugTimeScale;
   elapsed += dt;
   for (const cloud of clouds.children) {
     cloud.position.x += cloud.userData.speed * dt;
@@ -1363,11 +1927,13 @@ function animate() {
   water.position.y = Math.sin(elapsed * 0.5) * 0.05;
   updatePlayer(dt);
   updateNPCs(dt);
+  updateFx(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
 }
 
 build().then(() => {
+  initDuels();
   setChar('kyle');
   P.heading = Math.PI;
   cam.target.copy(P.pos); cam.target.y += 1.55;
