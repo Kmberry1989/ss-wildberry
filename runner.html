@@ -35,7 +35,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="stage">
- <div class="chip" id="title">Boardwalk Runner<small>Swipe up to jump · swipe down to roll · swipe sideways for lanes</small></div>
+ <div class="chip" id="title">Boardwalk Runner<small>Swipe up to dive · swipe down to roll · swipe sideways for lanes</small></div>
  <div id="crew">
   <span class="tab" data-crew="0">Mom</span>
   <span class="tab on" data-crew="1">Son</span>
@@ -49,7 +49,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
   <div class="row"><span class="tab" id="again">Run again</span></div>
  </div></div>
  <span class="tab" id="mute">Sound on</span>
- <div id="hint">Swipe up jump · down roll · sideways lanes</div>
+ <div id="hint">Swipe up dive · down roll · sideways lanes</div>
  <div id="loading">Loading the crew</div>
 </div>
 <script type="module">
@@ -60,10 +60,10 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // Kyle Runner Lab picks Dec 16, played as-is (no rig overlays;
 // arms pump naturally with the corrected retarget delta below):
-// Run run_standard, Jump/Dive running_jump, Roll run_to_roll,
+// Run run_standard, Jump/Dive run_to_dive, Roll run_to_roll,
 // Stumble stumble_back, Celebrate Butterfly Twirl.
 const CELEBRATE='library/double-agent/butterfly_twirl';
-const CLIPS=['idle','run_standard','running_jump',
+const CLIPS=['idle','run_standard','run_to_dive',
  'run_to_roll','slide_start','slide_loop','slide_exit',
  'crouch_run','stumble_back','cheering','happy',CELEBRATE];
 const CREW=[
@@ -579,8 +579,7 @@ function startRun(){
   document.getElementById('card').style.display='none';
   playLoop(actor,runClip(),runRate(),true);
   updateScore();
-  showMsg('Go! Swipe up to jump, down to roll',1800);
-  sfx('sailWhoosh');
+  showMsg('Go! Swipe up to dive, down to roll',1800);
 }
 function celebrate(milestone){
   // Butterfly Twirl from the front, zoomed in: camera arcs smoothly
@@ -604,7 +603,7 @@ function doDive(){
   if(state==='ready'){startRun();return;}
   if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   airT=0;airDur=.95;airH=1.5;
-  playOnceFit(actor,'running_jump',airDur+.25);
+  playOnceFit(actor,'run_to_dive',airDur+.25);
   sfx('jump');
 }
 function startLow(){
@@ -612,7 +611,6 @@ function startLow(){
   lowMode='slide';
   playOnceFit(actor,'slide_start',.42);
   setTimeout(()=>{if(lowMode==='slide')playLoop(actor,'slide_loop',1.4);},420);
-  sfx('sailWhoosh');
 }
 function endLow(){
   if(!lowMode)return;
@@ -624,7 +622,6 @@ function doRoll(){
   if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   lowMode='roll';lowUntil=perf+820;
   playOnceFit(actor,'run_to_roll',.85);
-  sfx('sailWhoosh');
 }
 function switchLane(dir){
   if(state!=='run')return;
@@ -639,7 +636,7 @@ function stumble(kind){
   sfx('hit');
   updateScore();
   if(stumbles>=3){setTimeout(endRun,900);}
-  else showMsg(kind==='low'?'Oof! Swipe up to jump over those':'Bonk! Swipe down to roll under those',1500);
+  else showMsg(kind==='low'?'Oof! Swipe up to dive over those':'Bonk! Swipe down to roll under those',1500);
 }
 // ---------- input: full swipe (Kyle Dec 16) ----------
 // swipe left/right = lane, swipe up = dive, swipe down = roll.
@@ -845,7 +842,6 @@ function frame(now){
         if(o.lane===lane){
           if(o.kind==='low'&&playerY<.55)stumble('low');
           else if(o.kind==='high'&&!lowMode)stumble('high');
-          else if(o.kind==='low')sfx('sailWhoosh');
         }
       }
       if(o.group.position.z>11){scene.remove(o.group);obstacles.splice(i,1);}
