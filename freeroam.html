@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>S.S. Wildberry — Bigleaf Bluff Free Roam</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  html, body { height: 100%; overflow: hidden; background: #7fc4d8;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; }
+  .chip { position: fixed; z-index: 10; background: rgba(16,42,58,.82); color: #f4ecd8;
+    border: 1px solid rgba(244,236,216,.35); border-radius: 12px; }
+  #topbar { top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px;
+    display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  #title { padding: 8px 12px; font-size: 15px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+  #chars { display: flex; gap: 6px; padding: 5px; pointer-events: auto; }
+  #chars button, #emotes button {
+    background: #1d4e63; color: #f4ecd8; border: 1px solid rgba(244,236,216,.4);
+    border-radius: 9px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #chars button.on, #emotes button.on { background: #b7791f; border-color: #e0a83c; color: #fff; }
+  #emotes { right: 10px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+  #emotes button { min-width: 76px; text-align: center; }
+  #weapons { left: 10px; bottom: calc(56px + env(safe-area-inset-bottom));
+    display: flex; gap: 6px; padding: 6px; }
+  #weapons button { background: #1d4e63; color: #f4ecd8; border: 1px solid rgba(244,236,216,.4);
+    border-radius: 9px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #weapons button.on { background: #b7791f; border-color: #e0a83c; color: #fff; }
+  #controls { bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    padding: 7px 14px; font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  #joy { position: fixed; z-index: 10; left: 18px; bottom: calc(26px + env(safe-area-inset-bottom));
+    width: 118px; height: 118px; border-radius: 50%; display: none;
+    background: rgba(16,42,58,.35); border: 1px solid rgba(244,236,216,.45); touch-action: none; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
+    transform: translate(-50%,-50%); background: rgba(244,236,216,.85);
+    border: 2px solid rgba(16,42,58,.55); pointer-events: none; }
+  body.touch #joy { display: block; }
+  #fade { position: fixed; inset: 0; z-index: 15; background: #0d5a78; opacity: 0;
+    pointer-events: none; transition: opacity .45s ease; }
+  #loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: #7fc4d8; color: #10303f; font-size: 17px; font-weight: 700; text-align: center; padding: 20px; }
+  @media (max-width: 640px) {
+    #title { font-size: 13px; padding: 7px 9px; }
+    #chars button { font-size: 12px; padding: 7px 8px; }
+    #emotes { top: auto; transform: none; bottom: calc(96px + env(safe-area-inset-bottom)); right: 10px; }
+    #emotes button { min-width: 64px; padding: 8px 6px; font-size: 12px; }
+    #controls { display: none; }
+    #weapons { bottom: calc(158px + env(safe-area-inset-bottom)); }
+    #weapons button { font-size: 12px; padding: 7px 8px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="topbar">
+  <div id="title" class="chip" style="position:static">Bigleaf Bluff</div>
+  <div id="chars" class="chip" style="position:static">
+    <button data-char="vickie">Mom</button>
+    <button data-char="kyle" class="on">Son</button>
+    <button data-char="rochelle">Bonus Daughter</button>
+  </div>
+</div>
+<div id="emotes" class="chip">
+  <button data-act="jump">Jump</button>
+  <button data-act="wave">Wave</button>
+  <button data-act="dance">Dance</button>
+  <button data-act="talk">Talk</button>
+  <button data-act="happy">Happy</button>
+  <button data-act="cheer">Cheer</button>
+  <button data-act="sword" id="swordBtn">Sword</button>
+  <button data-act="attack">Attack</button>
+</div>
+<div id="weapons" class="chip">
+  <button data-weapon="rapier">Rapier</button>
+  <button data-weapon="fencing">Fencing</button>
+  <button data-weapon="shortsword">Short sword</button>
+</div>
+<div id="controls" class="chip">WASD move &middot; Shift run &middot; Space jump &middot; drag camera &middot; Q wave &middot; E dance &middot; T talk &middot; H happy &middot; F sword &middot; Z/X/C weapon &middot; J attack &middot; K block &middot; Ctrl roll</div>
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="fade"></div>
+<div id="loading">Loading Bigleaf Bluff</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+// ===== Locomotion / rest-pose clip picks (Kyle chooses finals in the audition lab) =====
+// Rest pose: the natural Elaine idle (assets/anim_idle.glb), NOT the stylized
+// actionforge animations/idle.glb, which reads arms-out / T-ish.
+const IDLE_CLIP = 'idle_elaine';
+const CREW_WALK = 'walk_gesture';
+const CREW_RUN = 'run_elaine';
+const CREW_JOG = 'jog_gesture';
+const PIRATE_WALK = 'drunk_walk';
+
+// Kyle's real player swords (grip origin at the handle). Blade axis is assumed
+// +Y; adjust per-weapon rot if a model ships blade +Z. Until the files land in
+// assets/library/weapons/, the scimitar prop stands in for all three.
+// Weapon switch keys: Z / X / C + buttons (README says 1/2/3, but those switch character here).
+const WEAPONS = [
+  { id: 'rapier',     name: 'Rapier',     file: 'library/weapons/rapier.glb',     length: 0.90, rot: [Math.PI/2, 0, 0], offset: [0, 0.02, 0.01] },
+  { id: 'fencing',    name: 'Fencing',    file: 'library/weapons/fencing.glb',    length: 0.90, rot: [Math.PI/2, 0, 0], offset: [0, 0.02, 0.01] },
+  { id: 'shortsword', name: 'Short sword', file: 'library/weapons/shortsword.glb', length: 0.70, rot: [Math.PI/2, 0, 0], offset: [0, 0.02, 0.01] },
+];
+const WEAPON_PLACEHOLDER = 'library/items/scimitar2.glb';
+
+// ---------- renderer / scene ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd4e6);
+scene.fog = new THREE.Fog(0x9fd4e6, 120, 420);
+const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 900);
+
+const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x4a7a5a, 1.15); scene.add(hemi);
+scene.add(new THREE.AmbientLight(0xbfd9e8, 0.5));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.5);
+sun.position.set(34, 48, 22);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
+sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
+sun.shadow.camera.near = 5; sun.shadow.camera.far = 140;
+sun.shadow.bias = -0.0006;
+scene.add(sun); scene.add(sun.target);
+const fill = new THREE.DirectionalLight(0xbcd6ee, 0.75);
+fill.position.set(-26, 18, -22); scene.add(fill);
+
+// ---------- sky, clouds, water ----------
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { sunDir: { value: new THREE.Vector3(34,48,22).normalize() } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `varying vec3 vDir; uniform vec3 sunDir;
+    void main(){
+      float h = clamp(vDir.y, -0.12, 1.0);
+      vec3 col = mix(vec3(0.62,0.83,0.90), vec3(0.48,0.75,0.88), smoothstep(-0.04,0.26,h));
+      col = mix(col, vec3(0.26,0.55,0.81), smoothstep(0.2,0.75,h));
+      float s = max(dot(normalize(vDir), sunDir), 0.0);
+      col += vec3(1.0,0.88,0.62) * (pow(s,180.0)*0.9 + pow(s,10.0)*0.16);
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+});
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(430, 48, 24), skyMat);
+skyDome.frustumCulled = false;
+scene.add(skyDome);
+
+const clouds = new THREE.Group();
+{
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true,
+    emissive: 0x8899aa, emissiveIntensity: 0.25 });
+  let seed = 11; const rnd = () => { seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  for (let i = 0; i < 14; i++) {
+    const cloud = new THREE.Group();
+    const puffs = 3 + Math.floor(rnd()*3);
+    for (let j = 0; j < puffs; j++) {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6 + rnd()*2.8, 1), cloudMat);
+      puff.position.set(j*3.0 - puffs*1.5 + rnd()*1.4, rnd()*1.2, rnd()*2.0 - 1.0);
+      puff.scale.y = 0.55;
+      cloud.add(puff);
+    }
+    const a = rnd()*Math.PI*2, rad = 95 + rnd()*80;
+    cloud.position.set(Math.cos(a)*rad, 52 + rnd()*26, Math.sin(a)*rad);
+    cloud.userData.speed = 0.4 + rnd()*0.7;
+    clouds.add(cloud);
+  }
+}
+scene.add(clouds);
+
+const water = new THREE.Mesh(new THREE.CircleGeometry(400, 64),
+  new THREE.MeshStandardMaterial({ color: 0x14708f, roughness: 0.32, metalness: 0.08 }));
+water.rotation.x = -Math.PI/2;
+water.position.y = 0;
+scene.add(water);
+
+// ---------- loaders ----------
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+function forceOpaque(root) {
+  root.traverse(o => {
+    if (o.isMesh) {
+      o.frustumCulled = false;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) { m.transparent = false; m.opacity = 1; m.alphaTest = 0; m.depthWrite = true; }
+    }
+  });
+}
+const assetCache = {};
+async function loadAsset(path) {
+  if (assetCache[path]) return assetCache[path];
+  const gltf = await loader.loadAsync('./assets/' + path);
+  assetCache[path] = gltf;
+  forceOpaque(gltf.scene);
+  gltf.scene.updateMatrixWorld(true);
+  return gltf;
+}
+// scale a model so its bounding-box size on `axis` hits target, base at local y=0, centered XZ
+function normalize(obj, target, axis = 'y') {
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const s = target / size[axis];
+  const wrap = new THREE.Group();
+  obj.scale.setScalar(s);
+  obj.position.set(-(box.min.x + size.x/2)*s, -box.min.y*s, -(box.min.z + size.z/2)*s);
+  wrap.add(obj);
+  wrap.userData.size = size.clone().multiplyScalar(s);
+  return wrap;
+}
+function shadowify(root, cast = true, receive = false) {
+  root.traverse(o => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = receive; } });
+}
+// ---------- animation retarget (world-space delta, from index.html) ----------
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+const isBoneLike = o => o.isBone || /^mixamorig/i.test(o.name);
+
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!o.isBone) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isBoneLike(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isBoneLike(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) return null;
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(300, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        d.x = 0; d.z = 0; // in place
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+// ---------- clip library ----------
+// Contract clips land in assets/animations/<name>.glb (anim-only, one clip).
+// Missing files are skipped quietly; the four legacy anim_*.glb clips are the
+// fallback so the page works before/without the contract set.
+const CONTRACT_CLIPS = ['idle','idle_foldarms','walk','jog','sprint','happy_walk','turn180',
+  'jump_start','jump_loop','jump_land','climb_up','climbing','crouch_idle','crouch_walk','roll',
+  'swim_idle','swim','driving','rail_idle','sitting_idle','talking','waving','wave','happy',
+  'laugh','dance','cheering','clap','chest_open','pickup','interact','sword_idle','sword_attack',
+  'sword_a','sword_b','sword_c','sword_combo','sword_block','punch_jab','hit_chest','death',
+  'drunk_idle','drunk_walk','zombie_walk',
+  // walk/run candidates (Kyle asked for another walking animation; the default
+  // walk is picked from these, NOT the actionforge walk_loop)
+  'walk_gesture','walk_gesture2','walk_formal','jog_gesture','run_elaine','running_elaine','jog_elaine'];
+const clipLib = {};   // name -> { scene, clip }
+async function loadClips() {
+  // Prefer assets/animations/manifest.json (array of clip names, or {clips:[...]})
+  // so missing clips never 404. Without a manifest, probe one sentinel clip;
+  // if the contract set is absent entirely, fall back to the legacy anim_*.glb.
+  let names = null;
+  try {
+    const r = await fetch('./assets/animations/manifest.json');
+    if (r.ok) {
+      const data = await r.json();
+      const list = Array.isArray(data) ? data : (data.clips || []);
+      names = list.map(n => String((n && n.name) || n).replace(/\.glb$/, ''))
+        .filter(n => CONTRACT_CLIPS.includes(n));
+    }
+  } catch (e) { /* no manifest */ }
+  if (!names) {
+    try {
+      const head = await fetch('./assets/animations/idle.glb', { method: 'HEAD' });
+      names = head.ok ? CONTRACT_CLIPS : [];
+    } catch (e) { names = []; }
+  }
+  const jobs = names.map(async name => {
+    try {
+      const g = await loader.loadAsync('./assets/animations/' + name + '.glb');
+      if (g.animations && g.animations[0]) clipLib[name] = { scene: g.scene, clip: g.animations[0] };
+    } catch (e) { /* missing clip: skip */ }
+  });
+  await Promise.all(jobs);
+  try {
+    const g = await loadAsset('anim_idle.glb');
+    if (g.animations && g.animations[0])
+      clipLib[IDLE_CLIP] = { scene: g.scene, clip: g.animations[0] };
+  } catch (e) { /* rest pose falls back to contract idle below */ }
+  for (const name of ['idle','walk','wave','happy']) {
+    if (!clipLib[name]) {
+      try {
+        const g = await loadAsset('anim_' + name + '.glb');
+        if (g.animations && g.animations[0]) clipLib[name] = { scene: g.scene, clip: g.animations[0] };
+      } catch (e) { /* no fallback either */ }
+    }
+  }
+}
+// Fallback order when a pick is missing: pick -> happy_walk -> walk (crew),
+// pick -> walk_formal -> happy_walk -> walk (pirate).
+let WALK_ORDER = [CREW_WALK, 'happy_walk', 'walk'];
+let RUN_ORDER = [CREW_RUN, 'running_elaine', 'sprint', CREW_JOG, 'jog', 'jog_elaine'];
+let PIRATE_WALK_ORDER = [PIRATE_WALK, 'walk_formal', 'happy_walk', 'walk'];
+const ALIASES = {
+  idle: () => [IDLE_CLIP, 'idle_foldarms', 'talking', 'idle'],
+  walk: () => WALK_ORDER,
+  run: () => [...RUN_ORDER, ...WALK_ORDER],
+  jog: () => ['jog', 'jog_gesture', 'jog_elaine', ...WALK_ORDER],
+  wave: ['waving', 'wave', 'happy'],
+  dance: ['dance', 'happy'],
+  talk: ['talking', 'wave', 'waving'],
+  happy: ['happy', 'laugh', 'cheering'],
+  laugh: ['laugh', 'happy'],
+  cheer: ['cheering', 'clap', 'happy'],
+  clap: ['clap', 'cheering', 'happy'],
+  jumpStart: ['jump_start', 'happy'],
+  jumpLoop: () => ['jump_loop', IDLE_CLIP, 'idle'],
+  jumpLand: ['jump_land', 'idle'],
+  roll: ['roll', 'jump_start', 'happy'],
+  swimIdle: () => ['swim_idle', IDLE_CLIP, 'idle'],
+  swordIdle: () => ['sword_idle', IDLE_CLIP, 'idle'],
+  swordBlock: () => ['sword_block', 'sword_idle', IDLE_CLIP, 'idle'],
+  interact: ['interact', 'pickup', 'chest_open', 'wave'],
+  foldarms: () => ['idle_foldarms', IDLE_CLIP, 'idle'],
+  drunk: () => ['drunk_idle', IDLE_CLIP, 'idle'],
+  zombie: ['zombie_walk', 'walk'],
+};
+function resolveClip(ch, key) {
+  let chain = ALIASES[key] || [key];
+  if (typeof chain === 'function') chain = chain();
+  for (const name of chain) if (ch.actions[name]) return name;
+  return null;
+}
+// sword_attack excluded from the cycle: its mid-frame reads arms-out stylized
+const ATTACK_CYCLE = ['sword_a','sword_b','sword_c','sword_combo','punch_jab','happy'];
+
+// ---------- character ----------
+// Kyle: curl must read clearly in rest/walk, not subtle — relax is stronger
+// than the manifest's 0.45/0.55/0.40, tuned from hand close-ups.
+const FINGER_CURL = {
+  relax: [0.65, 0.80, 0.55],
+  grip:  [1.05, 1.15, 0.80],
+  fist:  [1.15, 1.25, 0.85],
+  open:  [0, 0, 0],
+};
+const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);
+class Character {
+  constructor(model, clipNames, height) {
+    this.wrap = normalize(model, height, 'y');
+    this.wrap.visible = false;   // never show a T-pose: revealed after idle is applied
+    this.model = model;
+    shadowify(model, true, false);
+    this.mixer = new THREE.AnimationMixer(model);
+    this.actions = {};
+    const rest = snapshotRest(model);
+    for (const name of clipNames) {
+      const entry = clipLib[name];
+      if (!entry) continue;
+      const clip = retargetClip(model, rest, entry);
+      if (clip) this.actions[name] = this.mixer.clipAction(clip);
+    }
+    this.current = null; this.currentName = null;
+    // finger bones per side: [{bone, joint 1..3, thumb}]
+    this.fingers = { L: [], R: [] };
+    model.traverse(o => {
+      if (!o.isBone) return;
+      let m = o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-3])\.?([LR])$/i)
+           || o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/i);
+      if (!m) return;
+      if (m.length === 4 && /^(Left|Right)$/i.test(m[1])) {
+        this.fingers[m[1][0].toUpperCase()].push(
+          { bone: o, joint: +m[3], thumb: /thumb/i.test(m[2]) });
+      } else {
+        this.fingers[m[3].toUpperCase()].push(
+          { bone: o, joint: +m[2], thumb: /thumb/i.test(m[1]) });
+      }
+    });
+    this.handBones = {};
+    model.traverse(o => {
+      if (!o.isBone) return;
+      if (/^hand\.?R$/i.test(o.name) || /RightHand$/i.test(o.name)) this.handBones.R = o;
+      if (/^hand\.?L$/i.test(o.name) || /LeftHand$/i.test(o.name)) this.handBones.L = o;
+    });
+    // finger overlay state: current curl angles per side, blended toward target
+    this.fingerCur = { L: [0,0,0], R: [0,0,0] };
+    this.fingerTarget = { L: FINGER_CURL.relax, R: FINGER_CURL.relax };
+    this.swords = {};   // weapon id -> holder attached to right hand
+  }
+  has(key) { return !!resolveClip(this, key); }
+  duration(key) {
+    const name = resolveClip(this, key);
+    return name ? this.actions[name].getClip().duration : 0;
+  }
+  play(key, { loop = true, fade = 0.22, timeScale = 1, restart = false } = {}) {
+    const name = resolveClip(this, key);
+    if (!name) return null;
+    const next = this.actions[name];
+    if (next === this.current && !restart) {
+      next.timeScale = timeScale;
+      return name;
+    }
+    next.reset();
+    next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    next.clampWhenFinished = !loop;
+    next.timeScale = timeScale;
+    next.fadeIn(fade).play();
+    if (this.current && this.current !== next) this.current.fadeOut(fade);
+    this.current = next; this.currentName = name;
+    return name;
+  }
+  playNamed(name, { loop = true, fade = 0.15, timeScale = 1 } = {}) {
+    const next = this.actions[name];
+    if (!next) return null;
+    next.reset();
+    next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    next.clampWhenFinished = !loop;
+    next.timeScale = timeScale;
+    next.fadeIn(fade).play();
+    if (this.current && this.current !== next) this.current.fadeOut(fade);
+    this.current = next; this.currentName = name;
+    return name;
+  }
+  setFingerMode(modeL, modeR) {
+    this.fingerTarget.L = FINGER_CURL[modeL] || FINGER_CURL.relax;
+    this.fingerTarget.R = FINGER_CURL[modeR] || FINGER_CURL.relax;
+  }
+  update(dt) {
+    this.mixer.update(dt);
+    // relaxed-finger overlay, applied post-mixer every frame
+    const k = Math.min(dt / 0.2, 1);
+    for (const side of ['L', 'R']) {
+      const cur = this.fingerCur[side], tgt = this.fingerTarget[side];
+      for (let j = 0; j < 3; j++) cur[j] += (tgt[j] - cur[j]) * k;
+      for (const f of this.fingers[side]) {
+        const a = cur[f.joint - 1] * (f.thumb ? 0.55 : 1);
+        if (Math.abs(a) < 0.001) continue;
+        _q.setFromAxisAngle(_z, a);
+        f.bone.quaternion.multiply(_q);
+      }
+    }
+  }
+  reveal() {
+    this.play('idle', { fade: 0 });
+    this.update(0.016);
+    this.wrap.visible = true;
+  }
+}
+// ---------- world layout ----------
+const PLATEAU_Y = 4.6, PLATEAU_R = 15;
+const DOCK = { x: 1.7, z0: 14.0, z1: 24, y0: PLATEAU_Y, y1: 2.75 };
+const PLANK = { x0: -0.4, x1: 6.4, z0: 22.9, z1: 25.1, y: 2.68 };
+const DECK = { x0: 6.2, x1: 10.8, z0: 20.6, z1: 33.4, y: 2.6 };
+const SPAWN = new THREE.Vector3(0, PLATEAU_Y, 9.5);
+const RESPAWN = new THREE.Vector3(0, DOCK.y1, 21.5);
+
+function groundAt(x, z) {
+  if (x >= DECK.x0 && x <= DECK.x1 && z >= DECK.z0 && z <= DECK.z1) return DECK.y;
+  if (x >= PLANK.x0 && x <= PLANK.x1 && z >= PLANK.z0 && z <= PLANK.z1) return PLANK.y;
+  if (Math.abs(x) <= DOCK.x && z >= DOCK.z0 && z <= DOCK.z1) {
+    const t = THREE.MathUtils.smoothstep(z, 14.6, DOCK.z1);
+    return THREE.MathUtils.lerp(DOCK.y0, DOCK.y1, t);
+  }
+  if (Math.hypot(x, z) <= PLATEAU_R) return PLATEAU_Y;
+  return null;
+}
+
+const PLAYER_CLIPS = [...new Set([...CONTRACT_CLIPS, IDLE_CLIP])];
+const NPC_CLIPS = ['idle','idle_foldarms','walk','walk_gesture','walk_gesture2','walk_formal',
+  'happy_walk','talking','waving','wave','happy','drunk_idle','drunk_walk','zombie_walk','laugh'];
+let players = {}, player = null, playerKey = 'kyle';
+let pirate = null, edward = null;
+let creatures = {};
+
+
+async function placeProp(path, target, axis, pos, rotY = 0) {
+  try {
+    const g = await loadAsset(path);
+    const wrap = normalize(cloneSkinned(g.scene), target, axis);
+    wrap.position.set(...pos);
+    wrap.rotation.y = rotY;
+    shadowify(wrap, true, true);
+    scene.add(wrap);
+    return wrap;
+  } catch (e) { return null; }
+}
+
+function makeCreature(srcScene, scale, feetOffset = 0) {
+  const model = cloneSkinned(srcScene);
+  forceOpaque(model);
+  shadowify(model, true, false);
+  const bones = {};
+  model.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  const inner = new THREE.Group();
+  inner.position.y = feetOffset;
+  inner.add(model);
+  const holder = new THREE.Group();
+  holder.scale.setScalar(scale);
+  holder.add(inner);
+  return { holder, model, bones, phase: Math.random() * Math.PI * 2 };
+}
+const setRot = (c, bone, x, y, z) => { const b = c.bones[bone]; if (b) b.rotation.set(x, y, z); };
+
+async function build() {
+  await loadClips();
+
+  // Bigleaf Bluff, scaled up; playable plateau disc sits over its top
+  const islG = await loadAsset('island-bigleaf-bluff.glb');
+  const isl = normalize(islG.scene, 48, 'x');
+  isl.position.y = PLATEAU_Y - isl.userData.size.y * 0.66;
+  isl.rotation.y = 0.6;
+  isl.traverse(o => { if (o.isMesh) {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) if (m.emissive) { m.emissive.setHex(0x24351f); m.emissiveIntensity = 0.55; }
+  }});
+  shadowify(isl, false, true);
+  scene.add(isl);
+
+  // distant island silhouettes
+  const farDefs = [
+    ['island-sandy-steps-isle.glb', -95, 1.2, -70, 34, 1.2],
+    ['island-skullbone-bay.glb', 105, 1.6, -55, 38, 2.4],
+    ['island-gemshine-cay.glb', 40, 1.0, -125, 32, 0.4],
+    ['island-snowcap-nook.glb', -120, 1.8, 45, 36, 3.1],
+  ];
+  for (const [file, x, y, z, w, ry] of farDefs) {
+    try {
+      const g = await loadAsset(file);
+      const wrap = normalize(cloneSkinned(g.scene), w, 'x');
+      wrap.position.set(x, y, z);
+      wrap.rotation.y = ry;
+      scene.add(wrap);
+    } catch (e) { /* backdrop only */ }
+  }
+
+  // plateau ground + rocky skirt down to the water
+  const ground = new THREE.Mesh(
+    new THREE.CylinderGeometry(PLATEAU_R + 0.4, PLATEAU_R - 1.2, 0.7, 48),
+    new THREE.MeshStandardMaterial({ color: 0x69a854, roughness: 1 }));
+  ground.position.y = PLATEAU_Y - 0.35;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const skirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(PLATEAU_R - 0.6, 5.5, PLATEAU_Y - 0.4, 40, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1, flatShading: true,
+      emissive: 0x241708, emissiveIntensity: 0.4, side: THREE.DoubleSide }));
+  skirt.position.y = (PLATEAU_Y - 0.4) / 2 + 0.1;
+  scene.add(skirt);
+  // sandy rim ring on the plateau edge
+  const rim = new THREE.Mesh(new THREE.RingGeometry(PLATEAU_R - 1.15, PLATEAU_R + 0.38, 48),
+    new THREE.MeshStandardMaterial({ color: 0xe3cf9e, roughness: 1 }));
+  rim.rotation.x = -Math.PI/2;
+  rim.position.y = PLATEAU_Y + 0.012;
+  rim.receiveShadow = true;
+  scene.add(rim);
+  const patchMat = new THREE.MeshStandardMaterial({ color: 0x5f9c4c, roughness: 1 });
+  const patchMat2 = new THREE.MeshStandardMaterial({ color: 0x71b259, roughness: 1 });
+  [[-6,-2,3.4],[5.5,6.5,2.8],[-2.5,9,2.4],[8,-4,3.0],[-9.5,-6,2.6],[1.5,-10,3.2],[-11,3,2.2],[10.5,4.5,2.0]]
+  .forEach(([x,z,r],i)=>{
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(r, 24), i%2 ? patchMat : patchMat2);
+    patch.rotation.x = -Math.PI/2;
+    patch.position.set(x, PLATEAU_Y + 0.008 + i*0.0007, z);
+    patch.receiveShadow = true;
+    scene.add(patch);
+  });
+
+  // dock + plank (simple planks and posts)
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a5f36, roughness: 0.95 });
+  const woodDark = new THREE.MeshStandardMaterial({ color: 0x6e4a28, roughness: 0.95 });
+  const dockGroup = new THREE.Group();
+  const dockLen = DOCK.z1 - DOCK.z0;
+  const dockDeck = new THREE.Mesh(new THREE.BoxGeometry(DOCK.x * 2 + 0.5, 0.28, dockLen + 1), woodMat);
+  const dockMidY = (DOCK.y0 + DOCK.y1) / 2;
+  dockDeck.position.set(0, dockMidY - 0.14, (DOCK.z0 + DOCK.z1) / 2);
+  dockDeck.rotation.x = Math.atan2(DOCK.y0 - DOCK.y1, dockLen);
+  dockDeck.castShadow = dockDeck.receiveShadow = true;
+  dockGroup.add(dockDeck);
+  for (let i = 0; i <= 5; i++) {
+    const z = DOCK.z0 + 1 + i * (dockLen - 1) / 5;
+    const y = groundAt(0, z);
+    for (const sx of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, y + 0.9, 8), woodDark);
+      post.position.set(sx * (DOCK.x + 0.1), (y + 0.9) / 2 - 0.4, z);
+      post.castShadow = true;
+      dockGroup.add(post);
+    }
+  }
+  const plank = new THREE.Mesh(
+    new THREE.BoxGeometry(PLANK.x1 - PLANK.x0 + 0.6, 0.16, PLANK.z1 - PLANK.z0), woodMat);
+  plank.position.set((PLANK.x0 + PLANK.x1) / 2, PLANK.y - 0.08, (PLANK.z0 + PLANK.z1) / 2);
+  plank.rotation.z = 0.02;
+  plank.castShadow = plank.receiveShadow = true;
+  dockGroup.add(plank);
+  scene.add(dockGroup);
+
+  // boat beside the dock, deck reachable over the plank
+  const boat = new THREE.Group();
+  boat.position.set((DECK.x0 + DECK.x1) / 2, 0, (DECK.z0 + DECK.z1) / 2);
+  scene.add(boat);
+  const hullG = await loadAsset('hull_a.glb');
+  const hull = normalize(hullG.scene, 13.5, 'z');
+  const hullH = hull.userData.size.y;
+  hull.position.y = -hullH * 0.42;
+  shadowify(hull, true, true);
+  boat.add(hull);
+  const deckRef = hullH * 0.58;          // index.html deck reference
+  const deckFeet = deckRef - 1.22;       // crew feet offset, scaled from index
+  boat.position.y = DECK.y - deckFeet;
+  const addPart = async (file, target, axis, pos, rot = [0,0,0], dbl = false) => {
+    const g = await loadAsset(file);
+    if (dbl) g.scene.traverse(o => { if (o.isMesh) o.material.side = THREE.DoubleSide; });
+    const wrap = normalize(cloneSkinned(g.scene), target, axis);
+    wrap.position.set(...pos);
+    wrap.rotation.set(...rot);
+    shadowify(wrap, true, true);
+    boat.add(wrap);
+    return wrap;
+  };
+  await addPart('sail_pirate.glb', 6.4, 'y', [0, deckRef - 1.4, 1.9], [0,0,0], true);
+  await addPart('flag_a.glb', 2.4, 'x', [0.5, deckRef + 4.4, 1.9], [0,0,0], true);
+  await addPart('wheel.glb', 1.5, 'y', [-0.8, deckRef - 1.1, -4.4], [-0.18, 0, 0]);
+  await addPart('seat.glb', 1.3, 'y', [1.5, deckRef - 1.1, -4.1], [0, Math.PI, 0]);
+  await addPart('chest.glb', 1.1, 'x', [-1.1, deckRef - 1.1, 4.2], [0, 0.5, 0]);
+
+  // island dressing from the library
+  await placeProp('library/items/tiki_head.glb', 1.9, 'y', [-6.5, PLATEAU_Y, -4.5], 0.7);
+  await placeProp('library/items/tiki_head2.glb', 1.6, 'y', [7.5, PLATEAU_Y, -6.0], -0.9);
+  await placeProp('library/items/treasure_chest.glb', 1.35, 'x', [4.8, PLATEAU_Y, 3.2], -0.6);
+  await placeProp('library/items/cannon.glb', 2.4, 'z', [-9.5, PLATEAU_Y, 5.5], 2.5);
+  await placeProp('library/items/pineapple.glb', 0.55, 'y', [3.9, PLATEAU_Y, 4.6], 0.3);
+  await placeProp('library/items/coconut_drink.glb', 0.42, 'y', [4.35, PLATEAU_Y, 4.15], 1.1);
+  await placeProp('library/items/coins.glb', 0.7, 'x', [5.6, PLATEAU_Y, 2.2], 0.2);
+  await placeProp('library/items/gem.glb', 0.45, 'y', [5.15, PLATEAU_Y, 1.7], 0.8);
+  await placeProp('library/items/cannonball.glb', 0.4, 'y', [-8.2, PLATEAU_Y, 6.6], 0);
+  await placeProp('library/items/cannonball.glb', 0.4, 'y', [-8.65, PLATEAU_Y, 6.1], 0);
+  await placeProp('library/items/umbrella_drink.glb', 0.45, 'y', [-3.4, PLATEAU_Y, 10.8], 0.5);
+  await placeProp('library/items/banana.glb', 0.4, 'x', [-4.6, PLATEAU_Y, -8.2], 1.9);
+
+  // weapons: Kyle's real swords if they have landed, else the scimitar prop
+  let weaponsLive = false;
+  try {
+    const head = await fetch('./assets/' + WEAPONS[0].file, { method: 'HEAD' });
+    weaponsLive = head.ok;
+  } catch (e) { weaponsLive = false; }
+  window.__frWeaponsLive = weaponsLive;
+  const weaponProtos = {};
+  for (const w of WEAPONS) {
+    try {
+      const g = await loadAsset(weaponsLive ? w.file : WEAPON_PLACEHOLDER);
+      weaponProtos[w.id] = { scene: g.scene, cfg: w, placeholder: !weaponsLive };
+    } catch (e) { /* weapon unavailable: skip */ }
+  }
+
+  // playable crew
+  const crewDefs = [
+    ['vickie', 'player_vickie.glb', 1.66],
+    ['kyle', 'player_kyle.glb', 1.74],
+    ['rochelle', 'player_rochelle.glb', 1.68],
+  ];
+  for (const [key, file, h] of crewDefs) {
+    const g = await loadAsset(file);
+    const ch = new Character(cloneSkinned(g.scene), PLAYER_CLIPS, h);
+    scene.add(ch.wrap);
+    if (ch.handBones.R) {
+      for (const w of WEAPONS) {
+        const proto = weaponProtos[w.id];
+        if (!proto) continue;
+        const holder = new THREE.Group();
+        // real swords: grip origin at the handle, keep model origin;
+        // placeholder prop: centered so the grip sits in the fist
+        const sword = proto.placeholder
+          ? normalize(cloneSkinned(proto.scene), 0.98, 'y')
+          : cloneSkinned(proto.scene);
+        forceOpaque(sword);
+        shadowify(sword, true, false);
+        holder.add(sword);
+        holder.position.set(...w.offset);
+        holder.rotation.set(...w.rot);
+        ch.handBones.R.add(holder);
+        // measure in world space and rescale to the configured length
+        // (hand-bone world scale varies wildly between rigs)
+        ch.wrap.updateMatrixWorld(true);
+        const sbox = new THREE.Box3().setFromObject(sword);
+        const ssize = sbox.getSize(new THREE.Vector3());
+        const slen = Math.max(ssize.x, ssize.y, ssize.z);
+        if (slen > 1e-6) holder.scale.multiplyScalar(w.length / slen);
+        holder.visible = false;
+        ch.swords[w.id] = holder;
+      }
+    }
+    players[key] = ch;
+  }
+
+  // NPCs
+  const piG = await loadAsset('pirate_1.glb');
+  pirate = new Character(cloneSkinned(piG.scene), NPC_CLIPS, 1.8);
+  pirate.wrap.position.set(-8, PLATEAU_Y, -1);
+  scene.add(pirate.wrap);
+  pirate.reveal();
+
+  const edG = await loadAsset('skeleton_edward.glb');
+  edward = new Character(cloneSkinned(edG.scene), NPC_CLIPS, 1.85);
+  edward.wrap.position.set(-7.2, PLATEAU_Y, 7.6);
+  edward.wrap.rotation.y = 2.2;
+  scene.add(edward.wrap);
+  edward.reveal();
+  edward.play('drunk');
+
+  // creatures (code-driven bones, like index.html)
+  const monkeySrc = (await loadAsset('monkey.glb')).scene;
+  const monkey = makeCreature(monkeySrc, 1.05, 0.45);
+  monkey.base = new THREE.Vector3(-4.5, PLATEAU_Y, -7.5);
+  monkey.holder.position.copy(monkey.base);
+  monkey.target = monkey.base.clone(); monkey.pause = 1; monkey.wave = 0;
+  scene.add(monkey.holder);
+
+  const geckoSrc = (await loadAsset('mourning_gecko.glb')).scene;
+  const gecko = makeCreature(geckoSrc, 0.9, 0.25);
+  gecko.base = new THREE.Vector3(6.2, PLATEAU_Y, -3.4);
+  gecko.holder.position.copy(gecko.base);
+  gecko.target = gecko.base.clone(); gecko.pause = 0;
+  scene.add(gecko.holder);
+
+  const chatterSrc = (await loadAsset('captain_chatter.glb')).scene;
+  const chatter = makeCreature(chatterSrc, 0.85, 0.45);
+  chatter.baseY = DOCK.y1 + 0.95;
+  chatter.holder.position.set(-(DOCK.x + 0.1), chatter.baseY, 23.4);
+  chatter.holder.rotation.y = 0.5;
+  scene.add(chatter.holder);
+  // perch post cap under Chatter
+  const perch = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.14, 10), woodDark);
+  perch.position.set(-(DOCK.x + 0.1), DOCK.y1 + 0.88, 23.4);
+  perch.castShadow = true;
+  scene.add(perch);
+
+  creatures = { monkey, gecko, chatter };
+}
+// ---------- player controller ----------
+const P = {
+  pos: SPAWN.clone(), heading: Math.PI, vy: 0, grounded: true,
+  mode: 'ground',            // ground | air | swim
+  lock: 0, lockKind: null,   // one-shot action lock (emote/attack/roll/land)
+  sword: false, weapon: 'rapier', blocking: false, attackIdx: 0,
+  rollDir: new THREE.Vector3(), swimT: 0, speedNow: 0,
+};
+const cam = { yaw: 0.35, pitch: 0.34, dist: 8.5, target: new THREE.Vector3(), override: null };
+const keys = new Set();
+const joyVec = { x: 0, y: 0, active: false };
+let debugFreeze = false, elapsed = 0;
+
+function setChar(key) {
+  if (!players[key]) return;
+  for (const [k, ch] of Object.entries(players)) ch.wrap.visible = false;
+  playerKey = key;
+  player = players[key];
+  player.wrap.position.copy(P.pos);
+  player.wrap.rotation.y = P.heading;
+  refreshWeaponVisibility();
+  player.reveal();           // idle applied before the model is shown
+  document.querySelectorAll('#chars button').forEach(b =>
+    b.classList.toggle('on', b.dataset.char === key));
+}
+function refreshWeaponVisibility() {
+  if (!player) return;
+  for (const [id, holder] of Object.entries(player.swords))
+    holder.visible = P.sword && id === P.weapon;
+  document.getElementById('swordBtn').classList.toggle('on', P.sword);
+  document.querySelectorAll('#weapons button').forEach(b =>
+    b.classList.toggle('on', P.sword && b.dataset.weapon === P.weapon));
+}
+function setSword(on) {
+  P.sword = on;
+  refreshWeaponVisibility();
+}
+function setWeapon(id) {
+  if (!WEAPONS.some(w => w.id === id)) return;
+  P.weapon = id;
+  P.sword = true;
+  refreshWeaponVisibility();
+}
+function playEmote(name) {
+  if (!player || P.mode !== 'ground') return;
+  const map = { wave: 'wave', dance: 'dance', talk: 'talk', happy: 'happy',
+    laugh: 'laugh', cheer: 'cheer', clap: 'clap', interact: 'interact' };
+  const key = map[name] || name;
+  const played = player.play(key, { loop: false, fade: 0.18, restart: true });
+  if (!played) return;
+  P.lock = Math.min(player.duration(key) || 1.6, 4.5);
+  P.lockKind = 'emote';
+  const open = ['wave','talk','cheer','clap'].includes(key);
+  player.setFingerMode(open ? 'open' : 'relax', P.sword ? 'grip' : (open ? 'open' : 'relax'));
+}
+function attack() {
+  if (!player || P.mode !== 'ground' || P.lockKind === 'attack') return;
+  if (!P.sword) setSword(true);
+  const avail = ATTACK_CYCLE.filter(n => player.actions[n]);
+  if (!avail.length) return;
+  const name = avail[P.attackIdx % avail.length];
+  P.attackIdx++;
+  player.playNamed(name, { loop: false, fade: 0.1 });
+  P.lock = Math.min(player.actions[name].getClip().duration, 2.2);
+  P.lockKind = 'attack';
+  player.setFingerMode('relax', 'grip');
+}
+function jump() {
+  if (!player || !P.grounded || P.mode !== 'ground') return;
+  P.grounded = false; P.mode = 'air'; P.vy = 5.4;
+  P.lock = 0; P.lockKind = null;
+  player.play('jumpStart', { loop: false, fade: 0.08, restart: true });
+}
+function roll() {
+  if (!player || P.mode !== 'ground' || P.lock > 0) return;
+  P.rollDir.set(Math.sin(P.heading), 0, Math.cos(P.heading));
+  const played = player.play('roll', { loop: false, fade: 0.1, restart: true });
+  P.lock = played ? Math.min(player.duration('roll') || 0.6, 0.9) : 0.55;
+  P.lockKind = 'roll';
+}
+function respawn() {
+  P.pos.copy(RESPAWN);
+  P.heading = Math.PI;
+  P.vy = 0; P.mode = 'ground'; P.grounded = true; P.lock = 0; P.lockKind = null;
+  cam.yaw = 0.2;
+}
+
+function inputVector() {
+  let x = 0, y = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) y += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1;
+  if (joyVec.active) { x += joyVec.x; y += -joyVec.y; }
+  const len = Math.hypot(x, y);
+  if (len > 1) { x /= len; y /= len; }
+  return { x, y, mag: Math.min(len, 1) };
+}
+
+function updatePlayer(dt) {
+  if (!player) return;
+  const input = inputVector();
+  const running = keys.has('ShiftLeft') || keys.has('ShiftRight') ||
+    (joyVec.active && input.mag > 0.92);
+  P.blocking = P.sword && (keys.has('KeyK') || mouseBlock);
+  if (P.lock > 0) {
+    P.lock -= dt;
+    if (P.lock <= 0) P.lockKind = null;
+  }
+  const locked = P.lock > 0 && P.lockKind !== 'roll';
+
+  if (P.mode === 'swim') {
+    P.swimT -= dt;
+    P.pos.y += (0.25 - P.pos.y) * Math.min(dt * 3, 1);
+    player.play('swimIdle', { fade: 0.3 });
+    player.setFingerMode('relax', 'relax');
+    if (P.swimT <= 0) {
+      const fade = document.getElementById('fade');
+      fade.style.opacity = '1';
+      setTimeout(() => { respawn(); fade.style.opacity = '0'; }, 480);
+      P.swimT = 99;
+    }
+  } else {
+    // movement direction, camera-relative
+    const fwd = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+    const right = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
+    const move = fwd.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
+    const moving = input.mag > 0.12 && !locked && !P.blocking;
+    let speed = 0;
+    if (P.lockKind === 'roll' && P.lock > 0) {
+      speed = 7.5;
+      P.pos.addScaledVector(P.rollDir, speed * dt);
+    } else if (moving) {
+      speed = (running ? 7.0 : 3.3) * Math.max(input.mag, 0.35);
+      move.normalize();
+      P.pos.addScaledVector(move, speed * dt);
+      const want = Math.atan2(move.x, move.z);
+      let d = want - P.heading;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      P.heading += d * Math.min(dt * 10, 1);
+      if (P.lockKind === 'emote') { P.lock = 0; P.lockKind = null; }
+    }
+    P.speedNow = (locked || P.blocking) ? 0 : speed;
+
+    // ground / gravity
+    const g = groundAt(P.pos.x, P.pos.z);
+    if (P.grounded) {
+      if (g === null || g < P.pos.y - 1.1) {
+        P.grounded = false; P.mode = 'air'; P.vy = 0;
+      } else {
+        P.pos.y += (g - P.pos.y) * Math.min(dt * 14, 1);
+        if (Math.abs(g - P.pos.y) < 0.01) P.pos.y = g;
+      }
+    }
+    if (!P.grounded) {
+      P.vy -= 13.5 * dt;
+      P.pos.y += P.vy * dt;
+      if (g !== null && P.vy <= 0 && P.pos.y <= g) {
+        P.pos.y = g; P.grounded = true; P.mode = 'ground'; P.vy = 0;
+        if (player.has('jumpLand') && resolveClip(player, 'jumpLand') !== 'idle') {
+          player.play('jumpLand', { loop: false, fade: 0.08, restart: true });
+          P.lock = Math.min(player.duration('jumpLand') || 0.3, 0.45);
+          P.lockKind = 'land';
+        }
+      } else if (P.pos.y < 0.35) {
+        P.mode = 'swim'; P.swimT = 1.5; P.vy = 0;
+      }
+    }
+
+    // clip selection
+    if (P.mode === 'air') {
+      if (!(P.lockKind === 'jump')) player.play('jumpLoop', { fade: 0.15 });
+      player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
+    } else if (P.lock > 0 && P.lockKind) {
+      // one-shot in progress; finger mode set by the action
+    } else if (P.blocking) {
+      player.play('swordBlock', { fade: 0.12 });
+      player.setFingerMode('relax', 'grip');
+    } else if (moving) {
+      if (running) player.play('run', { fade: 0.18, timeScale: 1 });
+      else player.play('walk', { fade: 0.18, timeScale: 1 });
+      player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
+    } else {
+      player.play(P.sword ? 'swordIdle' : 'idle', { fade: 0.25 });
+      player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
+    }
+  }
+
+  player.wrap.position.copy(P.pos);
+  player.wrap.rotation.y = P.heading;
+  if (!debugFreeze) player.update(dt);
+  else player.update(0);
+}
+
+// ---------- NPC + creature updates ----------
+const pirateAI = { wp: 0, pause: 0,
+  points: [[-8,-1],[-3,-9],[5,-8],[9,1],[3,7],[-5,6]] };
+function angleLerp(a, b, t) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+function updateNPCs(dt) {
+  if (pirate) {
+    const p = pirate.wrap.position;
+    if (pirateAI.pause > 0) {
+      pirateAI.pause -= dt;
+      pirate.play('foldarms', { fade: 0.3 });
+      pirate.setFingerMode('relax', 'grip');
+    } else {
+      const [tx, tz] = pirateAI.points[pirateAI.wp];
+      const dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.4) {
+        pirateAI.wp = (pirateAI.wp + 1) % pirateAI.points.length;
+        pirateAI.pause = 2.5 + Math.random() * 2.5;
+      } else {
+        p.x += dx / dist * 1.55 * dt;
+        p.z += dz / dist * 1.55 * dt;
+        pirate.wrap.rotation.y = angleLerp(pirate.wrap.rotation.y,
+          Math.atan2(dx, dz), Math.min(dt * 4, 1));
+        pirate.playNamed(PIRATE_WALK_ORDER.find(n => pirate.actions[n]) || 'idle', { fade: 0.25 });
+        pirate.setFingerMode('relax', 'grip');
+      }
+    }
+    p.y = PLATEAU_Y;
+    pirate.update(dt);
+  }
+  if (edward) {
+    edward.play('drunk', { fade: 0.4 });
+    edward.setFingerMode('relax', 'relax');
+    edward.update(dt);
+  }
+  const t = elapsed;
+  const wander = (c, speed, radius, hopAmp) => {
+    if (c.pause > 0) { c.pause -= dt; return 0; }
+    const to = c.target.clone().sub(c.holder.position); to.y = 0;
+    const dist = to.length();
+    if (dist < 0.25) {
+      c.pause = 1.2 + Math.random() * 3.2;
+      const a = Math.random() * Math.PI * 2, r = Math.random() * radius;
+      c.target.copy(c.base).add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+      return 0;
+    }
+    to.normalize();
+    c.holder.position.addScaledVector(to, speed * dt);
+    c.holder.rotation.y = Math.atan2(to.x, to.z);
+    c.holder.position.y = c.base.y + Math.abs(Math.sin(t * 7 + c.phase)) * hopAmp;
+    return 1;
+  };
+  const { monkey, gecko, chatter } = creatures;
+  if (gecko) {
+    const m = wander(gecko, 1.6, 2.8, 0.03);
+    const swing = m ? Math.sin(t * 13) * 0.55 : 0;
+    setRot(gecko, 'leg_fl_1', swing, 0, -0.15); setRot(gecko, 'leg_br_1', swing, 0, 0.15);
+    setRot(gecko, 'leg_fr_1', -swing, 0, 0.15); setRot(gecko, 'leg_bl_1', -swing, 0, -0.15);
+    setRot(gecko, 'head', 0, Math.sin(t * 0.9) * 0.5, Math.sin(t * 1.7) * 0.1);
+    setRot(gecko, 'tail_1', -0.1, Math.sin(t * 1.8) * 0.22, 0);
+    setRot(gecko, 'tail_2', -0.12, Math.sin(t * 1.8 + 0.8) * 0.3, 0);
+    setRot(gecko, 'tail_3', -0.12, Math.sin(t * 1.8 + 1.6) * 0.36, 0);
+    setRot(gecko, 'spine_2', 0, m ? Math.sin(t * 6.5) * 0.14 : 0, 0);
+  }
+  if (monkey) {
+    const m = wander(monkey, 1.2, 3.2, 0.22);
+    monkey.wave = Math.max(0, monkey.wave - dt);
+    if (!m && monkey.wave <= 0 && Math.random() < dt * 0.14) monkey.wave = 2.2;
+    const armSwing = m ? Math.sin(t * 7) * 0.6 : Math.sin(t * 1.6) * 0.08;
+    setRot(monkey, 'arm_l_1', armSwing, 0, -0.25);
+    if (monkey.wave > 0) {
+      setRot(monkey, 'arm_r_1', 0, 0, 2.35);
+      setRot(monkey, 'arm_r_2', 0, 0, 0.5 + Math.sin(t * 10) * 0.55);
+    } else {
+      setRot(monkey, 'arm_r_1', -armSwing, 0, 0.25);
+      setRot(monkey, 'arm_r_2', -0.3, 0, 0);
+    }
+    setRot(monkey, 'arm_l_2', -0.35, 0, 0);
+    setRot(monkey, 'leg_l_1', m ? Math.sin(t * 7) * 0.55 : 0, 0, 0);
+    setRot(monkey, 'leg_r_1', m ? -Math.sin(t * 7) * 0.55 : 0, 0, 0);
+    setRot(monkey, 'leg_l_2', m ? Math.max(0, -Math.sin(t * 7)) * 0.7 : 0, 0, 0);
+    setRot(monkey, 'leg_r_2', m ? Math.max(0, Math.sin(t * 7)) * 0.7 : 0, 0, 0);
+    setRot(monkey, 'head', Math.sin(t * 1.3) * 0.1, Math.sin(t * 0.75) * 0.45, Math.sin(t * 1.9) * 0.08);
+    setRot(monkey, 'tail_1', 0, Math.sin(t * 2.0) * 0.25, 0);
+    setRot(monkey, 'tail_2', 0, Math.sin(t * 2.0 + 0.8) * 0.32, 0);
+    setRot(monkey, 'tail_3', 0, Math.sin(t * 2.0 + 1.6) * 0.38, 0);
+    setRot(monkey, 'spine', m ? 0.14 : Math.sin(t * 1.6) * 0.05, 0, 0);
+  }
+  if (chatter) {
+    const near = player && P.pos.distanceTo(chatter.holder.position) < 5;
+    const excite = near ? 1 : 0;
+    chatter.holder.position.y = chatter.baseY +
+      excite * Math.abs(Math.sin(t * 9)) * 0.14 + Math.sin(t * 2.2) * 0.015;
+    chatter.holder.rotation.y = 0.5 + Math.sin(t * 0.55) * 0.4 + excite * Math.sin(t * 7) * 0.25;
+    const a = 0.08 + excite * (0.55 + Math.sin(t * 16) * 0.45);
+    setRot(chatter, 'wing_l_1', 0, 0, -a); setRot(chatter, 'wing_r_1', 0, 0, a);
+    setRot(chatter, 'wing_l_2', 0, 0, -a * 0.5); setRot(chatter, 'wing_r_2', 0, 0, a * 0.5);
+    setRot(chatter, 'head', Math.sin(t * 1.7) * 0.14, Math.sin(t * 0.8) * 0.55, Math.sin(t * 1.1) * 0.12);
+    setRot(chatter, 'tail_1', 0.15 + Math.sin(t * 2.6) * 0.12, 0, 0);
+    setRot(chatter, 'tail_2', 0.15 + Math.sin(t * 2.6 + 0.7) * 0.15, 0, 0);
+  }
+}
+
+// ---------- camera ----------
+function updateCamera(dt) {
+  if (cam.override) {
+    camera.position.copy(cam.override.pos);
+    camera.lookAt(cam.override.look);
+    return;
+  }
+  const want = P.pos.clone(); want.y += 1.55;
+  cam.target.lerp(want, Math.min(dt * 7, 1));
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const pos = cam.target.clone().add(new THREE.Vector3(
+    Math.sin(cam.yaw) * cp, sp, Math.cos(cam.yaw) * cp).multiplyScalar(cam.dist));
+  const g = groundAt(pos.x, pos.z);
+  const floor = (g === null ? 0 : g) + 0.55;
+  if (pos.y < floor) pos.y = floor;
+  camera.position.lerp(pos, Math.min(dt * 10, 1));
+  camera.lookAt(cam.target);
+}
+// ---------- input ----------
+let mouseBlock = false;
+addEventListener('keydown', e => {
+  if (e.repeat) { keys.add(e.code); return; }
+  keys.add(e.code);
+  switch (e.code) {
+    case 'Space': e.preventDefault(); jump(); break;
+    case 'Digit1': setChar('vickie'); break;
+    case 'Digit2': setChar('kyle'); break;
+    case 'Digit3': setChar('rochelle'); break;
+    case 'KeyQ': playEmote('wave'); break;
+    case 'KeyE': playEmote('dance'); break;
+    case 'KeyT': playEmote('talk'); break;
+    case 'KeyH': playEmote('happy'); break;
+    case 'KeyG': playEmote('interact'); break;
+    case 'KeyF': setSword(!P.sword); break;
+    case 'KeyZ': setWeapon(WEAPONS[0].id); break;
+    case 'KeyX': setWeapon(WEAPONS[1].id); break;
+    case 'KeyC': setWeapon(WEAPONS[2].id); break;
+    case 'KeyJ': attack(); break;
+    case 'ControlLeft': case 'ControlRight': e.preventDefault(); roll(); break;
+  }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+const canvas = renderer.domElement;
+let drag = null;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  if (e.pointerType === 'touch') document.body.classList.add('touch');
+  if (e.button === 2) { mouseBlock = true; if (!P.sword) setSword(true); }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: performance.now(), button: e.button };
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.moved += Math.abs(dx) + Math.abs(dy);
+  drag.x = e.clientX; drag.y = e.clientY;
+  cam.yaw -= dx * 0.0052;
+  cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.0042, -0.12, 1.15);
+  cam.override = null;
+});
+canvas.addEventListener('pointerup', e => {
+  if (e.button === 2) mouseBlock = false;
+  if (drag && e.pointerId === drag.id) {
+    // a short, still left click is a sword swing; a drag orbits
+    if (drag.button === 0 && e.pointerType === 'mouse' &&
+        drag.moved < 6 && performance.now() - drag.t < 350 && P.sword) attack();
+    drag = null;
+  }
+});
+canvas.addEventListener('pointercancel', () => { drag = null; mouseBlock = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => {
+  cam.dist = THREE.MathUtils.clamp(cam.dist + Math.sign(e.deltaY) * 0.9, 3.6, 16);
+}, { passive: true });
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+
+// touch joystick
+const joy = document.getElementById('joy');
+const joyKnob = document.getElementById('joyKnob');
+let joyId = null;
+function joySet(e) {
+  const r = joy.getBoundingClientRect();
+  let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+  let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  const len = Math.hypot(dx, dy);
+  if (len > 1) { dx /= len; dy /= len; }
+  joyVec.x = dx; joyVec.y = dy; joyVec.active = true;
+  joyKnob.style.transform = `translate(calc(-50% + ${dx * 34}px), calc(-50% + ${dy * 34}px))`;
+}
+joy.addEventListener('pointerdown', e => {
+  joyId = e.pointerId; joy.setPointerCapture(joyId); joySet(e); e.stopPropagation();
+});
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joySet(e); });
+const joyEnd = e => {
+  if (e.pointerId !== joyId) return;
+  joyId = null; joyVec.x = joyVec.y = 0; joyVec.active = false;
+  joyKnob.style.transform = 'translate(-50%,-50%)';
+};
+joy.addEventListener('pointerup', joyEnd);
+joy.addEventListener('pointercancel', joyEnd);
+
+document.querySelectorAll('#chars button').forEach(b =>
+  b.addEventListener('click', () => setChar(b.dataset.char)));
+document.querySelectorAll('#weapons button').forEach(b =>
+  b.addEventListener('click', () => setWeapon(b.dataset.weapon)));
+document.querySelectorAll('#emotes button').forEach(b =>
+  b.addEventListener('click', () => {
+    const act = b.dataset.act;
+    if (act === 'jump') jump();
+    else if (act === 'sword') setSword(!P.sword);
+    else if (act === 'attack') attack();
+    else playEmote(act);
+  }));
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- debug hooks (automation / screenshots) ----------
+window.__fr = {
+  ready: false,
+  setChar, playEmote, attack, jump, roll,
+  equipSword: on => setSword(on === undefined ? !P.sword : !!on),
+  setWeapon,
+  teleport(x, z, y) {
+    P.pos.set(x, y === undefined ? (groundAt(x, z) ?? PLATEAU_Y) : y, z);
+    P.vy = 0; P.mode = 'ground'; P.grounded = true; P.lock = 0; P.lockKind = null;
+    cam.target.copy(P.pos); cam.target.y += 1.55;
+  },
+  setCam(yaw, pitch, dist) {
+    if (yaw !== undefined) cam.yaw = yaw;
+    if (pitch !== undefined) cam.pitch = pitch;
+    if (dist !== undefined) cam.dist = dist;
+    cam.override = null;
+    cam.target.copy(P.pos); cam.target.y += 1.55;
+    camera.position.copy(cam.target).add(new THREE.Vector3(
+      Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch),
+      Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist));
+    camera.lookAt(cam.target);
+  },
+  setWalkClip(name) { if (name) WALK_ORDER = [name, 'happy_walk', 'walk']; },
+  setRunOrder(list) { if (Array.isArray(list) && list.length) RUN_ORDER = list; },
+  clips: () => Object.keys(clipLib).sort(),
+  boneNames() { const out=[]; if(player) player.model.traverse(o=>{if(o.isBone)out.push(o.name)}); return out; },
+  srcBoneNames(name) { const e=clipLib[name]; if(!e) return null; const out=[]; e.scene.traverse(o=>{out.push((o.isBone?'B:':'')+o.name)}); return out.slice(0,90); },
+  freeze(on) { debugFreeze = !!on; },
+  setRelaxCurl(arr) { if (Array.isArray(arr) && arr.length === 3) FINGER_CURL.relax = arr; },
+  fingerCurl: () => ({ ...FINGER_CURL }),
+  poseClip(name, t01 = 0.5) {
+    // hold one clip at a phase, finger overlay on (walk-candidate comparison)
+    if (!player || !player.actions[name]) return false;
+    player.playNamed(name, { loop: true, fade: 0 });
+    const a = player.actions[name];
+    a.time = a.getClip().duration * t01;
+    player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
+    player.fingerCur.L = [...player.fingerTarget.L];
+    player.fingerCur.R = [...player.fingerTarget.R];
+    debugFreeze = true;
+    player.mixer.update(0);
+    player.update(0);
+    return true;
+  },
+  handCam(side = 'R', dist = 0.85) {
+    if (!player || !player.handBones[side]) return false;
+    player.wrap.position.copy(P.pos);
+    player.wrap.rotation.y = P.heading;
+    player.wrap.updateMatrixWorld(true);
+    const hp = new THREE.Vector3();
+    player.handBones[side].getWorldPosition(hp);
+    const fwd = new THREE.Vector3(Math.sin(P.heading), 0, Math.cos(P.heading));
+    const sideV = new THREE.Vector3(fwd.z, 0, -fwd.x).multiplyScalar(side === 'R' ? -1 : 1);
+    const pos = hp.clone().addScaledVector(fwd, dist * 0.75)
+      .addScaledVector(sideV, dist * 0.55).add(new THREE.Vector3(0, dist * 0.35, 0));
+    cam.override = { pos, look: hp };
+    camera.position.copy(pos);
+    camera.lookAt(hp);
+    return true;
+  },
+  resumeCam() { cam.override = null; },
+  get state() {
+    return {
+      char: playerKey, pos: P.pos.toArray().map(v => +v.toFixed(2)),
+      heading: +P.heading.toFixed(2), mode: P.mode, grounded: P.grounded,
+      clip: player ? player.currentName : null, sword: P.sword, weapon: P.weapon, weaponsLive: !!window.__frWeaponsLive,
+      blocking: P.blocking, lock: P.lockKind, speed: +P.speedNow.toFixed(2),
+      walkOrder: [...WALK_ORDER], runOrder: [...RUN_ORDER], pirateWalk: PIRATE_WALK, crewWalk: CREW_WALK, crewRun: CREW_RUN,
+      clipsLoaded: Object.keys(clipLib).length,
+      actions: player ? Object.keys(player.actions) : [],
+      pirateClip: pirate ? pirate.currentName : null,
+      fingers: player ? { L: player.fingers.L.length, R: player.fingers.R.length } : null,
+    };
+  },
+};
+
+// ---------- main loop ----------
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+  for (const cloud of clouds.children) {
+    cloud.position.x += cloud.userData.speed * dt;
+    if (cloud.position.x > 190) cloud.position.x = -190;
+  }
+  water.position.y = Math.sin(elapsed * 0.5) * 0.05;
+  updatePlayer(dt);
+  updateNPCs(dt);
+  updateCamera(dt);
+  renderer.render(scene, camera);
+}
+
+build().then(() => {
+  setChar('kyle');
+  P.heading = Math.PI;
+  cam.target.copy(P.pos); cam.target.y += 1.55;
+  camera.position.set(P.pos.x + 3.4, P.pos.y + 3.2, P.pos.z + 8.2);
+  camera.lookAt(cam.target);
+  document.getElementById('loading').remove();
+  window.__fr.ready = true;
+  animate();
+}).catch(err => {
+  const el = document.getElementById('loading');
+  if (el) el.textContent = 'Could not load Bigleaf Bluff. ' + (err && err.message ? err.message : '');
+});
+</script>
+</body>
+</html>

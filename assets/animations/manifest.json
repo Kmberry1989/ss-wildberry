@@ -1,0 +1,510 @@
+{
+ "count": 72,
+ "totalBytes": 3584364,
+ "clips": [
+  {
+   "name": "cheering",
+   "file": "cheering.glb",
+   "bytes": 56028,
+   "duration": 3.433,
+   "source": "gestures/Standing Cheering.fbx"
+  },
+  {
+   "name": "chest_open",
+   "file": "chest_open.glb",
+   "bytes": 43476,
+   "duration": 1.367,
+   "source": "actionforge/chest_open_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "clap",
+   "file": "clap.glb",
+   "bytes": 72932,
+   "duration": 4.433,
+   "source": "gestures/Standing Clap.fbx"
+  },
+  {
+   "name": "climb_up",
+   "file": "climb_up.glb",
+   "bytes": 50792,
+   "duration": 0.667,
+   "source": "actionforge/climbup_1m_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "climbing",
+   "file": "climbing.glb",
+   "bytes": 86892,
+   "duration": 4,
+   "source": "elaines-quest/climbing.glb"
+  },
+  {
+   "name": "consume",
+   "file": "consume.glb",
+   "bytes": 43052,
+   "duration": 1.333,
+   "source": "actionforge/consume_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "crouch_idle",
+   "file": "crouch_idle.glb",
+   "bytes": 39392,
+   "duration": 2.933,
+   "source": "actionforge/crouch_idle_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "crouch_walk",
+   "file": "crouch_walk.glb",
+   "bytes": 41804,
+   "duration": 2,
+   "source": "actionforge/crouch_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "dance",
+   "file": "dance.glb",
+   "bytes": 40888,
+   "duration": 1,
+   "source": "actionforge/dance_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "death",
+   "file": "death.glb",
+   "bytes": 63156,
+   "duration": 2.4,
+   "source": "actionforge/death01_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "driving",
+   "file": "driving.glb",
+   "bytes": 34112,
+   "duration": 1.667,
+   "source": "actionforge/driving_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "drunk_idle",
+   "file": "drunk_idle.glb",
+   "bytes": 83400,
+   "duration": 5.4,
+   "source": "gestures/Drunk Idle Variation.fbx"
+  },
+  {
+   "name": "drunk_walk",
+   "file": "drunk_walk.glb",
+   "bytes": 58464,
+   "duration": 2.567,
+   "source": "gestures/Drunk Walking Turn.fbx"
+  },
+  {
+   "name": "happy",
+   "file": "happy.glb",
+   "bytes": 83888,
+   "duration": 10,
+   "source": "elaines-quest/happy.glb"
+  },
+  {
+   "name": "happy_walk",
+   "file": "happy_walk.glb",
+   "bytes": 39476,
+   "duration": 1.1,
+   "source": "gestures/Happy Walk.fbx"
+  },
+  {
+   "name": "hit_chest",
+   "file": "hit_chest.glb",
+   "bytes": 39728,
+   "duration": 0.333,
+   "source": "actionforge/hit_chest_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "hit_head",
+   "file": "hit_head.glb",
+   "bytes": 41188,
+   "duration": 0.433,
+   "source": "actionforge/hit_head_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "hit_knockback",
+   "file": "hit_knockback.glb",
+   "bytes": 48644,
+   "duration": 0.833,
+   "source": "actionforge/hit_knockback_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "idle",
+   "file": "idle.glb",
+   "bytes": 36552,
+   "duration": 2.5,
+   "source": "actionforge/idle_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "idle_foldarms",
+   "file": "idle_foldarms.glb",
+   "bytes": 36676,
+   "duration": 2.5,
+   "source": "actionforge/idle_foldarms_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "interact",
+   "file": "interact.glb",
+   "bytes": 39200,
+   "duration": 2,
+   "source": "actionforge/interact_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "jog",
+   "file": "jog.glb",
+   "bytes": 41580,
+   "duration": 0.933,
+   "source": "actionforge/jog_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "jog_elaine",
+   "file": "jog_elaine.glb",
+   "bytes": 59316,
+   "duration": 2.542,
+   "source": "elaines-quest/jog.glb"
+  },
+  {
+   "name": "jog_gesture",
+   "file": "jog_gesture.glb",
+   "bytes": 63756,
+   "duration": 2.567,
+   "source": "gestures/Jogging.fbx"
+  },
+  {
+   "name": "jump_land",
+   "file": "jump_land.glb",
+   "bytes": 46988,
+   "duration": 1.267,
+   "source": "actionforge/jump_land_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "jump_loop",
+   "file": "jump_loop.glb",
+   "bytes": 36588,
+   "duration": 2.5,
+   "source": "actionforge/jump_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "jump_start",
+   "file": "jump_start.glb",
+   "bytes": 44724,
+   "duration": 1.333,
+   "source": "actionforge/jump_start_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "laugh",
+   "file": "laugh.glb",
+   "bytes": 114444,
+   "duration": 11.458,
+   "source": "elaines-quest/laugh.glb"
+  },
+  {
+   "name": "pick_fruit",
+   "file": "pick_fruit.glb",
+   "bytes": 65484,
+   "duration": 6.2,
+   "source": "gestures/Pick Fruit.fbx"
+  },
+  {
+   "name": "pickup",
+   "file": "pickup.glb",
+   "bytes": 39896,
+   "duration": 0.833,
+   "source": "actionforge/pickup_table_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "pistol_aim",
+   "file": "pistol_aim.glb",
+   "bytes": 33548,
+   "duration": 0.167,
+   "source": "actionforge/pistol_aim_neutral_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "pistol_idle",
+   "file": "pistol_idle.glb",
+   "bytes": 34948,
+   "duration": 1.667,
+   "source": "actionforge/pistol_idle_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "pistol_reload",
+   "file": "pistol_reload.glb",
+   "bytes": 46108,
+   "duration": 1.667,
+   "source": "actionforge/pistol_reload_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "pistol_shoot",
+   "file": "pistol_shoot.glb",
+   "bytes": 35232,
+   "duration": 0.633,
+   "source": "actionforge/pistol_shoot_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "punch_cross",
+   "file": "punch_cross.glb",
+   "bytes": 38992,
+   "duration": 1,
+   "source": "actionforge/punch_cross_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "punch_jab",
+   "file": "punch_jab.glb",
+   "bytes": 37948,
+   "duration": 0.867,
+   "source": "actionforge/punch_jab_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "rail_call",
+   "file": "rail_call.glb",
+   "bytes": 44688,
+   "duration": 2.5,
+   "source": "actionforge/idle_rail_call_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "rail_idle",
+   "file": "rail_idle.glb",
+   "bytes": 34140,
+   "duration": 2.5,
+   "source": "actionforge/idle_rail_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "roll",
+   "file": "roll.glb",
+   "bytes": 56880,
+   "duration": 1.467,
+   "source": "actionforge/roll_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "run_elaine",
+   "file": "run_elaine.glb",
+   "bytes": 32316,
+   "duration": 0.875,
+   "source": "elaines-quest/run.glb"
+  },
+  {
+   "name": "running_elaine",
+   "file": "running_elaine.glb",
+   "bytes": 73736,
+   "duration": 2.5,
+   "source": "elaines-quest/running.glb"
+  },
+  {
+   "name": "sad_walk",
+   "file": "sad_walk.glb",
+   "bytes": 37708,
+   "duration": 1.467,
+   "source": "gestures/Sad Walk.fbx"
+  },
+  {
+   "name": "sit_to_stand",
+   "file": "sit_to_stand.glb",
+   "bytes": 46540,
+   "duration": 2.267,
+   "source": "gestures/Sit To Stand.fbx"
+  },
+  {
+   "name": "sitting_enter",
+   "file": "sitting_enter.glb",
+   "bytes": 49388,
+   "duration": 1.3,
+   "source": "actionforge/sitting_enter_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sitting_exit",
+   "file": "sitting_exit.glb",
+   "bytes": 53220,
+   "duration": 1.033,
+   "source": "actionforge/sitting_exit_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sitting_idle",
+   "file": "sitting_idle.glb",
+   "bytes": 34920,
+   "duration": 1.667,
+   "source": "actionforge/sitting_idle_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sprint",
+   "file": "sprint.glb",
+   "bytes": 39808,
+   "duration": 0.667,
+   "source": "actionforge/sprint_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "stand_to_sit",
+   "file": "stand_to_sit.glb",
+   "bytes": 46984,
+   "duration": 2.233,
+   "source": "gestures/Stand To Sit.fbx"
+  },
+  {
+   "name": "stop_walking",
+   "file": "stop_walking.glb",
+   "bytes": 44156,
+   "duration": 3,
+   "source": "gestures/Stop Walking.fbx"
+  },
+  {
+   "name": "surprised",
+   "file": "surprised.glb",
+   "bytes": 50116,
+   "duration": 4.667,
+   "source": "gestures/Surprised.fbx"
+  },
+  {
+   "name": "swim",
+   "file": "swim.glb",
+   "bytes": 44136,
+   "duration": 1.333,
+   "source": "actionforge/swim_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "swim_idle",
+   "file": "swim_idle.glb",
+   "bytes": 44868,
+   "duration": 3.333,
+   "source": "actionforge/swim_idle_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_a",
+   "file": "sword_a.glb",
+   "bytes": 39552,
+   "duration": 0.433,
+   "source": "actionforge/sword_regular_a_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_attack",
+   "file": "sword_attack.glb",
+   "bytes": 46236,
+   "duration": 1.533,
+   "source": "actionforge/sword_attack_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_b",
+   "file": "sword_b.glb",
+   "bytes": 40664,
+   "duration": 0.533,
+   "source": "actionforge/sword_regular_b_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_block",
+   "file": "sword_block.glb",
+   "bytes": 45616,
+   "duration": 1.233,
+   "source": "actionforge/sword_block_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_c",
+   "file": "sword_c.glb",
+   "bytes": 53700,
+   "duration": 2,
+   "source": "actionforge/sword_regular_c_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_combo",
+   "file": "sword_combo.glb",
+   "bytes": 68244,
+   "duration": 3,
+   "source": "actionforge/sword_regular_combo_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_dash",
+   "file": "sword_dash.glb",
+   "bytes": 55096,
+   "duration": 1.567,
+   "source": "actionforge/sword_dash_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_heavy",
+   "file": "sword_heavy.glb",
+   "bytes": 79620,
+   "duration": 4.333,
+   "source": "actionforge/sword_heavy_combo_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "sword_idle",
+   "file": "sword_idle.glb",
+   "bytes": 40864,
+   "duration": 1.667,
+   "source": "actionforge/sword_idle_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "talking",
+   "file": "talking.glb",
+   "bytes": 51492,
+   "duration": 2.933,
+   "source": "actionforge/idle_talking_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "terrified",
+   "file": "terrified.glb",
+   "bytes": 144616,
+   "duration": 20,
+   "source": "gestures/Terrified.fbx"
+  },
+  {
+   "name": "turn180",
+   "file": "turn180.glb",
+   "bytes": 36308,
+   "duration": 1,
+   "source": "gestures/Walking Turn 180.fbx"
+  },
+  {
+   "name": "walk",
+   "file": "walk.glb",
+   "bytes": 42128,
+   "duration": 1.333,
+   "source": "actionforge/walk_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "walk_carry",
+   "file": "walk_carry.glb",
+   "bytes": 40116,
+   "duration": 2,
+   "source": "actionforge/walk_carry_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "walk_formal",
+   "file": "walk_formal.glb",
+   "bytes": 39708,
+   "duration": 1.333,
+   "source": "actionforge/walk_formal_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "walk_gesture",
+   "file": "walk_gesture.glb",
+   "bytes": 36668,
+   "duration": 0.967,
+   "source": "gestures/Walking.fbx"
+  },
+  {
+   "name": "walk_gesture2",
+   "file": "walk_gesture2.glb",
+   "bytes": 35812,
+   "duration": 1.033,
+   "source": "gestures/Walking (2).fbx"
+  },
+  {
+   "name": "wave",
+   "file": "wave.glb",
+   "bytes": 39576,
+   "duration": 4.125,
+   "source": "elaines-quest/wave.glb"
+  },
+  {
+   "name": "waving",
+   "file": "waving.glb",
+   "bytes": 51840,
+   "duration": 3.167,
+   "source": "gestures/Waving.fbx"
+  },
+  {
+   "name": "zombie_walk",
+   "file": "zombie_walk.glb",
+   "bytes": 43612,
+   "duration": 1.333,
+   "source": "actionforge/zombie_walk_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
+  }
+ ]
+}
