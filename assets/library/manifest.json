@@ -1,12 +1,12 @@
 {
-  "count": 158,
-  "totalBytes": 14801168,
+  "count": 159,
+  "totalBytes": 14828988,
   "categories": {
     "boats": 41,
     "characters": 13,
     "creatures": 7,
     "environments": 8,
-    "items": 64,
+    "items": 65,
     "seats": 15,
     "steering-wheels": 7,
     "weapons": 3
@@ -307,6 +307,10 @@
     {
       "path": "assets/library/items/bomb.glb",
       "bytes": 62468
+    },
+    {
+      "path": "assets/library/items/cannon-barrel.glb",
+      "bytes": 27820
     },
     {
       "path": "assets/library/items/cannon.glb",
