@@ -468,10 +468,10 @@ const ATTACK_CHAIN = ['sword_a','sword_b','sword_c','sword_heavy'];  // 4th = fi
 // Kyle: curl must read clearly in rest/walk, not subtle — relax is stronger
 // than the manifest's 0.45/0.55/0.40, tuned from hand close-ups.
 const FINGER_CURL = {
-  relax: [0.65, 0.80, 0.55],
-  grip:  [1.05, 1.15, 0.80],
-  fist:  [1.15, 1.25, 0.85],
-  open:  [0, 0, 0],
+  relax: [0.65, 0.80, 0.55, 0.35],
+  grip:  [1.05, 1.15, 0.80, 0.50],
+  fist:  [1.15, 1.25, 0.85, 0.55],
+  open:  [0, 0, 0, 0],
 };
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);
 class Character {
@@ -491,15 +491,15 @@ class Character {
     this.fingers = { L: [], R: [] };
     model.traverse(o => {
       if (!o.isBone) return;
-      let m = o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-3])\.?([LR])$/i)
-           || o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/i);
+      let m = o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)
+           || o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
       if (!m) return;
       if (m.length === 4 && /^(Left|Right)$/i.test(m[1])) {
         this.fingers[m[1][0].toUpperCase()].push(
-          { bone: o, joint: +m[3], thumb: /thumb/i.test(m[2]) });
+          { bone: o, joint: +m[3], thumb: /thumb/i.test(m[2]), pinky: /pinky/i.test(m[2]) });
       } else {
         this.fingers[m[3].toUpperCase()].push(
-          { bone: o, joint: +m[2], thumb: /thumb/i.test(m[1]) });
+          { bone: o, joint: +m[2], thumb: /thumb/i.test(m[1]), pinky: /pinky/i.test(m[1]) });
       }
     });
     this.handBones = {};
@@ -509,7 +509,7 @@ class Character {
       if (/^hand\.?L$/i.test(o.name) || /LeftHand$/i.test(o.name)) this.handBones.L = o;
     });
     // finger overlay state: current curl angles per side, blended toward target
-    this.fingerCur = { L: [0,0,0], R: [0,0,0] };
+    this.fingerCur = { L: [0,0,0,0], R: [0,0,0,0] };
     this.fingerTarget = { L: FINGER_CURL.relax, R: FINGER_CURL.relax };
     this.swords = {};   // weapon id -> holder attached to right hand
   }
@@ -602,9 +602,9 @@ class Character {
     const k = Math.min(dt / 0.2, 1);
     for (const side of ['L', 'R']) {
       const cur = this.fingerCur[side], tgt = this.fingerTarget[side];
-      for (let j = 0; j < 3; j++) cur[j] += (tgt[j] - cur[j]) * k;
+      for (let j = 0; j < 4; j++) cur[j] += (tgt[j] - cur[j]) * k;
       for (const f of this.fingers[side]) {
-        const a = cur[f.joint - 1] * (f.thumb ? 0.55 : 1);
+        const a = cur[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
         if (Math.abs(a) < 0.001) continue;
         _q.setFromAxisAngle(_z, a);
         f.bone.quaternion.multiply(_q);
@@ -1904,7 +1904,7 @@ window.__fr = {
   srcBoneNames(name) { const e=clipLib[name]; if(!e) return null; const out=[]; e.scene.traverse(o=>{out.push((o.isBone?'B:':'')+o.name)}); return out.slice(0,90); },
   freeze(on) { debugFreeze = !!on; },
   setTimeScale(v) { debugTimeScale = Math.max(0.1, Math.min(v || 1, 8)); },
-  setRelaxCurl(arr) { if (Array.isArray(arr) && arr.length === 3) FINGER_CURL.relax = arr; },
+  setRelaxCurl(arr) { if (Array.isArray(arr) && arr.length >= 3) FINGER_CURL.relax = [arr[0],arr[1],arr[2],arr[3] ?? 0.35]; },
   fingerCurl: () => ({ ...FINGER_CURL }),
   poseClip(name, t01 = 0.5) {
     // hold one clip at a phase, finger overlay on (walk-candidate comparison)

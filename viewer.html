@@ -528,18 +528,19 @@ function resetPose() {
 // frame accumulates into spinning fingers. Undo last frame's overlay before
 // the mixer update, then apply once: an absolute pose every frame.
 let fingerOverlay = [];
-const FINGER_REST = [0.45, 0.55, 0.40];
+const FINGER_REST = [0.45, 0.55, 0.40, 0.28]; // joints 1-4 (4 = fingertip)
 const _fq = new THREE.Quaternion(), _fz = new THREE.Vector3(0, 0, 1);
 function collectFingerOverlay(obj) {
   fingerOverlay = [];
   obj.traverse(o => {
     if (!o.isBone) return;
-    const m = o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-3])\.?([LR])$/i)
-      || o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/i);
+    const m = o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)
+      || o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
     if (!m) return;
     const mix = /^(Left|Right)$/i.test(m[1]);
     fingerOverlay.push({ bone: o, joint: +(mix ? m[3] : m[2]),
-      thumb: /thumb/i.test(mix ? m[2] : m[1]), applied: null });
+      thumb: /thumb/i.test(mix ? m[2] : m[1]),
+      pinky: /pinky/i.test(mix ? m[2] : m[1]), applied: null });
   });
 }
 function undoFingerOverlay() {
@@ -547,9 +548,13 @@ function undoFingerOverlay() {
     if (f.applied) { f.bone.quaternion.multiply(_fq.copy(f.applied).invert()); f.applied = null; }
 }
 function applyFingerOverlay() {
-  if (currentClip && /finger curl/i.test(currentClip.name)) return;
+  // Finger test drives the fingers itself; wave means open hands.
+  if (currentClip && /finger curl|wave/i.test(currentClip.name)) return;
   for (const f of fingerOverlay) {
-    const a = FINGER_REST[f.joint - 1] * (f.thumb ? 0.55 : 1);
+    // Never fight the gizmo: the bone being fixed in Fix Parts is excluded,
+    // so a manual finger edit is not undone/corrupted by the overlay.
+    if (typeof fixState !== 'undefined' && fixState.on && fixState.selected === f.bone) continue;
+    const a = FINGER_REST[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
     _fq.setFromAxisAngle(_fz, a);
     f.bone.quaternion.multiply(_fq);
     f.applied = _fq.clone();
@@ -685,18 +690,20 @@ function proceduralClips() {
   const track = (bone, times, quats) => new THREE.QuaternionKeyframeTrack(
     bone + '.quaternion', times, quats.flatMap(v => [v.x,v.y,v.z,v.w]));
   const mk = (name, dur, tracks) => ({ name, source:'test', clip: new THREE.AnimationClip(name, dur, tracks) });
-  const fingerBones = [];
-  for (const pre of ['Left','Right']) for (const f of ['Thumb','Index','Middle','Ring','Pinky'])
-    for (let i=1;i<=3;i++) fingerBones.push(`mixamorig:${pre}Hand${f}${i}`);
-  const fingerTrack = b => {
+  // Actual finger bone names from this model: plain rigs (handthumb1L)
+  // never matched the old hardcoded mixamorig names, so the test did
+  // nothing on 5 of the 13 characters.
+  const fingerTrack = f => {
+    const b = f.bone.name;
     const rest = restPose && restPose.get(normName(b));
-    const base = rest ? rest.localQ : new THREE.Quaternion();
-    const curl = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), 0.9);
+    const base = rest ? rest.localQ : f.bone.quaternion.clone();
+    const amt = [0.9, 1.0, 0.8, 0.5][f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
+    const curl = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), amt);
     const curled = base.clone().multiply(curl);
     return track(b, [0,0.8,1.2,2], [base, curled, curled, base]);
   };
   return [
-    mk('Finger curl test', 2, fingerBones.map(fingerTrack)),
+    mk('Finger curl test', 2, fingerOverlay.map(fingerTrack)),
     mk('Wave test', 2.4, [
       track('mixamorig:RightArm', [0,0.5,1.9,2.4], [q(0,0,0), q(0,0,-2.4), q(0,0,-2.4), q(0,0,0)]),
       track('mixamorig:RightForeArm', [0,0.5,0.9,1.3,1.7,2.4],
