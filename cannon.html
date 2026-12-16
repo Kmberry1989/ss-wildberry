@@ -44,6 +44,7 @@ button.on{background:#b7791f;border-color:#e0a83c;color:#fff}
  #swap{padding:7px 9px}
 }
 </style>
+<script src="assets/wildberry-sfx.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="app">
@@ -313,7 +314,11 @@ async function buildActor(file,height,clipIds){
     const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-3])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/i);
     if(m){const joint=/^(Left|Right)$/i.test(m[1])?+m[3]:+m[2];
       fingers.push({bone:o,joint,thumb:/thumb/i.test(m[1]+m[2])});}});
-  const actor={wrap,model,mixer,actions,fingers,current:null,openHands:0};
+  let head=null;
+  model.traverse(o=>{if(o.isBone&&/(^|[:_])head$/i.test(o.name))head=o;});
+  const actor={wrap,model,mixer,actions,fingers,head,current:null,openHands:0,openTarget:0,
+    homeClip:'idle',idlePool:[],nextGesture:0,busyUntil:0,playToken:0,hopStart:0,hopDur:0,
+    baseX:0,baseRotY:0,phase:Math.random()*6.28,celebrating:false};
   if(actions.idle){actions.idle.setLoop(THREE.LoopRepeat,Infinity).play();actor.current=actions.idle;}
   mixer.update(.016);
   wrap.visible=true; // idle rest pose applied first: no T-pose
@@ -321,31 +326,79 @@ async function buildActor(file,height,clipIds){
   return actor;
 }
 function playOnce(actor,id,backTo){
-  const a=actor&&actor.actions[id];if(!a)return;
+  const a=actor&&actor.actions[id];if(!a)return 0;
+  const dur=a.getClip().duration;
+  const token=++actor.playToken;
+  actor.busyUntil=perf+dur*1000;
+  if(['wave','cheering','happy','dance','clap','laugh'].includes(id))actor.openTarget=1;
   a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.12).play();
   if(actor.current&&actor.current!==a)actor.current.fadeOut(.12);
   actor.current=a;
-  const onDone=e=>{if(e.action!==a)return;actor.mixer.removeEventListener('finished',onDone);
+  const onDone=e=>{if(e.action!==a||actor.playToken!==token)return;actor.mixer.removeEventListener('finished',onDone);
+    actor.openTarget=0;
     const back=actor.actions[backTo||actor.homeClip||'idle'];
-    if(back){back.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.18).play();a.fadeOut(.18);actor.current=back;}};
+    if(back&&!actor.celebrating){back.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.18).play();a.fadeOut(.18);actor.current=back;}};
   actor.mixer.addEventListener('finished',onDone);
+  return dur;
 }
 function playLoop(actor,id){
   const a=actor&&actor.actions[id];if(!a||actor.current===a)return;
+  actor.playToken++;actor.busyUntil=0;
   a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.18).play();
   if(actor.current)actor.current.fadeOut(.18);
   actor.current=a;
 }
 function updateActor(actor,dt,phase){
   if(!actor)return;
+  // idle life: nobody stands frozen — staggered talking/gesture clips
+  if(actor.idlePool.length&&perf>actor.nextGesture&&perf>actor.busyUntil&&!actor.celebrating){
+    const pool=actor.idlePool.filter(id=>actor.actions[id]);
+    if(pool.length){
+      const id=pool[Math.floor(Math.random()*pool.length)];
+      const dur=playOnce(actor,id);
+      actor.nextGesture=perf+(dur*1000)+900+Math.random()*2600;
+    }else actor.nextGesture=perf+3000;
+  }
   for(const f of actor.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
+  if(actor.head&&actor.headApplied){actor.head.quaternion.multiply(_q.copy(actor.headApplied).invert());actor.headApplied=null;}
   actor.mixer.update(dt);
+  actor.openHands+=((actor.openTarget||0)-actor.openHands)*Math.min(1,dt*7);
   const curl=1-(actor.openHands||0);
   for(const f of actor.fingers){
     const a=REST[f.joint-1]*(f.thumb?.55:1)*curl;
     _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
   }
-  actor.wrap.position.y=actor.baseY+Math.sin(perf*.0016+phase)*.02;
+  // looking around: gentle head turns on top of whatever clip is playing
+  if(actor.head){
+    const yaw=Math.sin(perf*.00045+phase*1.7)*.34+Math.sin(perf*.0013+phase)*.1;
+    const pitch=Math.sin(perf*.0008+phase*2.3)*.09;
+    _q.setFromEuler(new THREE.Euler(pitch,yaw,0));
+    actor.head.quaternion.multiply(_q);actor.headApplied=_q.clone();
+  }
+  // weight shift + breathing bob + celebration hop
+  let hop=0;
+  if(actor.hopDur>0){
+    const t=(perf-actor.hopStart)/actor.hopDur;
+    if(t>=1)actor.hopDur=0;else hop=Math.sin(t*Math.PI)*.34;
+  }
+  actor.wrap.position.y=actor.baseY+Math.sin(perf*.0016+phase)*.035+hop;
+  if(actor.baseX!==undefined)actor.wrap.position.x=actor.baseX+Math.sin(perf*.00055+phase)*.07;
+  actor.wrap.rotation.z=(actor.aimLean||0)+Math.sin(perf*.0009+phase)*.022;
+}
+function hop(actor,delay=0){
+  setTimeout(()=>{actor.hopStart=perf;actor.hopDur=520;},delay);
+}
+let chatterFlutterUntil=0,celebrateToken=0;
+function celebrate(big=false){
+  const token=++celebrateToken;
+  const picks=big?['dance','cheering','happy']:['cheering','happy','clap'];
+  [mom,bonus,son].forEach((actor,i)=>{
+    if(!actor)return;
+    const id=picks[(i+(big?0:Math.floor(Math.random()*picks.length)))%picks.length];
+    setTimeout(()=>{if(token!==celebrateToken||actor.celebrating)return;playOnce(actor,id);hop(actor);if(big)setTimeout(()=>hop(actor),560);},i*140);
+    actor.nextGesture=perf+3200+i*500;
+  });
+  chatterFlutterUntil=perf+(big?4200:1800);
 }
 let perf=0;
 
@@ -441,7 +494,8 @@ function buildCannonBase(){
   return mesh;
 }
 const edwardHome=new THREE.Vector3(5.9,2.55,-1.2); // y/x adjusted by layout in portrait
-let edwardRetreat=0,edwardWin=false;
+let edwardRetreat=0,edwardWin=false,edwardRevealStart=0,edwardShakeUntil=0;
+const edwardDistant=()=>({x:7.9-spreadT*1.5,y:TOPY-.5,z:-7.5,scale:.42});
 async function buildScene(){
   // island backdrop
   await setIsland(LEVELS[0].island);
@@ -459,7 +513,7 @@ async function buildScene(){
   // cannonball pile by Son
   const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
   pileGroup=new THREE.Group();scene.add(pileGroup);
-  for(const[px,py,pz]of[[-3.95,.32,.9],[-3.3,.32,.95],[-3.62,.32,.35],[-3.62,.85,.62]]){
+  for(const[px,py,pz]of[[-3.55,.32,.95],[-2.95,.32,1.0],[-3.25,.32,.4],[-3.25,.85,.68]]){
     const b=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),pileMat);
     b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);
   }
@@ -468,13 +522,19 @@ async function buildScene(){
   chest=normalize(chg.scene,1.15);forceOpaque(chest);
   chest.position.set(3.6,DECK_Y,.7);chest.visible=false;scene.add(chest);
   // crew: Mom aims (left of cannon, sight/point), Bonus Daughter fires (right), Son loads (far left)
-  mom=await buildActor('./assets/player_vickie.glb',1.62,['idle','pistol_aim','wave','cheering','talking']);mom.homeClip='pistol_aim';
-  mom.wrap.position.set(-1.7,DECK_Y,.75);mom.baseY=DECK_Y;mom.wrap.rotation.y=.25;
-  playLoop(mom,'pistol_aim');
-  bonus=await buildActor('./assets/player_rochelle.glb',1.62,['idle','interact','wave','cheering','happy','talking']);bonus.homeClip='talking';playLoop(bonus,'talking');
-  bonus.wrap.position.set(1.7,DECK_Y,.75);bonus.baseY=DECK_Y;bonus.wrap.rotation.y=-.25;
-  son=await buildActor('./assets/player_kyle.glb',1.72,['idle','pickup','interact','wave','cheering','idle_foldarms']);son.homeClip='idle_foldarms';playLoop(son,'idle_foldarms');
-  son.wrap.position.set(-3.15,DECK_Y,.85);son.baseY=DECK_Y;son.wrap.rotation.y=.45;
+  // Mom right beside the cannon aiming, Bonus Daughter firing side, Son loading
+  mom=await buildActor('./assets/player_vickie.glb',1.62,['idle','pistol_aim','point','wave','cheering','happy','talking','laugh','clap','dance','surprised']);
+  mom.homeClip='pistol_aim';mom.idlePool=['point','talking','wave','laugh','clap'];
+  mom.wrap.position.set(-1.12,DECK_Y,.95);mom.baseY=DECK_Y;mom.baseX=-1.12;mom.wrap.rotation.y=.3;
+  playLoop(mom,'pistol_aim');mom.nextGesture=perf+2600;
+  bonus=await buildActor('./assets/player_rochelle.glb',1.62,['idle','interact','wave','cheering','happy','talking','laugh','clap','dance','point']);
+  bonus.homeClip='talking';bonus.idlePool=['talking','laugh','clap','wave','point','happy'];
+  bonus.wrap.position.set(1.42,DECK_Y,.9);bonus.baseY=DECK_Y;bonus.baseX=1.42;bonus.wrap.rotation.y=-.3;
+  playLoop(bonus,'talking');bonus.nextGesture=perf+1500;
+  son=await buildActor('./assets/player_kyle.glb',1.72,['idle','pickup','interact','wave','cheering','happy','idle_foldarms','talking','laugh','clap','dance','point','carry_heavy']);
+  son.homeClip='idle_foldarms';son.idlePool=['talking','point','laugh','clap','wave'];
+  son.wrap.position.set(-2.62,DECK_Y,.95);son.baseY=DECK_Y;son.baseX=-2.62;son.wrap.rotation.y=.5;
+  playLoop(son,'idle_foldarms');son.nextGesture=perf+2000;
   // Captain Chatter on a post
   chatterPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,1.5,8),ropeMat);
   chatterPost.position.set(3.35,DECK_Y+.75,-.6);scene.add(chatterPost);
@@ -482,8 +542,9 @@ async function buildScene(){
   chatter=normalize(chg2.scene,.85);forceOpaque(chatter);
   chatter.position.set(3.35,DECK_Y+1.5,-.6);chatter.rotation.y=-.5;scene.add(chatter);
   // Edward in his balloon
-  edward=await buildActor('./assets/skeleton_edward.glb',1.55,['idle','drunk_idle','hit_chest','drunk_walk','wave']);
-  edward.wrap.position.copy(edwardHome);edward.wrap.position.y+=.62;edward.wrap.position.z=-.15;edward.wrap.position.x-=.55;edward.baseY=edwardHome.y+.62;edward.wrap.rotation.y=-.4;edward.homeClip='drunk_idle';
+  edward=await buildActor('./assets/skeleton_edward.glb',1.55,['idle','drunk_idle','hit_chest','drunk_walk','wave','talking','surprised','laugh','point']);
+  edward.idlePool=['talking','wave','laugh','point'];edward.nextGesture=perf+3400;
+  edward.baseX=undefined;edward.wrap.position.copy(edwardHome);edward.wrap.position.y+=.62;edward.wrap.position.z=-.15;edward.wrap.position.x-=.55;edward.baseY=edwardHome.y+.62;edward.wrap.rotation.y=-.4;edward.homeClip='drunk_idle';
   playLoop(edward,'drunk_idle');
   const balloon=new THREE.Group();
   const env=new THREE.Mesh(new THREE.SphereGeometry(1.15,24,18),
@@ -501,6 +562,8 @@ async function buildScene(){
   }
   balloon.position.copy(edwardHome).y-= .1;
   scene.add(balloon);edward.balloon=balloon;
+  {const d=edwardDistant();edward.wrap.scale.setScalar(d.scale);edward.wrap.position.set(d.x,d.y,d.z);edward.baseY=d.y;
+   balloon.scale.setScalar(d.scale);balloon.position.set(d.x+.55*d.scale,d.y-.72*d.scale,d.z);}
   // reflex gull + coconut (hidden until they cross)
   const gg=await loader.loadAsync('./assets/seagull.glb');
   gull=normalize(gg.scene,.55);forceOpaque(gull);gull.visible=false;scene.add(gull);
@@ -525,10 +588,19 @@ async function setIsland(path){
 function loadLevel(idx){
   state.level=idx;state.over=false;state.flying=null;state.shots=0;state.popped=0;
   edwardRetreat=0;edwardWin=false;
-  if(edward){edward.wrap.position.copy(edwardHome);edward.wrap.position.y+=.62;edward.wrap.position.z=-.15;edward.wrap.position.x-=.55;edward.baseY=edwardHome.y+.62;
-    edward.balloon.position.copy(edwardHome);edward.balloon.position.y-=.1;
+  celebrateToken++;
+  if(edward){edward.baseX=undefined;edward.celebrating=false;edwardRevealStart=0;
+    const d=edwardDistant();
+    edward.wrap.scale.setScalar(d.scale);edward.wrap.position.set(d.x,d.y,d.z);edward.baseY=d.y;
+    edward.balloon.scale.setScalar(d.scale);
+    edward.balloon.position.set(d.x+.55*d.scale,d.y-.72*d.scale,d.z);
     edward.balloon.visible=true;playLoop(edward,'drunk_idle');}
   if(chest)chest.visible=false;
+  for(const actor of[mom,bonus,son])if(actor){
+    actor.celebrating=false;actor.openTarget=0;actor.hopDur=0;
+    playLoop(actor,actor.homeClip);
+    actor.nextGesture=perf+1400+Math.random()*2200;
+  }
   document.getElementById('win').style.display='none';
   gridGroup.clear();
   state.grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
@@ -594,12 +666,12 @@ function resolveAt(r,c){
 }
 function afterShot(popped){
   state.popped+=popped;
+  if(popped>0&&window.WildberrySFX){WildberrySFX.play('bubblePop');if(popped>=6)setTimeout(()=>WildberrySFX.play('clusterSplash'),180);}
   if(popped>0){
     state.coins+=popped*5;
-    edwardRetreat=Math.min(edwardRetreat+.35,1.6);
-    playOnce(edward,'hit_chest','drunk_idle');
-    playOnce(mom,'wave','pistol_aim');mom.openHands=1;setTimeout(()=>mom.openHands=0,900);
-    playOnce(bonus,'happy');
+    edwardShakeUntil=perf+700;
+    playOnce(edward,'surprised','drunk_idle');
+    celebrate(popped>=6);
     showMsg(popped>=6?'Big pop! +'+(popped*5)+' coins':'Pop! +'+(popped*5)+' coins');
   }
   // no-fail: if the grid creeps to the bottom, the crew pushes it back up
@@ -622,16 +694,20 @@ function afterShot(popped){
   if(remaining()===0&&!state.over)winLevel();
 }
 function winLevel(){
-  state.over=true;edwardWin=true;
+  state.over=true;edwardWin=true;celebrateToken++;edwardRevealStart=perf;if(window.WildberrySFX){WildberrySFX.play('winFanfare');setTimeout(()=>WildberrySFX.play('chatterQuestion'),900);}
   state.coins+=50;
   if(chest){chest.visible=true;chest.scale.setScalar(.2);}
-  playOnce(mom,'cheering','pistol_aim');mom.openHands=1;setTimeout(()=>mom.openHands=0,1600);
-  playOnce(bonus,'cheering');bonus.openHands=1;setTimeout(()=>bonus.openHands=0,1600);
-  playOnce(son,'cheering');son.openHands=1;setTimeout(()=>son.openHands=0,1600);
-  playLoop(edward,'drunk_walk');
+  for(const actor of[mom,bonus,son])if(actor){actor.celebrating=true;actor.openTarget=1;}
+  playLoop(mom,'dance');playLoop(bonus,'dance');playLoop(son,'cheering');
+  hop(mom);hop(bonus,180);hop(son,360);
+  setTimeout(()=>{hop(mom);hop(bonus,180);hop(son,360);},700);
+  setTimeout(()=>{hop(mom);hop(bonus,180);hop(son,360);},1400);
+  chatterFlutterUntil=perf+5200;
+  if(edward){edward.celebrating=true;playOnce(edward,'surprised','drunk_idle');
+    setTimeout(()=>{if(state.over)playLoop(edward,'drunk_walk');},3100);}
   burst(new THREE.Vector3(0,TOPY-2.1,1),0,26);burst(new THREE.Vector3(-2,TOPY-1.6,1),2,22);burst(new THREE.Vector3(2,TOPY-1.6,1),3,22);
   document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins · '+state.stars+' stars';
-  setTimeout(()=>document.getElementById('win').style.display='flex',1400);
+  setTimeout(()=>document.getElementById('win').style.display='flex',3300);
   updateHUD();
 }
 
@@ -660,7 +736,7 @@ function updateTrajectory(){
     if(hit){for(let j=i+1;j<trajDots.length;j++)trajDots[j].visible=false;break;}
   }
   if(cannonPivot)cannonPivot.rotation.z=-state.aim;
-  if(mom){mom.wrap.rotation.z=-state.aim*.38;mom.wrap.rotation.y=.25+state.aim*.35;}
+  if(mom){mom.aimLean=-state.aim*.38;mom.wrap.rotation.y=.3+state.aim*.4;}
 }
 function setAim(angle){
   state.aim=THREE.MathUtils.clamp(angle,-1.15,1.15);
@@ -668,6 +744,7 @@ function setAim(angle){
 }
 function fire(){
   if(state.flying||state.over)return false;
+  if(window.WildberrySFX)WildberrySFX.play('cannonFire');
   const mesh=makeBubble(state.current);
   mesh.position.copy(muzzle());scene.add(mesh);
   const speed=13.5;
@@ -675,13 +752,14 @@ function fire(){
   state.shots++;
   // Bonus Daughter pulls the fire, Son loads the next ball, Mom keeps aiming
   playOnce(bonus,'interact');
+  playOnce(mom,'point','pistol_aim');
   if(cannonPivot){ // recoil: barrel slides back in the cradle along the aim axis
     cannonPivot.position.x=-Math.sin(state.aim)*.14;
     cannonPivot.position.y=DECK_Y+1.0-Math.cos(state.aim)*.14;
   }
   burst(muzzle(),state.current,7);
   state.current=state.next;state.next=pickBall();
-  setTimeout(()=>{playOnce(son,'pickup');},260);
+  setTimeout(()=>{playOnce(son,state.shots%3===0?'carry_heavy':'pickup');},260);
   updateHUD();updateTrajectory();
   return true;
 }
@@ -751,8 +829,8 @@ function tapReflex(){
   if(!obj||!obj.visible)return false;
   burst(obj.position.clone(),2,16);
   obj.visible=false;reflex.active=false;reflex.t=0;reflex.next=14+Math.random()*10;
-  state.stars++;state.coins+=10;
-  playOnce(mom,'wave','pistol_aim');mom.openHands=1;setTimeout(()=>mom.openHands=0,900);
+  state.stars++;state.coins+=10;if(window.WildberrySFX)WildberrySFX.play('reflexStar');
+  celebrate(false);
   showMsg('Nice catch! +1 star');
   updateHUD();
   return true;
@@ -811,7 +889,7 @@ function layout(){
   SEA_Y=DECK_Y-.65;
   TOPY=4.6+spreadT*2.1;
   DY=.8+spreadT*.18;
-  edwardHome.x=5.9-spreadT*.6;
+  edwardHome.x=5.15-spreadT*.5;
   edwardHome.y=2.55+spreadT*1.5;
   deckGroup.position.y=DECK_Y;
   hullGroup.position.y=DECK_Y;
@@ -829,11 +907,6 @@ function layout(){
   if(chatterPost)chatterPost.position.y=DECK_Y+.75;
   if(chatter)chatter.position.y=DECK_Y+1.5;
   for(const actor of[mom,bonus,son])if(actor){actor.baseY=DECK_Y;actor.wrap.position.y=DECK_Y;}
-  if(edward&&!edwardWin){
-    edward.baseY=edwardHome.y+.62;
-    edward.wrap.position.x=edwardHome.x-.55+edwardRetreat;
-    edward.balloon.position.set(edwardHome.x+edwardRetreat,edwardHome.y-.1,-1.2);
-  }
   if(islandObj){
     islandObj.position.set(-6.9-spreadT*2.4,SEA_Y-.05,-5.5-spreadT*2);
     islandObj.scale.setScalar(1+spreadT*.15);
@@ -870,19 +943,38 @@ function frame(){
   if(cannonPivot){const rk=Math.min(1,dt*7);
     cannonPivot.position.y+=(DECK_Y+1.0-cannonPivot.position.y)*rk;
     cannonPivot.position.x+=(0-cannonPivot.position.x)*rk;}
-  if(chatter){chatter.position.y=DECK_Y+1.5+Math.sin(perf*.0022)*.05;chatter.rotation.y=-.5+Math.sin(perf*.0011)*.3;}
+  if(chatter){
+    const flutter=perf<chatterFlutterUntil;
+    const bounce=flutter?Math.abs(Math.sin(perf*.018))*.34:Math.sin(perf*.0022)*.05;
+    chatter.position.y=DECK_Y+1.5+bounce;
+    chatter.rotation.y=-.5+Math.sin(perf*(flutter?.02:.0011))*(flutter?.65:.3);
+    chatter.rotation.z=flutter?Math.sin(perf*.024)*.28:0;
+  }
   if(edward){
+    const d=edwardDistant();
+    const shake=perf<edwardShakeUntil?Math.sin(perf*.05)*.12:0;
     if(edwardWin){
-      edward.wrap.position.x+=dt*1.1;edward.wrap.position.y+=dt*.55;edward.baseY=edward.wrap.position.y;
-      edward.balloon.position.x=edward.wrap.position.x+.55;
-      edward.balloon.position.y=edward.wrap.position.y-.72;
+      const t=Math.min(1,(perf-edwardRevealStart)/1800);
+      const e=1-Math.pow(1-t,3); // ease-out float-in from the background
+      const hx=edwardHome.x-.55,hy=edwardHome.y+.62;
+      let x=d.x+(hx-d.x)*e,y=d.y+(hy-d.y)*e,z=d.z+(-.15-d.z)*e;
+      const sc=d.scale+(1-d.scale)*e;
+      if(t>=1){ // revealed: hold reacting, then retreat up and away
+        const rt=Math.max(0,(perf-edwardRevealStart-3000)/1000);
+        x=hx+rt*.5;y=hy+rt*.32;z=-.15;
+      }
+      edward.wrap.scale.setScalar(sc);
+      edward.wrap.position.set(x,y,z);edward.baseY=y;
+      edward.balloon.scale.setScalar(sc);
+      edward.balloon.position.set(x+.55*sc,y-.72*sc,z-.05);
       edward.balloon.rotation.z=Math.sin(perf*.002)*.08;
     }else{
-      const tx=edwardHome.x-.55+edwardRetreat;
-      edward.wrap.position.x+=(tx-edward.wrap.position.x)*Math.min(1,dt*2);
-      edward.balloon.position.x=edward.wrap.position.x+.55;
-      edward.balloon.position.y=edwardHome.y-.1+Math.sin(perf*.0014)*.14;
-      edward.baseY=edwardHome.y+.62+Math.sin(perf*.0014)*.14;
+      // normal play: tiny distant background silhouette only
+      const bobY=d.y+Math.sin(perf*.0014)*.16;
+      edward.wrap.scale.setScalar(d.scale);
+      edward.wrap.position.set(d.x+shake,bobY,d.z);edward.baseY=bobY;
+      edward.balloon.scale.setScalar(d.scale);
+      edward.balloon.position.set(d.x+shake+.55*d.scale,bobY-.72*d.scale,d.z);
       edward.balloon.rotation.z=Math.sin(perf*.0016)*.045;
     }
   }
@@ -912,7 +1004,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,remaining,tapReflex,
+  state,fire,setAim,loadLevel,remaining,tapReflex,celebrate,crew:()=>({mom,bonus,son,edward}),
   testPop(){
     // find a pair, place a matching third next to it, resolve
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
