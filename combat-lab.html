@@ -410,10 +410,14 @@ function frame(){
   const speed=+document.getElementById('speed').value;
   if(current){
     if(current.active)current.active.timeScale=speed;
+    // Undo last frame's finger overlay first: clips only carry some finger
+    // bones, so unmatched fingers are never reset by the mixer and the
+    // curl would accumulate into spinning. Absolute pose every frame.
+    for(const f of current.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
     current.mixer.update(dt);
     for(const f of current.fingers){
       const a=(f.right?GRIP:REST)[f.joint-1]*(f.thumb?.55:1);
-      _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);
+      _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
     }
     current.wrap.rotation.y = state.cam==='front' ? 0.35 : Math.PI/2;
     current.wrap.position.x = document.getElementById('dummy').checked ? -0.75 : 0;

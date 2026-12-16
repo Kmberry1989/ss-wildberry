@@ -532,6 +532,11 @@ class Character {
     this.fingerTarget.R = FINGER_CURL[modeR] || FINGER_CURL.relax;
   }
   update(dt) {
+    // Undo last frame's finger overlay first: clips only carry some finger
+    // bones, so unmatched fingers are never reset by the mixer and the
+    // curl would accumulate into spinning. Absolute pose every frame.
+    for (const side of ['L', 'R']) for (const f of this.fingers[side])
+      if (f.applied) { f.bone.quaternion.multiply(_q.copy(f.applied).invert()); f.applied = null; }
     this.mixer.update(dt);
     // relaxed-finger overlay, applied post-mixer every frame
     const k = Math.min(dt / 0.2, 1);
@@ -543,6 +548,7 @@ class Character {
         if (Math.abs(a) < 0.001) continue;
         _q.setFromAxisAngle(_z, a);
         f.bone.quaternion.multiply(_q);
+        f.applied = _q.clone();
       }
     }
   }
@@ -1338,6 +1344,8 @@ window.__fr = {
       actions: player ? Object.keys(player.actions) : [],
       pirateClip: pirate ? pirate.currentName : null,
       fingers: player ? { L: player.fingers.L.length, R: player.fingers.R.length } : null,
+      fingerQ: player ? [...player.fingers.L, ...player.fingers.R].map(f =>
+        f.bone.quaternion.toArray().map(v => +v.toFixed(3))) : null,
     };
   },
 };
