@@ -165,6 +165,13 @@
       <input id="clipSearch" type="search" placeholder="Search clips" style="flex:1">
     </div>
     <div class="list" id="clipList" style="flex:1"></div>
+    <h2>Sword in hand</h2>
+    <div class="btnrow" id="swordBtns">
+      <button data-sword="rapier" class="on">Rapier</button>
+      <button data-sword="fencing">Fencing</button>
+      <button data-sword="shortsword">Short sword</button>
+      <button id="swordToggle" class="on">Hide sword</button>
+    </div>
     <h2>View</h2>
     <div class="btnrow" id="viewBtns">
       <button data-view="front">Front</button>
@@ -370,6 +377,7 @@ function modelStats(obj) {
   let bones = 0, mixamo = 0, fingers = 0, meshes = 0, skinned = 0, tris = 0, verts = 0, morphs = 0;
   const materials = new Set(), textures = new Map();
   obj.traverse(o => {
+    if (o.userData.viewerSword) return;
     if (o.isBone) { bones++; if (/^mixamorig/.test(o.name)) mixamo++;
       if (/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(o.name) || /hand(thumb|index|middle|ring|pinky)/.test(o.name)) fingers++; }
     if (o.isMesh) { meshes++; if (o.isSkinnedMesh) skinned++;
@@ -426,6 +434,7 @@ function applyWireMode() {
   wireClones = [];
   if (!currentModel) return;
   currentModel.traverse(o => {
+    if (o.userData.viewerSword) return;
     if (o.isMesh && o.material && !o.userData.isWireClone)
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) m.wireframe = (wireMode === 'wire');
   });
@@ -434,7 +443,7 @@ function applyWireMode() {
       transparent: true, opacity: 0.55, depthTest: true });
     const clones = [];
     currentModel.traverse(o => {
-      if (!o.isMesh || o.userData.isWireClone) return;
+      if (!o.isMesh || o.userData.isWireClone || o.userData.viewerSword) return;
       let clone;
       if (o.isSkinnedMesh) {
         clone = new THREE.SkinnedMesh(o.geometry, wireMat);
@@ -462,6 +471,105 @@ function frameModel(obj) {
   grid.position.set(center.x, box.min.y, center.z);
   return { box, h };
 }
+
+
+// ---------- Sword in hand (crew + skeletons by default) ----------
+const SWORDS = [
+  { id:'rapier', name:'Rapier', file:'assets/library/weapons/rapier.glb', length:0.90 },
+  { id:'fencing', name:'Fencing', file:'assets/library/weapons/fencing.glb', length:0.90 },
+  { id:'shortsword', name:'Short sword', file:'assets/library/weapons/shortsword.glb', length:0.70 },
+];
+const swordState = { id:'rapier', visible:true, holder:null, rightHand:null, seq:0 };
+const swordCache = {};
+const CREW_SWORD_RE = /^(player_(kyle|vickie|rochelle)|skeleton_(kyle|vickie|rochelle)|play_(kyle|vickie|rochelle))\./i;
+function findRightHand(obj) {
+  let found = null;
+  obj.traverse(o => {
+    if (!o.isBone || found) return;
+    const n = o.name.replace(/[^a-z]/gi, '');
+    if (/^(mixamorig)?righthand$/i.test(n) || /^handR$/i.test(n)) found = o;
+  });
+  return found;
+}
+async function loadSwordProto(w) {
+  if (swordCache[w.id]) return swordCache[w.id];
+  const r = await fetch(w.file);
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' loading ' + w.file);
+  const parsed = await parseModel(await r.arrayBuffer(), w.file);
+  const obj = parsed.scene;
+  obj.traverse(o => { if (o.isMesh) { o.frustumCulled = false;
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+      if (!m) continue;
+      m.transparent = false; m.opacity = 1; m.depthWrite = true;
+      if ('metalness' in m) m.metalness = 0.35;
+      if ('roughness' in m) m.roughness = 0.45;
+    } } });
+  obj.updateMatrixWorld(true);
+  const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+  swordCache[w.id] = { obj, nativeLength: Math.max(size.x, size.y, size.z) || w.length };
+  return swordCache[w.id];
+}
+function renderSwordUI() {
+  for (const b of document.querySelectorAll('#swordBtns [data-sword]'))
+    b.classList.toggle('on', b.dataset.sword === swordState.id);
+  const t = document.getElementById('swordToggle');
+  if (t) { t.textContent = swordState.visible ? 'Hide sword' : 'Show sword';
+           t.classList.toggle('on', swordState.visible); }
+}
+async function attachSword() {
+  const seq = ++swordState.seq;
+  if (swordState.holder) { swordState.holder.parent?.remove(swordState.holder); swordState.holder = null; }
+  swordState.rightHand = currentModel ? findRightHand(currentModel) : null;
+  renderSwordUI();
+  if (!currentModel || !swordState.rightHand || !swordState.visible) return null;
+  const w = SWORDS.find(x => x.id === swordState.id) || SWORDS[0];
+  let proto;
+  try { proto = await loadSwordProto(w); }
+  catch(e) { setStatus('Could not load ' + w.name + ' — ' + e.message); return null; }
+  if (seq !== swordState.seq || !currentModel || !swordState.visible) return null;
+  const hand = findRightHand(currentModel);
+  if (!hand) return null;
+  swordState.rightHand = hand;
+  const holder = new THREE.Group();
+  holder.name = 'viewerSwordHolder';
+  holder.userData.viewerSword = true;
+  const sword = proto.obj.clone(true);
+  sword.traverse(o => { o.userData.viewerSword = true; });
+  holder.add(sword);
+  // Equip spec from assets/library/weapons/README.md: grip origin, blade +Y.
+  holder.position.set(0, 0.02, 0.01);
+  holder.rotation.set(Math.PI / 2, 0, 0);
+  currentModel.updateMatrixWorld(true);
+  const ws = new THREE.Vector3(); hand.getWorldScale(ws);
+  const modelH = currentRestBox ? (currentRestBox.max.y - currentRestBox.min.y) : 1.7;
+  const target = w.length * (modelH / 1.7);
+  holder.scale.setScalar(target / proto.nativeLength / Math.max(ws.x, 1e-6));
+  hand.add(holder);
+  swordState.holder = holder;
+  currentModel.updateMatrixWorld(true);
+  return holder;
+}
+async function setSword(id) {
+  if (SWORDS.some(w => w.id === id)) swordState.id = id;
+  swordState.visible = true;
+  return attachSword();
+}
+async function toggleSword(force) {
+  swordState.visible = typeof force === 'boolean' ? force : !swordState.visible;
+  return attachSword();
+}
+document.getElementById('swordBtns').addEventListener('click', e => {
+  const id = e.target.dataset?.sword;
+  if (id) setSword(id);
+});
+document.getElementById('swordToggle').onclick = () => toggleSword();
+window.__viewerSword = { state: swordState, swords: SWORDS, setSword, toggleSword, attachSword,
+  get holder() { return swordState.holder; },
+  get rightHand() { return swordState.rightHand; } };
+window.__viewer = { scene, camera, controls, renderer,
+  get model() { return currentModel; }, get name() { return currentName; },
+  get clip() { return currentClip; }, showModel, playClip,
+  get clips() { return clips; } };
 
 async function showModel(name, buffer) {
   setStatus('Loading ' + name + '…');
@@ -501,6 +609,8 @@ async function showModel(name, buffer) {
   renderStats(name, st, buffer.byteLength, animations.length);
   applyWireMode();
   frameModel(obj);
+  swordState.visible = CREW_SWORD_RE.test(name);
+  await attachSword();
   renderModelList(); renderClipList();
   if (window.__fixEditor) window.__fixEditor.onModelChanged();
   const walk = clips.find(c => c.name === 'Walking (built-in)');
@@ -540,6 +650,7 @@ function resetPose() {
 // the mixer update, then apply once: an absolute pose every frame.
 let fingerOverlay = [];
 const FINGER_REST = [0.45, 0.55, 0.40, 0.28]; // joints 1-4 (4 = fingertip)
+const FINGER_GRIP = [0.95, 1.05, 0.70, 0.45]; // right hand while sword shown
 const _fq = new THREE.Quaternion(), _fz = new THREE.Vector3(0, 0, 1);
 function collectFingerOverlay(obj) {
   fingerOverlay = [];
@@ -550,6 +661,7 @@ function collectFingerOverlay(obj) {
     if (!m) return;
     const mix = /^(Left|Right)$/i.test(m[1]);
     fingerOverlay.push({ bone: o, joint: +(mix ? m[3] : m[2]),
+      right: mix ? /^Right$/i.test(m[1]) : /^R$/i.test(m[3]),
       thumb: /thumb/i.test(mix ? m[2] : m[1]),
       pinky: /pinky/i.test(mix ? m[2] : m[1]), applied: null });
   });
@@ -565,7 +677,8 @@ function applyFingerOverlay() {
     // Never fight the gizmo: the bone being fixed in Fix Parts is excluded,
     // so a manual finger edit is not undone/corrupted by the overlay.
     if (typeof fixState !== 'undefined' && fixState.on && fixState.selected === f.bone) continue;
-    const a = FINGER_REST[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
+    const grip = f.right && typeof swordState !== 'undefined' && swordState.visible && swordState.holder;
+    const a = (grip ? FINGER_GRIP : FINGER_REST)[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
     _fq.setFromAxisAngle(_fz, a);
     f.bone.quaternion.multiply(_fq);
     f.applied = _fq.clone();
@@ -1148,7 +1261,7 @@ function collectFixNodes() {
   fixState.nodes = [];
   if (!currentModel) return;
   currentModel.traverse(o => {
-    if (o === currentModel || o.userData.isWireClone) return;
+    if (o === currentModel || o.userData.isWireClone || o.userData.viewerSword) return;
     if (!(o.isMesh || o.isBone || o.children.length)) return;
     fixState.nodes.push(o);
   });
@@ -1366,7 +1479,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const ray = new THREE.Raycaster();
   ray.setFromCamera(ndc, camera);
   const meshes = [];
-  currentModel.traverse(o => { if (o.isMesh && !o.userData.isWireClone) meshes.push(o); });
+  currentModel.traverse(o => { if (o.isMesh && !o.userData.isWireClone && !o.userData.viewerSword) meshes.push(o); });
   const hits = ray.intersectObjects(meshes, false);
   if (hits.length) selectFixNode(hits[0].object);
 });
