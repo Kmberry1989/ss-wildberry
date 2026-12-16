@@ -70,11 +70,6 @@ const CATS={
   {id:'jog',name:'Jog',sub:'easy pace'},
   {id:'jog_gesture',name:'Jogging',sub:'gesture set'},
   {id:'jog_elaine',name:'Elaine Jog',sub:'relaxed'}]},
- sprint:{name:'Sprint',loop:true,cands:[
-  {id:'sprint',name:'Sprint',sub:'fast cycle'},
-  {id:'sprint_forward',name:'Sprint Forward',sub:'current top speed'},
-  {id:'pistol_run',name:'Pistol Run',sub:'armed run'},
-  {id:'sword_run',name:'Sword Run',sub:'sword and shield'}]},
  jump:{name:'Jump / Dive',loop:false,cands:[
   {id:'run_to_dive',name:'Run to Dive',sub:'dive over'},
   {id:'running_jump',name:'Running Jump',sub:'leap'},
@@ -98,12 +93,18 @@ const CATS={
   {id:'hit_knockback',name:'Knockback',sub:'sent back'},
   {id:'knockdown',name:'Knockdown',sub:'down and up'}]},
  celebrate:{name:'Celebrate',loop:false,cands:[
-  {id:'cheering',name:'Cheering',sub:'arms up cheer'},
-  {id:'clap',name:'Clap',sub:'applause'},
-  {id:'dance',name:'Dance',sub:'dance loop',loop:true},
-  {id:'happy',name:'Happy',sub:'joyful'},
-  {id:'wave',name:'Wave',sub:'greeting'},
-  {id:'laugh',name:'Laugh',sub:'big laugh'}]}
+  {id:'library/gestures/fist_pump',name:'Fist Pump',sub:'victory pump'},
+  {id:'library/elaines-quest-mixamo/joyful_jump',name:'Joyful Jump',sub:'happy jump'},
+  {id:'library/gestures/excited',name:'Excited',sub:'big excitement'},
+  {id:'library/gestures/chicken_dance',name:'Chicken Dance',sub:'silly classic',loop:true},
+  {id:'library/elaines-quest-mixamo/macarena_dance',name:'Macarena',sub:'macarena dance',loop:true},
+  {id:'library/elaines-quest-mixamo/twist_dance',name:'Twist Dance',sub:'twist',loop:true},
+  {id:'library/elaines-quest-mixamo/ymca_dance',name:'YMCA Dance',sub:'letter arms',loop:true},
+  {id:'library/gestures/silly_dancing',name:'Silly Dancing',sub:'goofy dance',loop:true},
+  {id:'library/gestures/hokey_pokey',name:'Hokey Pokey',sub:'put your foot in',loop:true},
+  {id:'library/double-agent/bow_1046932',name:'Bow',sub:'take a bow'},
+  {id:'library/gestures/hand_raising',name:'Hand Raising',sub:'hands up'},
+  {id:'library/double-agent/butterfly_twirl',name:'Butterfly Twirl',sub:'spin twirl'}]}
 };
 const CHARS=[
  {id:'vickie',name:'Mom',group:'Crew',file:'assets/library/characters/players/player_vickie.glb'},
@@ -120,7 +121,7 @@ const CHARS=[
  {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
  {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
  {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
-const state={char:'kyle',cat:'run',cand:{run:null,sprint:null,jump:null,roll:null,stumble:null,celebrate:null},picks:{run:null,sprint:null,jump:null,roll:null,stumble:null,celebrate:null},cam:'side'};
+const state={char:'kyle',cat:'run',cand:{run:null,jump:null,roll:null,stumble:null,celebrate:null},picks:{run:null,jump:null,roll:null,stumble:null,celebrate:null},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
