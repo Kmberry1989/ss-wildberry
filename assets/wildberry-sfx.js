@@ -20,11 +20,11 @@ var SOUNDS=[
  ['jump','Jump','Movement'],['land','Land','Movement'],['splash','Splash','Water'],
  ['gullCry','Gull Cry','Creatures'],['dolphinChirp','Dolphin Chirp','Creatures'],
  ['whaleSpout','Whale Spout','Creatures'],['thunder','Thunder','Weather'],
- ['rainLoop','Rain Loop','Weather'],['wavesLoop','Ambient Waves Loop','Water'],
+ ['wavesLoop','Ambient Waves Loop','Water'],
  ['danceBeat','Dance Beat','Celebration']
 ];
 var VARIANT_NAMES=['Classic','Bright','Deep'];
-var LOOP_IDS={rainLoop:1,wavesLoop:1,danceBeat:1};
+var LOOP_IDS={wavesLoop:1,danceBeat:1};
 var ctx=null,master=null,analyser=null,noiseBuf=null,whiteBuf=null;
 var picks={},volume=0.8,muted=false;
 try{picks=JSON.parse(localStorage.getItem('wildberrySfxPicks')||'{}')||{};}catch(e){picks={};}
@@ -151,9 +151,9 @@ var RECIPES={
    tone(220*p.m,330*p.m,0.9,'sine',0.04*p.g,0.12,0.25);},
  thunder:function(p){noise(2.2,'lowpass',420*p.m,55,0.42*p.g);
    noise(0.5,'lowpass',1200,300,0.18*p.g,0);tone(70*p.m,36,1.8,'sine',0.3*p.g,0.05);},
- rainLoop:function(p){noiseSoft(2.6,2400,3400*p.m,0.045*p.g,0,0.5);},
- wavesLoop:function(p){noiseSoft(3,420,850*p.m,0.1*p.g,0,0.6);
-   noiseSoft(2.6,650,1200*p.m,0.045*p.g,0.5,0.8);},
+ /* one soft swell; startLoop spaces these very far apart (18-30s) */
+ wavesLoop:function(p){noiseSoft(3.4,420,850*p.m,0.07*p.g,0,0.6);
+   noiseSoft(2.8,650,1200*p.m,0.03*p.g,0.6,0.8);},
  danceBeat:function(p){[0,0.25,0.5,0.75].forEach(function(d,i){
    tone(i%2?98*p.m:73*p.m,45,0.16,'sine',0.34*p.g,d);
    if(i%2)noise(0.06,'highpass',5000,7000,0.06,d);
@@ -174,15 +174,19 @@ function play(id,variant){
  return true;
 }
 function startLoop(id,variant){
+ if(id==='rainLoop')return false; /* removed per Kyle — safe no-op */
  if(!LOOP_IDS[id])return play(id,variant);
  stopLoop(id);
- var step=function(){play(id,variant);};
+ var step=function(){
+   play(id,variant);
+   /* waves: one soft swell, then a long quiet gap (18-30s) */
+   var period=id==='wavesLoop'?(18000+Math.random()*12000):1000;
+   loops[id]=setTimeout(step,period);
+ };
  step();
- var period=id==='danceBeat'?1000:(id==='rainLoop'?2300:2800);
- loops[id]=setInterval(step,period);
  return true;
 }
-function stopLoop(id){if(loops[id]){clearInterval(loops[id]);delete loops[id];}}
+function stopLoop(id){if(loops[id]){clearTimeout(loops[id]);delete loops[id];}}
 function setPick(id,v){picks[id]=Math.min(2,Math.max(0,v|0));save();}
 window.WildberrySFX={
  play:play,startLoop:startLoop,stopLoop:stopLoop,unlock:unlock,
