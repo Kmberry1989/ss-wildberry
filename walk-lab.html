@@ -41,8 +41,8 @@ select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid 
  <div id="stage"><div id="now">Walk Lab<small id="nowSub">Loading</small></div><div id="loading">Loading</div></div>
  <div id="panel">
   <h1>Walk Lab</h1>
+  <div><h2>Walk choices — pick &amp; copy</h2><div id="choices"></div></div>
   <div><h2>Character</h2><div class="row" id="chars"></div></div>
-  <div><h2>Choices</h2><div id="choices"></div></div>
   <div><h2>View</h2><div class="row" id="cams">
     <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
   <div><h2>Options</h2>
@@ -50,7 +50,7 @@ select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid 
     <label><input type="checkbox" id="fingers" checked> Rest fingers</label>
     <label>Speed <input type="range" id="speed" min="0.4" max="1.8" step="0.05" value="1"><span id="speedVal">1.0x</span></label>
   </div>
-  <div id="picks">Crew pick: <b id="pickCrew">none yet</b><br>Pirate pick: <b id="pickPirate">none yet</b></div>
+  <div id="picks">Crew pick: <b id="pickCrew">Unarmed Forward 2</b><br>Pirate pick: <b id="pickPirate">Orc Swagger</b><br>Skeleton pick: <b id="pickSkeleton">Enemy Walk</b></div>
   <button id="copy">Copy picks</button><div id="copied"></div>
  </div>
 </div>
@@ -98,7 +98,8 @@ const CHARS=[
  {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
  {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
  {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
-const state={sec:'crew',char:'kyle',cand:{crew:null,pirate:null},picks:{crew:null,pirate:null},cam:'side'};
+CANDS.skeleton=CANDS.crew;
+const state={sec:'crew',char:'kyle',cand:{crew:'crew-unarmed2',pirate:'pirate-orc',skeleton:'crew-enemy-walk'},picks:{crew:'crew-unarmed2',pirate:'pirate-orc',skeleton:'crew-enemy-walk'},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -318,7 +319,7 @@ async function playCandidate(){
   if(!current)return;
   const cand=CANDS[state.sec].find(c=>c.id===state.cand[state.sec]);
   if(!cand){if(current.active&&current.active!==current.actions.__idle)current.active.fadeOut(.25);current.active=current.actions.__idle;
-    document.getElementById('now').firstChild.textContent=(state.sec==='crew'?'Crew':'Pirate')+': choose one';
+    document.getElementById('now').firstChild.textContent=SECS[state.sec]+': choose one';
     document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name+' · choose from a dropdown';return;}
   let action=current.actions[cand.id];
   if(!action){
@@ -331,7 +332,7 @@ async function playCandidate(){
     if(current.active&&current.active!==action)current.active.fadeOut(.25);
     current.active=action;
   }
-  document.getElementById('now').firstChild.textContent=(state.sec==='crew'?'Crew':'Pirate')+': '+cand.name;
+  document.getElementById('now').firstChild.textContent=SECS[state.sec]+': '+cand.name;
   document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name+' · choose from a dropdown';
 }
 function renderChars(){
@@ -340,9 +341,9 @@ function renderChars(){
   for(const c of CHARS){
     if(c.group!==group){group=c.group;const h=document.createElement('div');h.className='charGroup';h.textContent=group;el.appendChild(h);}
     const b=document.createElement('button');b.textContent=c.name;
-    b.className=c.id===state.char?'on':'';b.onclick=async()=>{state.char=c.id;renderChars();await buildCharacter();};el.appendChild(b);}
+    b.className=c.id===state.char?'on':'';b.onclick=async()=>{state.char=c.id;state.sec=c.group==='Skeletons'?'skeleton':(c.group==='Pirates'?'pirate':'crew');renderChars();await buildCharacter();};el.appendChild(b);}
 }
-const SECS={crew:'Crew walk',pirate:'Pirate walk'};
+const SECS={crew:'Crew walk',pirate:'Pirate walk',skeleton:'Skeleton walk'};
 function pickText(sec){const p=state.picks[sec];return SECS[sec]+' pick: '+(p?CANDS[sec].find(c=>c.id===p).name+' ('+p+')':'none yet');}
 async function copyText(text){try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}catch(e){document.getElementById('copied').textContent=text;}}
 function renderChoices(){
@@ -365,6 +366,7 @@ function updatePicks(){
   const nm=(sec,id)=>id?CANDS[sec].find(c=>c.id===id).name:'none yet';
   document.getElementById('pickCrew').textContent=nm('crew',state.picks.crew);
   document.getElementById('pickPirate').textContent=nm('pirate',state.picks.pirate);
+  document.getElementById('pickSkeleton').textContent=nm('skeleton',state.picks.skeleton);
 }
 document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>{
   state.cam=b.dataset.cam;setCam(state.cam);
@@ -372,7 +374,7 @@ document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>{
 });
 document.getElementById('autorotate').onchange=e=>{controls.autoRotate=e.target.checked;};
 document.getElementById('speed').oninput=e=>{document.getElementById('speedVal').textContent=(+e.target.value).toFixed(2).replace(/0$/,'')+'x';};
-document.getElementById('copy').onclick=()=>copyText(pickText('crew')+'\n'+pickText('pirate'));
+document.getElementById('copy').onclick=()=>copyText(pickText('crew')+'\n'+pickText('pirate')+'\n'+pickText('skeleton'));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let walkPhase=0;

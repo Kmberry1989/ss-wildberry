@@ -1,13 +1,13 @@
 {
- "count": 885,
+ "count": 888,
  "libraryCount": 772,
- "curatedCount": 113,
+ "curatedCount": 116,
  "sourceTotal": 774,
  "failed": [
   "sword-and-shield/sword and shield attack (2).fbx",
   "sword-and-shield/sword and shield slash (3).fbx"
  ],
- "totalBytes": 49280320,
+ "totalBytes": 49394172,
  "clips": [
   {
    "name": "backpedal",
@@ -912,6 +912,30 @@
    "duration": 1.333,
    "source": "actionforge/zombie_walk_fwd_loop_mixamo_fit_inplace_anim_only.fbx",
    "display": "Zombie Walk"
+  },
+  {
+   "name": "walk_unarmed2",
+   "file": "walk_unarmed2.glb",
+   "bytes": 48636,
+   "duration": 1.033333,
+   "source": "double-agent/Walk_Unarmed_Forward_2.fbx",
+   "display": "Walk Unarmed Forward 2"
+  },
+  {
+   "name": "walk_orc_swagger",
+   "file": "walk_orc_swagger.glb",
+   "bytes": 32236,
+   "duration": 1.133333,
+   "source": "elaines-quest-enemy/Orc Walk.fbx",
+   "display": "Walk Orc Swagger"
+  },
+  {
+   "name": "walk_enemy",
+   "file": "walk_enemy.glb",
+   "bytes": 32980,
+   "duration": 1.533333,
+   "source": "elaines-quest-enemy/Walking.fbx",
+   "display": "Walk Enemy"
   },
   {
    "name": "actionforge/idle_foldarms_loop_mixamo_fit_inplace_anim_only",

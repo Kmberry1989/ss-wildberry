@@ -541,7 +541,7 @@ async function buildScene(){
   chatter=normalize(chg2.scene,.85);forceOpaque(chatter);
   chatter.position.set(2.95,DECK_Y+1.5,-.6);chatter.rotation.y=-.5;scene.add(chatter);
   // Edward in his balloon
-  edward=await buildActor('./assets/skeleton_edward.glb',1.55,['idle','drunk_idle','hit_chest','drunk_walk','wave','talking','surprised','laugh','point']);
+  edward=await buildActor('./assets/skeleton_edward.glb',1.55,['idle','drunk_idle','hit_chest','walk_enemy','wave','talking','surprised','laugh','point']);
   edward.idlePool=['talking','wave','laugh','point'];edward.nextGesture=perf+3400;
   edward.baseX=undefined;edward.wrap.position.copy(edwardHome);edward.wrap.position.y+=.62;edward.wrap.position.z=-.15;edward.wrap.position.x-=.55;edward.baseY=edwardHome.y+.62;edward.wrap.rotation.y=-.4;edward.homeClip='drunk_idle';
   playLoop(edward,'drunk_idle');
@@ -701,7 +701,7 @@ function winLevel(){
   setTimeout(()=>{hop(mom);hop(bonus,180);hop(son,360);},1400);
   chatterFlutterUntil=perf+5200;
   if(edward){edward.wrap.visible=true;edward.balloon.visible=true;edward.celebrating=true;playOnce(edward,'surprised','drunk_idle');
-    setTimeout(()=>{if(state.over)playLoop(edward,'drunk_walk');},3100);}
+    setTimeout(()=>{if(state.over)playLoop(edward,'walk_enemy');},3100);}
   burst(new THREE.Vector3(0,TOPY-2.1,1),0,26);burst(new THREE.Vector3(-2,TOPY-1.6,1),2,22);burst(new THREE.Vector3(2,TOPY-1.6,1),3,22);
   document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins';
   setTimeout(()=>document.getElementById('win').style.display='flex',3300);

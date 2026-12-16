@@ -888,7 +888,7 @@ function dockPoint(island, fromPos) {
 
 async function build() {
   // preload everything in parallel (Draco worker pool), then assemble
-  const ALL = ['anim_idle.glb','anim_walk_natural.glb','anim_wave.glb','anim_happy.glb',
+  const ALL = ['anim_idle.glb','animations/walk_unarmed2.glb','anim_wave.glb','anim_happy.glb',
     ...ISLANDS.map(i => i.file),
     ...Object.values(CATALOG).flat().map(p=>p.file),'chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
     'skeleton_edward.glb','pirate_1.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
@@ -898,7 +898,7 @@ async function build() {
   const clips = {};
   for (const name of ['idle', 'walk', 'wave', 'happy']) {
     // walk = actionforge natural walk_loop (Kyle pick), not the old default
-    const g = await loadAsset(name === 'walk' ? 'anim_walk_natural.glb' : 'anim_' + name + '.glb');
+    const g = await loadAsset(name === 'walk' ? 'animations/walk_unarmed2.glb' : 'anim_' + name + '.glb'); // Unarmed Forward 2, Kyle pick
     clips[name] = { scene: g.scene, clip: g.animations[0] };
   }
 

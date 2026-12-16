@@ -86,10 +86,11 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 // Rest pose: the natural Elaine idle (assets/anim_idle.glb), NOT the stylized
 // actionforge animations/idle.glb, which reads arms-out / T-ish.
 const IDLE_CLIP = 'idle_elaine';
-const CREW_WALK = 'walk_gesture';
+const CREW_WALK = 'walk_unarmed2'; // Kyle pick: Unarmed Forward 2
 const CREW_RUN = 'run_elaine';
 const CREW_JOG = 'jog_gesture';
-const PIRATE_WALK = 'drunk_walk';
+const PIRATE_WALK = 'walk_orc_swagger'; // Kyle pick: Orc Swagger
+const SKELETON_WALK = 'walk_enemy'; // Kyle pick: Enemy Walk
 
 // Kyle's real player swords (grip origin at the handle). Blade axis is assumed
 // +Y; adjust per-weapon rot if a model ships blade +Z. Until the files land in
@@ -349,7 +350,7 @@ const CONTRACT_CLIPS = ['idle','idle_foldarms','walk','jog','sprint','happy_walk
   'drunk_idle','drunk_walk','zombie_walk',
   // walk/run candidates (Kyle asked for another walking animation; the default
   // walk is picked from these, NOT the actionforge walk_loop)
-  'walk_gesture','walk_gesture2','walk_formal','jog_gesture','run_elaine','running_elaine','jog_elaine',
+  'walk_unarmed2','walk_orc_swagger','walk_enemy','walk_gesture','walk_gesture2','walk_formal','jog_gesture','run_elaine','running_elaine','jog_elaine',
   // gap-fillers converted from the 774-clip library (Double Agent / sword packs)
   'strafe_left','strafe_right','backpedal','turn_left','turn_right',
   'sword_walk','sword_run','sword_strafe_left','sword_strafe_right',
@@ -405,6 +406,7 @@ async function loadClips() {
 let WALK_ORDER = [CREW_WALK, 'happy_walk', 'walk'];
 let RUN_ORDER = [CREW_RUN, 'running_elaine', 'sprint', CREW_JOG, 'jog', 'jog_elaine'];
 let PIRATE_WALK_ORDER = [PIRATE_WALK, 'walk_formal', 'happy_walk', 'walk'];
+let SKELETON_WALK_ORDER = [SKELETON_WALK, 'zombie_walk', 'walk'];
 const ALIASES = {
   idle: () => [IDLE_CLIP, 'idle_foldarms', 'talking', 'idle'],
   walk: () => WALK_ORDER,
@@ -453,7 +455,8 @@ const ALIASES = {
   interact: ['interact', 'pickup', 'chest_open', 'wave'],
   foldarms: () => ['idle_foldarms', IDLE_CLIP, 'idle'],
   drunk: () => ['drunk_idle', IDLE_CLIP, 'idle'],
-  zombie: ['zombie_walk', 'walk'],
+  zombie: () => SKELETON_WALK_ORDER,
+  skeletonWalk: () => SKELETON_WALK_ORDER,
 };
 function resolveClip(ch, key) {
   let chain = ALIASES[key] || [key];
@@ -1346,7 +1349,7 @@ function updateDuel(d, dt) {
       ch.wrap.rotation.y = d.heading;
       ch.play(d.skeleton ? 'zombie' : 'drunk', { fade: 0.3 });
       if (d.skeleton) ch.playNamed(
-        ch.canPlay('zombie_walk') ? 'zombie_walk' : (ch.canPlay('drunk_walk') ? 'drunk_walk' : 'idle'),
+        SKELETON_WALK_ORDER.find(n => ch.canPlay(n)) || 'idle',
         { fade: 0.3 });
       else ch.playNamed(ch.canPlay('drunk_walk') ? 'drunk_walk' : 'idle', { fade: 0.3 });
       if (len < 0.6) {
@@ -1538,7 +1541,7 @@ function updatePlayer(dt) {
       while (d < -Math.PI) d += Math.PI * 2;
       P.heading += d * Math.min(dt * 10, 1);
       if (P.lockKind === 'emote') { P.lock = 0; P.lockKind = null; }
-      P.moveClip = running ? 'run' : 'walk';
+      P.moveClip = running ? 'run' : (P.skeleton ? 'skeletonWalk' : 'walk');
     }
     // knockback impulse decay
     if (P.knock.lengthSq() > 0.001) {
@@ -1944,7 +1947,7 @@ window.__fr = {
       clip: player ? player.currentName : null, sword: P.sword, weapon: P.weapon, weaponsLive: !!window.__frWeaponsLive,
       blocking: P.blocking, lock: P.lockKind, speed: +P.speedNow.toFixed(2),
       touchBlock, comboStep: P.comboStep, comboClip: P.comboClip, comboBuffered: P.comboBuffered,
-      walkOrder: [...WALK_ORDER], runOrder: [...RUN_ORDER], pirateWalk: PIRATE_WALK, crewWalk: CREW_WALK, crewRun: CREW_RUN,
+      walkOrder: [...WALK_ORDER], runOrder: [...RUN_ORDER], pirateWalk: PIRATE_WALK, skeletonWalk: SKELETON_WALK, skeletonWalkOrder: [...SKELETON_WALK_ORDER], crewWalk: CREW_WALK, crewRun: CREW_RUN,
       clipsLoaded: Object.keys(clipLib).length,
       actions: player ? Object.keys(player.actions) : [],
       pirateClip: pirate ? pirate.currentName : null,
