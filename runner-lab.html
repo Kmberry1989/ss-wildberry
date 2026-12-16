@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,"><title>S.S. Wildberry — Runner Lab</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:#f4ecd8}
+#app{display:flex;height:100%}
+#stage{flex:1;position:relative;min-width:0;background:linear-gradient(#9fd4e6,#cfeaf2 55%,#7fc4d8)}
+#stage canvas{display:block}
+#now{position:absolute;top:10px;left:10px;background:rgba(16,42,58,.85);border:1px solid rgba(244,236,216,.35);border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px}
+#now small{display:block;font-weight:600;font-size:12px;opacity:.85}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#10303f;font-weight:700;font-size:17px;background:rgba(159,212,230,.55)}
+#panel{width:340px;flex:none;overflow-y:auto;background:#10303f;padding:14px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:19px} h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-bottom:7px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+button.on{background:#b7791f;border-color:#e0a83c;color:#fff}
+button.pick{border-color:#7fd08a}
+.cands{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cands button{text-align:left;line-height:1.25}
+.cands small{display:block;font-weight:600;font-size:11px;opacity:.8}
+label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+input[type=range]{flex:1;accent-color:#e0a83c}
+#picks{background:rgba(244,236,216,.1);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.5}
+#copy{width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff}
+#copied{text-align:center;font-size:12.5px;min-height:16px;opacity:.9}
+@media(max-width:720px){#app{flex-direction:column}#stage{flex:none;height:48%}#panel{width:auto;flex:1}}
+.charGroup{width:100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin-top:2px}
+#chars{max-height:196px;overflow-y:auto;padding-right:2px}
+#stage canvas{touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="app">
+ <div id="stage"><div id="now">Runner Lab<small id="nowSub">Loading</small></div><div id="loading">Loading</div></div>
+ <div id="panel">
+  <h1>Runner Lab</h1>
+  <div><h2>Character</h2><div class="row" id="chars"></div></div>
+  <div><h2>Category</h2><div class="row" id="cats"></div></div>
+  <div><h2 id="candTitle">Run candidates</h2><div class="cands" id="cands"></div></div>
+  <div class="row"><button id="replay">Replay</button></div>
+  <div><h2>View</h2><div class="row" id="cams">
+    <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
+  <div><h2>Options</h2>
+    <label><input type="checkbox" id="loop"> Loop</label>
+    <label><input type="checkbox" id="forward" checked> Moving forward</label>
+    <label><input type="checkbox" id="fingers" checked> Rest fingers</label>
+    <label>Speed <input type="range" id="speed" min="0.3" max="1.8" step="0.05" value="1"><span id="speedVal">1.0x</span></label>
+  </div>
+  <div id="picks"></div>
+  <button id="copy">Copy picks</button><div id="copied"></div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const CATS={
+ run:{name:'Run',loop:true,cands:[
+  {id:'run_standard',name:'Standard Run',sub:'current runner'},
+  {id:'run_elaine',name:'Elaine Run',sub:'quick cycle'},
+  {id:'running_elaine',name:'Elaine Running',sub:'longer cycle'},
+  {id:'jog',name:'Jog',sub:'easy pace'},
+  {id:'jog_gesture',name:'Jogging',sub:'gesture set'},
+  {id:'jog_elaine',name:'Elaine Jog',sub:'relaxed'}]},
+ sprint:{name:'Sprint',loop:true,cands:[
+  {id:'sprint',name:'Sprint',sub:'fast cycle'},
+  {id:'sprint_forward',name:'Sprint Forward',sub:'current top speed'},
+  {id:'pistol_run',name:'Pistol Run',sub:'armed run'},
+  {id:'sword_run',name:'Sword Run',sub:'sword and shield'}]},
+ jump:{name:'Jump / Dive',loop:false,cands:[
+  {id:'run_to_dive',name:'Run to Dive',sub:'dive over'},
+  {id:'running_jump',name:'Running Jump',sub:'leap'},
+  {id:'vault_over_box',name:'Vault Over Box',sub:'vault'},
+  {id:'jump_start',name:'Jump Start',sub:'takeoff'},
+  {id:'jump_loop',name:'Jump Loop',sub:'airborne'},
+  {id:'jump_land',name:'Jump Land',sub:'landing'}]},
+ roll:{name:'Roll / Slide / Duck',loop:false,cands:[
+  {id:'run_to_roll',name:'Run to Roll',sub:'roll under'},
+  {id:'roll',name:'Roll',sub:'forward roll'},
+  {id:'slide_loop',name:'Slide',sub:'slide under',loop:true},
+  {id:'slide_start',name:'Slide Start',sub:'drop into slide'},
+  {id:'crouch_run',name:'Crouch Run',sub:'duck run',loop:true},
+  {id:'crouch_walk',name:'Crouch Walk',sub:'low walk',loop:true},
+  {id:'dodge',name:'Dodge',sub:'sidestep'}]},
+ stumble:{name:'Stumble / Hit',loop:false,cands:[
+  {id:'tripping',name:'Tripping',sub:'trip and recover'},
+  {id:'stumble_back',name:'Stumble Backwards',sub:'knocked back'},
+  {id:'hit_chest',name:'Hit Chest',sub:'stagger'},
+  {id:'hit_head',name:'Hit Head',sub:'recoil'},
+  {id:'hit_knockback',name:'Knockback',sub:'sent back'},
+  {id:'knockdown',name:'Knockdown',sub:'down and up'}]},
+ celebrate:{name:'Celebrate',loop:false,cands:[
+  {id:'cheering',name:'Cheering',sub:'arms up cheer'},
+  {id:'clap',name:'Clap',sub:'applause'},
+  {id:'dance',name:'Dance',sub:'dance loop',loop:true},
+  {id:'happy',name:'Happy',sub:'joyful'},
+  {id:'wave',name:'Wave',sub:'greeting'},
+  {id:'laugh',name:'Laugh',sub:'big laugh'}]}
+};
+const CHARS=[
+ {id:'vickie',name:'Mom',group:'Crew',file:'assets/library/characters/players/player_vickie.glb'},
+ {id:'kyle',name:'Son',group:'Crew',file:'assets/library/characters/players/player_kyle.glb'},
+ {id:'rochelle',name:'Bonus Daughter',group:'Crew',file:'assets/library/characters/players/player_rochelle.glb'},
+ {id:'sk-vickie',name:'Skeleton Mom',group:'Skeletons',file:'assets/library/characters/players/skeleton_vickie.glb'},
+ {id:'sk-kyle',name:'Skeleton Son',group:'Skeletons',file:'assets/library/characters/players/skeleton_kyle.glb'},
+ {id:'sk-rochelle',name:'Skeleton Bonus Daughter',group:'Skeletons',file:'assets/library/characters/players/skeleton_rochelle.glb'},
+ {id:'pirate1',name:'Pirate 1',group:'Pirates',file:'assets/library/characters/npc/pirate_1.glb'},
+ {id:'pirate2',name:'Pirate 2',group:'Pirates',file:'assets/library/characters/npc/pirate_2.glb'},
+ {id:'pirate3',name:'Pirate 3',group:'Pirates',file:'assets/library/characters/npc/pirate_3.glb'},
+ {id:'pirate4',name:'Pirate 4',group:'Pirates',file:'assets/library/characters/npc/pirate_4.glb'},
+ {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
+ {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
+ {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
+const state={char:'kyle',cat:'run',cand:{run:'run_standard',sprint:'sprint_forward',jump:'run_to_dive',roll:'run_to_roll',stumble:'tripping',celebrate:'cheering'},picks:{run:null,sprint:null,jump:null,roll:null,stumble:null,celebrate:null},cam:'side'};
+
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4e6);
+scene.fog=new THREE.Fog(0x9fd4e6,18,60);
+const camera=new THREE.PerspectiveCamera(45,1,.1,200);
+camera.position.set(0,1.3,3.9);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,.92,0);controls.enableDamping=true;controls.dampingFactor=.08;
+controls.minDistance=1.4;controls.maxDistance=9;controls.maxPolarAngle=1.54;controls.autoRotateSpeed=1.6;
+const CAM_PRESETS={side:[0,1.3,3.9],front:[3.9,1.3,0],three:[2.6,1.9,3.1]};
+function setCam(name){const p=CAM_PRESETS[name];if(!p)return;camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.92,0);controls.update();}
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x4a7a5a,1.6));
+const sun=new THREE.DirectionalLight(0xfff0d0,2.5);sun.position.set(6,9,5);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-6;sun.shadow.camera.right=6;sun.shadow.camera.top=6;sun.shadow.camera.bottom=-3;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbcd6ee,.8);fill.position.set(-6,4,-5);scene.add(fill);
+const deck=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.9,.35,40),new THREE.MeshStandardMaterial({color:0x9a6b43,roughness:.9}));
+deck.position.y=-.18;deck.receiveShadow=true;scene.add(deck);
+const planks=new THREE.Group();scene.add(planks);
+for(let i=-16;i<=16;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,8.2),new THREE.MeshStandardMaterial({color:0x7a5233}));p.position.set(i*.55,.006,0);planks.add(p);}
+const sea=new THREE.Mesh(new THREE.CircleGeometry(40,40),new THREE.MeshStandardMaterial({color:0x2e8fb0,roughness:.6}));
+sea.rotation.x=-Math.PI/2;sea.position.y=-.45;scene.add(sea);
+
+const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;}}});}
+function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
+
+// ---------- animation retarget (world-space delta, from index.html) ----------
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+const isBoneLike = o => o.isBone || /^mixamorig[:_]/i.test(o.name);
+
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!o.isBone) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isBoneLike(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isBoneLike(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) return null;
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(300, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        d.x = 0; d.z = 0; // in place
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+
+
+const clipCache={};
+async function loadClip(id){
+  if(clipCache[id])return clipCache[id];
+  const g=await loader.loadAsync('./assets/animations/'+id+'.glb');
+  const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
+  clipCache[id]=entry;return entry;
+}
+let idleEntry=null;
+async function loadIdle(){if(!idleEntry){const g=await loader.loadAsync('./assets/anim_idle.glb');idleEntry={scene:g.scene,clip:g.animations[0]};}return idleEntry;}
+
+// fingers: grip curl right (sword) hand, rest curl left
+const REST=[0.45,0.55,0.40];
+const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
+let current=null;let walkPhase=0;
+const charCache={};
+
+
+async function buildCharacter(){
+  const ch=CHARS.find(c=>c.id===state.char);
+  document.getElementById('loading').style.display='flex';
+  if(current){scene.remove(current.wrap);current=null;}
+  let built=charCache[state.char];
+  if(!built){
+    const gltf=await loader.loadAsync('./'+ch.file);
+    const model=gltf.scene;forceOpaque(model);
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;if(/sword|blade|weapon/i.test(o.name)||((state.char==='pirate1'||state.char==='pirate2')&&o.name==='geometry_0'))o.visible=false;}});
+    const wrap=normalize(model,1.75);wrap.visible=false;
+    const mixer=new THREE.AnimationMixer(model);
+    const rest=snapshotRest(model);
+    const actions={};
+    const idle=await loadIdle();
+    const idleClip=retargetClip(model,rest,idle);
+    if(idleClip)actions.__idle=mixer.clipAction(idleClip);
+    const fingers=[];let rightHand=null;
+    model.traverse(o=>{if(!o.isBone)return;
+      if(/^(mixamorig)?righthand$/i.test(o.name.replace(/[^a-z]/gi,''))||/^hand\.?R$/i.test(o.name))rightHand=o;
+      const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-3])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/i);
+      if(m){const side=/^(Left|Right)$/i.test(m[1])?m[1]:(m[3]==='R'?'Right':'Left');
+        fingers.push({bone:o,joint:+(m[3]&&/^(Left|Right)$/i.test(m[1])?m[3]:m[2]),thumb:/thumb/i.test(m[1]+m[2]),right:side==='Right'});}});
+    built={wrap,model,mixer,rest,actions,fingers,rightHand,weaponObj:null,active:null,oneShot:null};
+    charCache[state.char]=built;
+  }
+  current=built;scene.add(built.wrap);
+  if(built.actions.__idle){built.actions.__idle.reset().setLoop(THREE.LoopRepeat,Infinity).play();built.active=built.actions.__idle;}
+  built.mixer.update(0.016);
+  built.wrap.visible=true;
+  document.getElementById('loading').style.display='none';
+  updateNow();
+}
+async function playCandidate(){
+  if(!current)return;
+  const id=state.cand[state.cat];
+  let action=current.actions[id];
+  if(!action){
+    const entry=await loadClip(id);
+    if(entry){const clip=retargetClip(current.model,current.rest,entry);
+      if(clip)action=current.actions[id]=current.mixer.clipAction(clip);}
+  }
+  if(!action)return;
+  const cand=CATS[state.cat].cands.find(c=>c.id===id);
+  const loop=document.getElementById('loop').checked||!!CATS[state.cat].loop||!!(cand&&cand.loop);
+  action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+  action.clampWhenFinished=!loop;
+  action.fadeIn(.15).play();
+  if(current.oneShot&&current.oneShot!==action)current.oneShot.fadeOut(.15);
+  current.oneShot=action;current.active=action;
+  updateNow();renderCands();
+}
+function updateNow(){
+  const cand=CATS[state.cat].cands.find(c=>c.id===state.cand[state.cat]);
+  document.getElementById('now').firstChild.textContent=CATS[state.cat].name+': '+cand.name;
+  document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name;
+}
+function renderChars(){
+  const el=document.getElementById('chars');el.innerHTML='';
+  let group=null;
+  for(const c of CHARS){
+    if(c.group!==group){group=c.group;const h=document.createElement('div');h.className='charGroup';h.textContent=group;el.appendChild(h);}
+    const b=document.createElement('button');b.textContent=c.name;
+    b.className=c.id===state.char?'on':'';b.onclick=async()=>{state.char=c.id;renderChars();await buildCharacter();await playCandidate();};el.appendChild(b);}
+}
+function renderCats(){
+  const el=document.getElementById('cats');el.innerHTML='';
+  for(const [id,cat] of Object.entries(CATS)){const b=document.createElement('button');b.textContent=cat.name;
+    b.className=id===state.cat?'on':'';b.onclick=async()=>{state.cat=id;renderCats();renderCands();await playCandidate();};el.appendChild(b);}
+}
+function renderCands(){
+  document.getElementById('candTitle').textContent=CATS[state.cat].name+' candidates';
+  const el=document.getElementById('cands');el.innerHTML='';
+  for(const c of CATS[state.cat].cands){const b=document.createElement('button');
+    b.innerHTML=c.name+'<small>'+c.sub+(state.picks[state.cat]===c.id?' · your pick':'')+'</small>';
+    b.className=(c.id===state.cand[state.cat]?'on ':'')+(state.picks[state.cat]===c.id?'pick':'');
+    b.onclick=async()=>{state.cand[state.cat]=c.id;state.picks[state.cat]=c.id;updatePicks();await playCandidate();};
+    el.appendChild(b);}
+}
+function updatePicks(){
+  document.getElementById('picks').innerHTML=Object.entries(CATS).map(([id,cat])=>{
+    const p=state.picks[id];return cat.name+' pick: <b>'+(p?cat.cands.find(c=>c.id===p).name:'none yet')+'</b>';}).join('<br>');
+}
+document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>{
+  state.cam=b.dataset.cam;setCam(state.cam);
+  document.querySelectorAll('#cams button').forEach(x=>x.classList.toggle('on',x===b));
+});
+document.getElementById('autorotate').onchange=e=>{controls.autoRotate=e.target.checked;};
+document.getElementById('replay').onclick=()=>playCandidate();
+document.getElementById('loop').onchange=()=>playCandidate();
+document.getElementById('speed').oninput=e=>{document.getElementById('speedVal').textContent=(+e.target.value).toFixed(2).replace(/0$/,'')+'x';};
+document.getElementById('copy').onclick=async()=>{
+  const text=Object.entries(CATS).map(([id,cat])=>{
+    const p=state.picks[id];return cat.name+' pick: '+(p?cat.cands.find(c=>c.id===p).name+' ('+p+')':'none yet');}).join('\n');
+  try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}
+  catch(e){document.getElementById('copied').textContent=text;}
+};
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05);
+  const speed=+document.getElementById('speed').value;
+  if(current){
+    if(current.active)current.active.timeScale=speed;
+    // Undo last frame's finger overlay first: clips only carry some finger
+    // bones, so unmatched fingers are never reset by the mixer and the
+    // curl would accumulate into spinning. Absolute pose every frame.
+    for(const f of current.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
+    current.mixer.update(dt);
+    for(const f of current.fingers){
+      const a=(document.getElementById('fingers').checked?REST[f.joint-1]:0)*(f.thumb?.55:1);
+      _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
+    }
+    current.wrap.rotation.y = Math.PI/2;
+    if(document.getElementById('forward').checked){walkPhase+=dt*speed*2.2;planks.position.x=-(walkPhase%0.55);}
+    else planks.position.x=0;
+  }
+  controls.update();
+  renderer.render(scene,camera);
+}
+window.__runnerlab={state,playCandidate,buildCharacter,controls,camera,setCam,get current(){return current;}};
+renderChars();renderCats();renderCands();updatePicks();
+buildCharacter().then(async()=>{await playCandidate();frame();}).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
+</script></body></html>
