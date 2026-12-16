@@ -1,13 +1,13 @@
 {
- "count": 888,
- "libraryCount": 772,
- "curatedCount": 116,
- "sourceTotal": 774,
+ "count": 755,
+ "libraryCount": 690,
+ "curatedCount": 65,
+ "sourceTotal": 692,
  "failed": [
   "sword-and-shield/sword and shield attack (2).fbx",
   "sword-and-shield/sword and shield slash (3).fbx"
  ],
- "totalBytes": 49394172,
+ "totalBytes": 43684572,
  "clips": [
   {
    "name": "backpedal",
@@ -34,28 +34,12 @@
    "display": "Cheering"
   },
   {
-   "name": "chest_open",
-   "file": "chest_open.glb",
-   "bytes": 43476,
-   "duration": 1.367,
-   "source": "actionforge/chest_open_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Chest Open"
-  },
-  {
    "name": "clap",
    "file": "clap.glb",
    "bytes": 72932,
    "duration": 4.433,
    "source": "gestures/Standing Clap.fbx",
    "display": "Clap"
-  },
-  {
-   "name": "climb_up",
-   "file": "climb_up.glb",
-   "bytes": 50792,
-   "duration": 0.667,
-   "source": "actionforge/climbup_1m_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Climb Up"
   },
   {
    "name": "climbing",
@@ -66,52 +50,12 @@
    "display": "Climbing"
   },
   {
-   "name": "consume",
-   "file": "consume.glb",
-   "bytes": 43052,
-   "duration": 1.333,
-   "source": "actionforge/consume_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Consume"
-  },
-  {
-   "name": "crouch_idle",
-   "file": "crouch_idle.glb",
-   "bytes": 39392,
-   "duration": 2.933,
-   "source": "actionforge/crouch_idle_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Crouch Idle"
-  },
-  {
    "name": "crouch_run",
    "file": "crouch_run.glb",
    "bytes": 64176,
    "duration": 3,
    "source": "double-agent/Crouch_Walk.fbx",
    "display": "Crouch Run"
-  },
-  {
-   "name": "crouch_walk",
-   "file": "crouch_walk.glb",
-   "bytes": 41804,
-   "duration": 2,
-   "source": "actionforge/crouch_fwd_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Crouch Walk"
-  },
-  {
-   "name": "dance",
-   "file": "dance.glb",
-   "bytes": 40888,
-   "duration": 1,
-   "source": "actionforge/dance_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Dance"
-  },
-  {
-   "name": "death",
-   "file": "death.glb",
-   "bytes": 63156,
-   "duration": 2.4,
-   "source": "actionforge/death01_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Death"
   },
   {
    "name": "death_back",
@@ -144,14 +88,6 @@
    "duration": 2.333,
    "source": "double-agent/Dodging.fbx",
    "display": "Dodge"
-  },
-  {
-   "name": "driving",
-   "file": "driving.glb",
-   "bytes": 34112,
-   "duration": 1.667,
-   "source": "actionforge/driving_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Driving"
   },
   {
    "name": "drunk_idle",
@@ -210,62 +146,6 @@
    "display": "Happy Walk"
   },
   {
-   "name": "hit_chest",
-   "file": "hit_chest.glb",
-   "bytes": 39728,
-   "duration": 0.333,
-   "source": "actionforge/hit_chest_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Hit Chest"
-  },
-  {
-   "name": "hit_head",
-   "file": "hit_head.glb",
-   "bytes": 41188,
-   "duration": 0.433,
-   "source": "actionforge/hit_head_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Hit Head"
-  },
-  {
-   "name": "hit_knockback",
-   "file": "hit_knockback.glb",
-   "bytes": 48644,
-   "duration": 0.833,
-   "source": "actionforge/hit_knockback_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Hit Knockback"
-  },
-  {
-   "name": "idle",
-   "file": "idle.glb",
-   "bytes": 36552,
-   "duration": 2.5,
-   "source": "actionforge/idle_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Idle"
-  },
-  {
-   "name": "idle_foldarms",
-   "file": "idle_foldarms.glb",
-   "bytes": 36676,
-   "duration": 2.5,
-   "source": "actionforge/idle_foldarms_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Idle Foldarms"
-  },
-  {
-   "name": "interact",
-   "file": "interact.glb",
-   "bytes": 39200,
-   "duration": 2,
-   "source": "actionforge/interact_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Interact"
-  },
-  {
-   "name": "jog",
-   "file": "jog.glb",
-   "bytes": 41580,
-   "duration": 0.933,
-   "source": "actionforge/jog_fwd_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Jog"
-  },
-  {
    "name": "jog_elaine",
    "file": "jog_elaine.glb",
    "bytes": 59316,
@@ -280,30 +160,6 @@
    "duration": 2.567,
    "source": "gestures/Jogging.fbx",
    "display": "Jog Gesture"
-  },
-  {
-   "name": "jump_land",
-   "file": "jump_land.glb",
-   "bytes": 46988,
-   "duration": 1.267,
-   "source": "actionforge/jump_land_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Jump Land"
-  },
-  {
-   "name": "jump_loop",
-   "file": "jump_loop.glb",
-   "bytes": 36588,
-   "duration": 2.5,
-   "source": "actionforge/jump_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Jump Loop"
-  },
-  {
-   "name": "jump_start",
-   "file": "jump_start.glb",
-   "bytes": 44724,
-   "duration": 1.333,
-   "source": "actionforge/jump_start_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Jump Start"
   },
   {
    "name": "knockdown",
@@ -346,22 +202,6 @@
    "display": "Pick Fruit"
   },
   {
-   "name": "pickup",
-   "file": "pickup.glb",
-   "bytes": 39896,
-   "duration": 0.833,
-   "source": "actionforge/pickup_table_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Pickup"
-  },
-  {
-   "name": "pistol_aim",
-   "file": "pistol_aim.glb",
-   "bytes": 33548,
-   "duration": 0.167,
-   "source": "actionforge/pistol_aim_neutral_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Pistol Aim"
-  },
-  {
    "name": "pistol_backpedal",
    "file": "pistol_backpedal.glb",
    "bytes": 41352,
@@ -370,36 +210,12 @@
    "display": "Pistol Backpedal"
   },
   {
-   "name": "pistol_idle",
-   "file": "pistol_idle.glb",
-   "bytes": 34948,
-   "duration": 1.667,
-   "source": "actionforge/pistol_idle_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Pistol Idle"
-  },
-  {
-   "name": "pistol_reload",
-   "file": "pistol_reload.glb",
-   "bytes": 46108,
-   "duration": 1.667,
-   "source": "actionforge/pistol_reload_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Pistol Reload"
-  },
-  {
    "name": "pistol_run",
    "file": "pistol_run.glb",
    "bytes": 39560,
    "duration": 0.733,
    "source": "double-agent/Pistol_Run.fbx",
    "display": "Pistol Run"
-  },
-  {
-   "name": "pistol_shoot",
-   "file": "pistol_shoot.glb",
-   "bytes": 35232,
-   "duration": 0.633,
-   "source": "actionforge/pistol_shoot_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Pistol Shoot"
   },
   {
    "name": "pistol_strafe_left",
@@ -432,46 +248,6 @@
    "duration": 4.7,
    "source": "double-agent/Pointing_Forward.fbx",
    "display": "Point"
-  },
-  {
-   "name": "punch_cross",
-   "file": "punch_cross.glb",
-   "bytes": 38992,
-   "duration": 1,
-   "source": "actionforge/punch_cross_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Punch Cross"
-  },
-  {
-   "name": "punch_jab",
-   "file": "punch_jab.glb",
-   "bytes": 37948,
-   "duration": 0.867,
-   "source": "actionforge/punch_jab_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Punch Jab"
-  },
-  {
-   "name": "rail_call",
-   "file": "rail_call.glb",
-   "bytes": 44688,
-   "duration": 2.5,
-   "source": "actionforge/idle_rail_call_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Rail Call"
-  },
-  {
-   "name": "rail_idle",
-   "file": "rail_idle.glb",
-   "bytes": 34140,
-   "duration": 2.5,
-   "source": "actionforge/idle_rail_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Rail Idle"
-  },
-  {
-   "name": "roll",
-   "file": "roll.glb",
-   "bytes": 56880,
-   "duration": 1.467,
-   "source": "actionforge/roll_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Roll"
   },
   {
    "name": "run_elaine",
@@ -538,62 +314,6 @@
    "display": "Sit To Stand"
   },
   {
-   "name": "sitting_enter",
-   "file": "sitting_enter.glb",
-   "bytes": 49388,
-   "duration": 1.3,
-   "source": "actionforge/sitting_enter_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sitting Enter"
-  },
-  {
-   "name": "sitting_exit",
-   "file": "sitting_exit.glb",
-   "bytes": 53220,
-   "duration": 1.033,
-   "source": "actionforge/sitting_exit_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sitting Exit"
-  },
-  {
-   "name": "sitting_idle",
-   "file": "sitting_idle.glb",
-   "bytes": 34920,
-   "duration": 1.667,
-   "source": "actionforge/sitting_idle_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sitting Idle"
-  },
-  {
-   "name": "slide_exit",
-   "file": "slide_exit.glb",
-   "bytes": 41612,
-   "duration": 0.5,
-   "source": "actionforge/slide_exit_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Slide Exit"
-  },
-  {
-   "name": "slide_loop",
-   "file": "slide_loop.glb",
-   "bytes": 45412,
-   "duration": 2,
-   "source": "actionforge/slide_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Slide Loop"
-  },
-  {
-   "name": "slide_start",
-   "file": "slide_start.glb",
-   "bytes": 42044,
-   "duration": 0.833333,
-   "source": "actionforge/slide_start_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Slide Start"
-  },
-  {
-   "name": "sprint",
-   "file": "sprint.glb",
-   "bytes": 39808,
-   "duration": 0.667,
-   "source": "actionforge/sprint_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sprint"
-  },
-  {
    "name": "sprint_forward",
    "file": "sprint_forward.glb",
    "bytes": 39080,
@@ -650,54 +370,6 @@
    "display": "Surprised"
   },
   {
-   "name": "swim",
-   "file": "swim.glb",
-   "bytes": 44136,
-   "duration": 1.333,
-   "source": "actionforge/swim_fwd_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Swim"
-  },
-  {
-   "name": "swim_idle",
-   "file": "swim_idle.glb",
-   "bytes": 44868,
-   "duration": 3.333,
-   "source": "actionforge/swim_idle_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Swim Idle"
-  },
-  {
-   "name": "sword_a",
-   "file": "sword_a.glb",
-   "bytes": 39552,
-   "duration": 0.433,
-   "source": "actionforge/sword_regular_a_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword A"
-  },
-  {
-   "name": "sword_attack",
-   "file": "sword_attack.glb",
-   "bytes": 46236,
-   "duration": 1.533,
-   "source": "actionforge/sword_attack_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword Attack"
-  },
-  {
-   "name": "sword_b",
-   "file": "sword_b.glb",
-   "bytes": 40664,
-   "duration": 0.533,
-   "source": "actionforge/sword_regular_b_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword B"
-  },
-  {
-   "name": "sword_block",
-   "file": "sword_block.glb",
-   "bytes": 45616,
-   "duration": 1.233,
-   "source": "actionforge/sword_block_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword Block"
-  },
-  {
    "name": "sword_block_idle",
    "file": "sword_block_idle.glb",
    "bytes": 36116,
@@ -712,46 +384,6 @@
    "duration": 0.767,
    "source": "sword-and-shield/sword and shield impact.fbx",
    "display": "Sword Block Impact"
-  },
-  {
-   "name": "sword_c",
-   "file": "sword_c.glb",
-   "bytes": 53700,
-   "duration": 2,
-   "source": "actionforge/sword_regular_c_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword C"
-  },
-  {
-   "name": "sword_combo",
-   "file": "sword_combo.glb",
-   "bytes": 68244,
-   "duration": 3,
-   "source": "actionforge/sword_regular_combo_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword Combo"
-  },
-  {
-   "name": "sword_dash",
-   "file": "sword_dash.glb",
-   "bytes": 55096,
-   "duration": 1.567,
-   "source": "actionforge/sword_dash_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword Dash"
-  },
-  {
-   "name": "sword_heavy",
-   "file": "sword_heavy.glb",
-   "bytes": 79620,
-   "duration": 4.333,
-   "source": "actionforge/sword_heavy_combo_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword Heavy"
-  },
-  {
-   "name": "sword_idle",
-   "file": "sword_idle.glb",
-   "bytes": 40864,
-   "duration": 1.667,
-   "source": "actionforge/sword_idle_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Sword Idle"
   },
   {
    "name": "sword_run",
@@ -784,14 +416,6 @@
    "duration": 1.1,
    "source": "sword-and-shield/sword and shield walk.fbx",
    "display": "Sword Walk"
-  },
-  {
-   "name": "talking",
-   "file": "talking.glb",
-   "bytes": 51492,
-   "duration": 2.933,
-   "source": "actionforge/idle_talking_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Talking"
   },
   {
    "name": "terrified",
@@ -842,30 +466,6 @@
    "display": "Vault Over Box"
   },
   {
-   "name": "walk",
-   "file": "walk.glb",
-   "bytes": 42128,
-   "duration": 1.333,
-   "source": "actionforge/walk_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Walk"
-  },
-  {
-   "name": "walk_carry",
-   "file": "walk_carry.glb",
-   "bytes": 40116,
-   "duration": 2,
-   "source": "actionforge/walk_carry_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Walk Carry"
-  },
-  {
-   "name": "walk_formal",
-   "file": "walk_formal.glb",
-   "bytes": 39708,
-   "duration": 1.333,
-   "source": "actionforge/walk_formal_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Walk Formal"
-  },
-  {
    "name": "walk_gesture",
    "file": "walk_gesture.glb",
    "bytes": 36668,
@@ -906,14 +506,6 @@
    "display": "Zombie Get Up"
   },
   {
-   "name": "zombie_walk",
-   "file": "zombie_walk.glb",
-   "bytes": 43612,
-   "duration": 1.333,
-   "source": "actionforge/zombie_walk_fwd_loop_mixamo_fit_inplace_anim_only.fbx",
-   "display": "Zombie Walk"
-  },
-  {
    "name": "walk_unarmed2",
    "file": "walk_unarmed2.glb",
    "bytes": 48636,
@@ -936,51 +528,6 @@
    "duration": 1.533333,
    "source": "elaines-quest-enemy/Walking.fbx",
    "display": "Walk Enemy"
-  },
-  {
-   "name": "actionforge/idle_foldarms_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Foldarms Loop",
-   "category": "Idle & standing",
-   "file": "library/actionforge/idle_foldarms_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 34920,
-   "duration": 2.5,
-   "source": "actionforge/idle_foldarms_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_lantern_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Lantern Loop",
-   "category": "Idle & standing",
-   "file": "library/actionforge/idle_lantern_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 34744,
-   "duration": 2.5,
-   "source": "actionforge/idle_lantern_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Loop",
-   "category": "Idle & standing",
-   "file": "library/actionforge/idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 34804,
-   "duration": 2.5,
-   "source": "actionforge/idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_no_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle No Loop",
-   "category": "Idle & standing",
-   "file": "library/actionforge/idle_no_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 35604,
-   "duration": 2.5,
-   "source": "actionforge/idle_no_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_rail_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Rail Loop",
-   "category": "Idle & standing",
-   "file": "library/actionforge/idle_rail_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 33400,
-   "duration": 2.5,
-   "source": "actionforge/idle_rail_loop_mixamo_fit_inplace_anim_only.fbx"
   },
   {
    "name": "double-agent/box_idle",
@@ -1098,51 +645,6 @@
    "bytes": 46008,
    "duration": 4,
    "source": "elaines-quest/idle.glb"
-  },
-  {
-   "name": "actionforge/jog_fwd_loop_mixamo_fit_inplace_anim_only",
-   "display": "Jog Fwd Loop",
-   "category": "Walking & running",
-   "file": "library/actionforge/jog_fwd_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 40440,
-   "duration": 0.933,
-   "source": "actionforge/jog_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sprint_loop_mixamo_fit_inplace_anim_only",
-   "display": "Sprint Loop",
-   "category": "Walking & running",
-   "file": "library/actionforge/sprint_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39200,
-   "duration": 0.667,
-   "source": "actionforge/sprint_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/walk_carry_loop_mixamo_fit_inplace_anim_only",
-   "display": "Walk Carry Loop",
-   "category": "Walking & running",
-   "file": "library/actionforge/walk_carry_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38564,
-   "duration": 2,
-   "source": "actionforge/walk_carry_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/walk_formal_loop_mixamo_fit_inplace_anim_only",
-   "display": "Walk Formal Loop",
-   "category": "Walking & running",
-   "file": "library/actionforge/walk_formal_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38252,
-   "duration": 1.333,
-   "source": "actionforge/walk_formal_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/walk_loop_mixamo_fit_inplace_anim_only",
-   "display": "Walk Loop",
-   "category": "Walking & running",
-   "file": "library/actionforge/walk_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39976,
-   "duration": 1.333,
-   "source": "actionforge/walk_loop_mixamo_fit_inplace_anim_only.fbx"
   },
   {
    "name": "double-agent/box_turn",
@@ -1847,42 +1349,6 @@
    "source": "gestures/Walking.fbx"
   },
   {
-   "name": "actionforge/idle_rail_call_mixamo_fit_inplace_anim_only",
-   "display": "Idle Rail Call",
-   "category": "Talking & social",
-   "file": "library/actionforge/idle_rail_call_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 41740,
-   "duration": 2.5,
-   "source": "actionforge/idle_rail_call_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_talking_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Talking Loop",
-   "category": "Talking & social",
-   "file": "library/actionforge/idle_talking_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 47348,
-   "duration": 2.933,
-   "source": "actionforge/idle_talking_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_talkingphone_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Talkingphone Loop",
-   "category": "Talking & social",
-   "file": "library/actionforge/idle_talkingphone_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 41676,
-   "duration": 2.933,
-   "source": "actionforge/idle_talkingphone_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/yes_mixamo_fit_inplace_anim_only",
-   "display": "Yes",
-   "category": "Talking & social",
-   "file": "library/actionforge/yes_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38220,
-   "duration": 2.5,
-   "source": "actionforge/yes_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
    "name": "double-agent/bow_1046932",
    "display": "Bow 1046932",
    "category": "Talking & social",
@@ -2459,15 +1925,6 @@
    "source": "gestures/Yelling.fbx"
   },
   {
-   "name": "actionforge/dance_loop_mixamo_fit_inplace_anim_only",
-   "display": "Dance Loop",
-   "category": "Dance & celebration",
-   "file": "library/actionforge/dance_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38776,
-   "duration": 1,
-   "source": "actionforge/dance_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
    "name": "double-agent/rumba_dancing",
    "display": "Rumba Dancing",
    "category": "Dance & celebration",
@@ -2682,60 +2139,6 @@
    "bytes": 66136,
    "duration": 4.433,
    "source": "gestures/Standing Clap.fbx"
-  },
-  {
-   "name": "actionforge/fixing_kneeling_mixamo_fit_inplace_anim_only",
-   "display": "Fixing Kneeling",
-   "category": "Sitting, laying & sleep",
-   "file": "library/actionforge/fixing_kneeling_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 72984,
-   "duration": 5.2,
-   "source": "actionforge/fixing_kneeling_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/laytoidle_mixamo_fit_inplace_anim_only",
-   "display": "Laytoidle",
-   "category": "Sitting, laying & sleep",
-   "file": "library/actionforge/laytoidle_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 54660,
-   "duration": 1.533,
-   "source": "actionforge/laytoidle_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sitting_enter_mixamo_fit_inplace_anim_only",
-   "display": "Sitting Enter",
-   "category": "Sitting, laying & sleep",
-   "file": "library/actionforge/sitting_enter_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 46396,
-   "duration": 1.3,
-   "source": "actionforge/sitting_enter_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sitting_exit_mixamo_fit_inplace_anim_only",
-   "display": "Sitting Exit",
-   "category": "Sitting, laying & sleep",
-   "file": "library/actionforge/sitting_exit_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 50076,
-   "duration": 1.033,
-   "source": "actionforge/sitting_exit_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sitting_idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Sitting Idle Loop",
-   "category": "Sitting, laying & sleep",
-   "file": "library/actionforge/sitting_idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 33904,
-   "duration": 1.667,
-   "source": "actionforge/sitting_idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sitting_talking_loop_mixamo_fit_inplace_anim_only",
-   "display": "Sitting Talking Loop",
-   "category": "Sitting, laying & sleep",
-   "file": "library/actionforge/sitting_talking_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 47708,
-   "duration": 2.933,
-   "source": "actionforge/sitting_talking_loop_mixamo_fit_inplace_anim_only.fbx"
   },
   {
    "name": "double-agent/female_laying_pose",
@@ -2990,33 +2393,6 @@
    "source": "gestures/Yawn.fbx"
   },
   {
-   "name": "actionforge/driving_loop_mixamo_fit_inplace_anim_only",
-   "display": "Driving Loop",
-   "category": "Boat, water & vehicles",
-   "file": "library/actionforge/driving_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 33512,
-   "duration": 1.667,
-   "source": "actionforge/driving_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/swim_fwd_loop_mixamo_fit_inplace_anim_only",
-   "display": "Swim Fwd Loop",
-   "category": "Boat, water & vehicles",
-   "file": "library/actionforge/swim_fwd_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 42484,
-   "duration": 1.333,
-   "source": "actionforge/swim_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/swim_idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Swim Idle Loop",
-   "category": "Boat, water & vehicles",
-   "file": "library/actionforge/swim_idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 40296,
-   "duration": 3.333,
-   "source": "actionforge/swim_idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
    "name": "double-agent/driving",
    "display": "Driving",
    "category": "Boat, water & vehicles",
@@ -3105,69 +2481,6 @@
    "bytes": 44456,
    "duration": 5,
    "source": "gestures/Swimming To Edge.fbx"
-  },
-  {
-   "name": "actionforge/chest_open_mixamo_fit_inplace_anim_only",
-   "display": "Chest Open",
-   "category": "Interact & objects",
-   "file": "library/actionforge/chest_open_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 41412,
-   "duration": 1.367,
-   "source": "actionforge/chest_open_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/consume_mixamo_fit_inplace_anim_only",
-   "display": "Consume",
-   "category": "Interact & objects",
-   "file": "library/actionforge/consume_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 40872,
-   "duration": 1.333,
-   "source": "actionforge/consume_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/interact_mixamo_fit_inplace_anim_only",
-   "display": "Interact",
-   "category": "Interact & objects",
-   "file": "library/actionforge/interact_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 37052,
-   "duration": 2,
-   "source": "actionforge/interact_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/overhandthrow_mixamo_fit_inplace_anim_only",
-   "display": "Overhandthrow",
-   "category": "Interact & objects",
-   "file": "library/actionforge/overhandthrow_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 55172,
-   "duration": 1.333,
-   "source": "actionforge/overhandthrow_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/pickup_table_mixamo_fit_inplace_anim_only",
-   "display": "Pickup Table",
-   "category": "Interact & objects",
-   "file": "library/actionforge/pickup_table_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38760,
-   "duration": 0.833,
-   "source": "actionforge/pickup_table_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/push_loop_mixamo_fit_inplace_anim_only",
-   "display": "Push Loop",
-   "category": "Interact & objects",
-   "file": "library/actionforge/push_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 40276,
-   "duration": 2.667,
-   "source": "actionforge/push_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/treechopping_loop_mixamo_fit_inplace_anim_only",
-   "display": "Treechopping Loop",
-   "category": "Interact & objects",
-   "file": "library/actionforge/treechopping_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 41604,
-   "duration": 0.967,
-   "source": "actionforge/treechopping_loop_mixamo_fit_inplace_anim_only.fbx"
   },
   {
    "name": "double-agent/being_carried",
@@ -3717,123 +3030,6 @@
    "bytes": 71008,
    "duration": 6.433,
    "source": "gestures/Working On Device.fbx"
-  },
-  {
-   "name": "actionforge/climbup_1m_mixamo_fit_inplace_anim_only",
-   "display": "Climbup 1M",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/climbup_1m_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 49632,
-   "duration": 0.667,
-   "source": "actionforge/climbup_1m_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/crouch_fwd_loop_mixamo_fit_inplace_anim_only",
-   "display": "Crouch Fwd Loop",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/crouch_fwd_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39676,
-   "duration": 2,
-   "source": "actionforge/crouch_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/crouch_idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Crouch Idle Loop",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/crouch_idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 37512,
-   "duration": 2.933,
-   "source": "actionforge/crouch_idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/jump_land_mixamo_fit_inplace_anim_only",
-   "display": "Jump Land",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/jump_land_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 44800,
-   "duration": 1.267,
-   "source": "actionforge/jump_land_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/jump_loop_mixamo_fit_inplace_anim_only",
-   "display": "Jump Loop",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/jump_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 35164,
-   "duration": 2.5,
-   "source": "actionforge/jump_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/jump_start_mixamo_fit_inplace_anim_only",
-   "display": "Jump Start",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/jump_start_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 42296,
-   "duration": 1.333,
-   "source": "actionforge/jump_start_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/ninjajump_idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Ninjajump Idle Loop",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/ninjajump_idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 35148,
-   "duration": 2,
-   "source": "actionforge/ninjajump_idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/ninjajump_land_mixamo_fit_inplace_anim_only",
-   "display": "Ninjajump Land",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/ninjajump_land_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 43020,
-   "duration": 1.267,
-   "source": "actionforge/ninjajump_land_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/ninjajump_start_mixamo_fit_inplace_anim_only",
-   "display": "Ninjajump Start",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/ninjajump_start_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38980,
-   "duration": 0.967,
-   "source": "actionforge/ninjajump_start_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/roll_mixamo_fit_inplace_anim_only",
-   "display": "Roll",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/roll_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 54620,
-   "duration": 1.467,
-   "source": "actionforge/roll_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/slide_exit_mixamo_fit_inplace_anim_only",
-   "display": "Slide Exit",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/slide_exit_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 41860,
-   "duration": 0.5,
-   "source": "actionforge/slide_exit_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/slide_loop_mixamo_fit_inplace_anim_only",
-   "display": "Slide Loop",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/slide_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 45656,
-   "duration": 2,
-   "source": "actionforge/slide_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/slide_start_mixamo_fit_inplace_anim_only",
-   "display": "Slide Start",
-   "category": "Climbing, jumping & traversal",
-   "file": "library/actionforge/slide_start_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 42292,
-   "duration": 0.833,
-   "source": "actionforge/slide_start_mixamo_fit_inplace_anim_only.fbx"
   },
   {
    "name": "double-agent/big_jump",
@@ -4835,258 +4031,6 @@
    "source": "elaines-quest/stepbackward.glb"
   },
   {
-   "name": "actionforge/hit_chest_mixamo_fit_inplace_anim_only",
-   "display": "Hit Chest",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/hit_chest_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38888,
-   "duration": 0.333,
-   "source": "actionforge/hit_chest_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/hit_head_mixamo_fit_inplace_anim_only",
-   "display": "Hit Head",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/hit_head_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39716,
-   "duration": 0.433,
-   "source": "actionforge/hit_head_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/hit_knockback_mixamo_fit_inplace_anim_only",
-   "display": "Hit Knockback",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/hit_knockback_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 47052,
-   "duration": 0.833,
-   "source": "actionforge/hit_knockback_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_shield_break_mixamo_fit_inplace_anim_only",
-   "display": "Idle Shield Break",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/idle_shield_break_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 37760,
-   "duration": 1.067,
-   "source": "actionforge/idle_shield_break_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/idle_shield_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Shield Loop",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/idle_shield_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 34504,
-   "duration": 2.5,
-   "source": "actionforge/idle_shield_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/melee_hook_mixamo_fit_inplace_anim_only",
-   "display": "Melee Hook",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/melee_hook_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 38132,
-   "duration": 0.467,
-   "source": "actionforge/melee_hook_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/melee_hook_rec_mixamo_fit_inplace_anim_only",
-   "display": "Melee Hook Rec",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/melee_hook_rec_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 36064,
-   "duration": 0.6,
-   "source": "actionforge/melee_hook_rec_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/pistol_aim_down_mixamo_fit_inplace_anim_only",
-   "display": "Pistol Aim Down",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/pistol_aim_down_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 33164,
-   "duration": 0.167,
-   "source": "actionforge/pistol_aim_down_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/pistol_aim_neutral_mixamo_fit_inplace_anim_only",
-   "display": "Pistol Aim Neutral",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/pistol_aim_neutral_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 33176,
-   "duration": 0.167,
-   "source": "actionforge/pistol_aim_neutral_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/pistol_aim_up_mixamo_fit_inplace_anim_only",
-   "display": "Pistol Aim Up",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/pistol_aim_up_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 33160,
-   "duration": 0.167,
-   "source": "actionforge/pistol_aim_up_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/pistol_idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Pistol Idle Loop",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/pistol_idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 33916,
-   "duration": 1.667,
-   "source": "actionforge/pistol_idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/pistol_reload_mixamo_fit_inplace_anim_only",
-   "display": "Pistol Reload",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/pistol_reload_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 44008,
-   "duration": 1.667,
-   "source": "actionforge/pistol_reload_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/pistol_shoot_mixamo_fit_inplace_anim_only",
-   "display": "Pistol Shoot",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/pistol_shoot_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 34292,
-   "duration": 0.633,
-   "source": "actionforge/pistol_shoot_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/punch_cross_mixamo_fit_inplace_anim_only",
-   "display": "Punch Cross",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/punch_cross_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 37632,
-   "duration": 1,
-   "source": "actionforge/punch_cross_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/punch_jab_mixamo_fit_inplace_anim_only",
-   "display": "Punch Jab",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/punch_jab_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 36684,
-   "duration": 0.867,
-   "source": "actionforge/punch_jab_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/shield_dash_mixamo_fit_inplace_anim_only",
-   "display": "Shield Dash",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/shield_dash_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 40440,
-   "duration": 1.1,
-   "source": "actionforge/shield_dash_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/shield_oneshot_mixamo_fit_inplace_anim_only",
-   "display": "Shield Oneshot",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/shield_oneshot_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 36540,
-   "duration": 0.833,
-   "source": "actionforge/shield_oneshot_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_attack_mixamo_fit_inplace_anim_only",
-   "display": "Sword Attack",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_attack_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 44344,
-   "duration": 1.533,
-   "source": "actionforge/sword_attack_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_block_mixamo_fit_inplace_anim_only",
-   "display": "Sword Block",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_block_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 43020,
-   "duration": 1.233,
-   "source": "actionforge/sword_block_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_dash_mixamo_fit_inplace_anim_only",
-   "display": "Sword Dash",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_dash_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 51192,
-   "duration": 1.567,
-   "source": "actionforge/sword_dash_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_heavy_combo_mixamo_fit_inplace_anim_only",
-   "display": "Sword Heavy Combo",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_heavy_combo_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 73516,
-   "duration": 4.333,
-   "source": "actionforge/sword_heavy_combo_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_idle_mixamo_fit_inplace_anim_only",
-   "display": "Sword Idle",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_idle_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39012,
-   "duration": 1.667,
-   "source": "actionforge/sword_idle_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_regular_a_mixamo_fit_inplace_anim_only",
-   "display": "Sword Regular A",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_regular_a_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39068,
-   "duration": 0.433,
-   "source": "actionforge/sword_regular_a_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_regular_a_rec_mixamo_fit_inplace_anim_only",
-   "display": "Sword Regular A Rec",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_regular_a_rec_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 42032,
-   "duration": 0.967,
-   "source": "actionforge/sword_regular_a_rec_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_regular_b_mixamo_fit_inplace_anim_only",
-   "display": "Sword Regular B",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_regular_b_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39444,
-   "duration": 0.533,
-   "source": "actionforge/sword_regular_b_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_regular_b_rec_mixamo_fit_inplace_anim_only",
-   "display": "Sword Regular B Rec",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_regular_b_rec_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 42456,
-   "duration": 1.033,
-   "source": "actionforge/sword_regular_b_rec_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_regular_c_mixamo_fit_inplace_anim_only",
-   "display": "Sword Regular C",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_regular_c_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 50560,
-   "duration": 2,
-   "source": "actionforge/sword_regular_c_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/sword_regular_combo_mixamo_fit_inplace_anim_only",
-   "display": "Sword Regular Combo",
-   "category": "Combat & weapons",
-   "file": "library/actionforge/sword_regular_combo_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 63852,
-   "duration": 3,
-   "source": "actionforge/sword_regular_combo_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
    "name": "double-agent/aim_pistol",
    "display": "Aim Pistol",
    "category": "Combat & weapons",
@@ -6059,15 +5003,6 @@
    "source": "double-agent/Sword_Attack.fbx"
   },
   {
-   "name": "double-agent/sword_regular_combo",
-   "display": "Sword Regular Combo",
-   "category": "Combat & weapons",
-   "file": "library/double-agent/sword_regular_combo.glb",
-   "bytes": 63796,
-   "duration": 3,
-   "source": "double-agent/Sword_Regular_Combo.fbx"
-  },
-  {
    "name": "double-agent/takedown_chokehold_attacker",
    "display": "Takedown Chokehold Attacker",
    "category": "Combat & weapons",
@@ -6986,15 +5921,6 @@
    "source": "sword-and-shield/sword and shield walk.fbx"
   },
   {
-   "name": "actionforge/death01_mixamo_fit_inplace_anim_only",
-   "display": "Death01",
-   "category": "Hit, death & falls",
-   "file": "library/actionforge/death01_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 58740,
-   "duration": 2.4,
-   "source": "actionforge/death01_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
    "name": "double-agent/being_electrocuted",
    "display": "Being Electrocuted",
    "category": "Hit, death & falls",
@@ -7328,42 +6254,6 @@
    "source": "sword-and-shield/sword and shield death.fbx"
   },
   {
-   "name": "actionforge/idle_torch_loop_mixamo_fit_inplace_anim_only",
-   "display": "Idle Torch Loop",
-   "category": "Drunk & silly",
-   "file": "library/actionforge/idle_torch_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 34200,
-   "duration": 1.267,
-   "source": "actionforge/idle_torch_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/zombie_idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Zombie Idle Loop",
-   "category": "Drunk & silly",
-   "file": "library/actionforge/zombie_idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 42200,
-   "duration": 1.333,
-   "source": "actionforge/zombie_idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/zombie_scratch_mixamo_fit_inplace_anim_only",
-   "display": "Zombie Scratch",
-   "category": "Drunk & silly",
-   "file": "library/actionforge/zombie_scratch_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 56136,
-   "duration": 1.8,
-   "source": "actionforge/zombie_scratch_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/zombie_walk_fwd_loop_mixamo_fit_inplace_anim_only",
-   "display": "Zombie Walk Fwd Loop",
-   "category": "Drunk & silly",
-   "file": "library/actionforge/zombie_walk_fwd_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 41348,
-   "duration": 1.333,
-   "source": "actionforge/zombie_walk_fwd_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
    "name": "double-agent/crawling",
    "display": "Crawling",
    "category": "Drunk & silly",
@@ -7686,42 +6576,6 @@
    "bytes": 52124,
    "duration": 2.567,
    "source": "gestures/Drunk Walking Turn.fbx"
-  },
-  {
-   "name": "actionforge/spell_simple_enter_mixamo_fit_inplace_anim_only",
-   "display": "Spell Simple Enter",
-   "category": "Magic & special",
-   "file": "library/actionforge/spell_simple_enter_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 40344,
-   "duration": 0.533,
-   "source": "actionforge/spell_simple_enter_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/spell_simple_exit_mixamo_fit_inplace_anim_only",
-   "display": "Spell Simple Exit",
-   "category": "Magic & special",
-   "file": "library/actionforge/spell_simple_exit_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 39468,
-   "duration": 0.433,
-   "source": "actionforge/spell_simple_exit_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/spell_simple_idle_loop_mixamo_fit_inplace_anim_only",
-   "display": "Spell Simple Idle Loop",
-   "category": "Magic & special",
-   "file": "library/actionforge/spell_simple_idle_loop_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 34252,
-   "duration": 2.1,
-   "source": "actionforge/spell_simple_idle_loop_mixamo_fit_inplace_anim_only.fbx"
-  },
-  {
-   "name": "actionforge/spell_simple_shoot_mixamo_fit_inplace_anim_only",
-   "display": "Spell Simple Shoot",
-   "category": "Magic & special",
-   "file": "library/actionforge/spell_simple_shoot_mixamo_fit_inplace_anim_only.glb",
-   "bytes": 37028,
-   "duration": 0.5,
-   "source": "actionforge/spell_simple_shoot_mixamo_fit_inplace_anim_only.fbx"
   },
   {
    "name": "double-agent/flying_shoulder_throw",

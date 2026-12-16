@@ -912,7 +912,7 @@ async function build() {
   // animations first (shared source skeletons)
   const clips = {};
   for (const name of ['idle', 'walk', 'wave', 'happy']) {
-    // walk = actionforge natural walk_loop (Kyle pick), not the old default
+    // walk = Unarmed Forward 2 (Kyle pick), not the old default
     const g = await loadAsset(name === 'walk' ? 'animations/walk_unarmed2.glb' : 'anim_' + name + '.glb'); // Unarmed Forward 2, Kyle pick
     clips[name] = { scene: g.scene, clip: g.animations[0] };
   }

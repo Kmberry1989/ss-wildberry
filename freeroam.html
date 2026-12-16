@@ -84,7 +84,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // ===== Locomotion / rest-pose clip picks (Kyle chooses finals in the audition lab) =====
 // Rest pose: the natural Elaine idle (assets/anim_idle.glb), NOT the stylized
-// actionforge animations/idle.glb, which reads arms-out / T-ish.
+// the old fitted idle, which reads arms-out / T-ish.
 const IDLE_CLIP = 'idle_elaine';
 const CREW_WALK = 'walk_unarmed2'; // Kyle pick: Unarmed Forward 2
 const CREW_RUN = 'run_elaine';
@@ -364,7 +364,7 @@ const CONTRACT_CLIPS = ['idle','idle_foldarms','walk','jog','sprint','happy_walk
   'sword_a','sword_b','sword_c','sword_combo','sword_block','punch_jab','hit_chest','death',
   'drunk_idle','drunk_walk','zombie_walk',
   // walk/run candidates (Kyle asked for another walking animation; the default
-  // walk is picked from these, NOT the actionforge walk_loop)
+  // walk is picked from these, NOT the old fitted walk)
   'walk_unarmed2','walk_orc_swagger','walk_enemy','walk_gesture','walk_gesture2','walk_formal','jog_gesture','run_elaine','running_elaine','jog_elaine',
   // gap-fillers converted from the 774-clip library (Double Agent / sword packs)
   'strafe_left','strafe_right','backpedal','turn_left','turn_right',
@@ -373,7 +373,10 @@ const CONTRACT_CLIPS = ['idle','idle_foldarms','walk','jog','sprint','happy_walk
   'death_back','death_forward','death_zombie','dodge','ladder_climb','ledge_hang',
   'point','carry_heavy','fishing_cast','fishing_idle',
   'pistol_walk','pistol_run','pistol_strafe_left','pistol_strafe_right','pistol_backpedal','zombie_get_up',
-  'hit_head','hit_knockback','punch_cross','sword_dash','sword_heavy','clap','sitting_idle'];
+  'hit_head','hit_knockback','punch_cross','sword_dash','sword_heavy','clap','sitting_idle',
+  'library/sword-and-shield/sword_and_shield_slash','library/sword-and-shield/sword_and_shield_slash_5',
+  'library/great-sword/great_sword_high_spin_attack','library/great-sword/great_sword_attack'];
+const CLIP_ALIAS={"chest_open": "library/double-agent/picking_up_object", "climb_up": "library/double-agent/climbing_ladder", "consume": "library/gestures/sitting_drinking", "crouch_idle": "library/double-agent/crouch_idle", "crouch_walk": "library/double-agent/crouch_walk", "dance": "library/elaines-quest-mixamo/macarena_dance", "death": "library/double-agent/death", "driving": "library/double-agent/driving", "hit_chest": "library/double-agent/hit_reaction", "hit_head": "library/double-agent/medium_hit_to_head", "hit_knockback": "library/double-agent/shoulder_hit_and_fall", "idle": "library/elaines-quest-mixamo/idle", "idle_foldarms": "library/double-agent/standing_idle", "interact": "library/elaines-quest-mixamo/button_pushing", "jog": "jog_gesture", "jump_land": "library/elaines-quest-mixamo/jumping_down", "jump_loop": "library/elaines-quest-mixamo/jumping", "jump_start": "library/elaines-quest-mixamo/jumping_up", "pickup": "library/elaines-quest-mixamo/picking_up_item", "pistol_aim": "library/double-agent/pistol_aim", "pistol_idle": "library/double-agent/pistol_idle", "pistol_reload": "library/double-agent/grabbing_pistol", "pistol_shoot": "library/double-agent/pistol_fire_recoil", "punch_cross": "library/double-agent/jab_cross", "punch_jab": "library/double-agent/lead_jab", "rail_call": "library/gestures/standing_greeting", "rail_idle": "library/double-agent/standing_idle", "roll": "library/double-agent/stand_to_roll", "sitting_enter": "stand_to_sit", "sitting_exit": "sit_to_stand", "sitting_idle": "library/double-agent/sitting_idle", "slide_exit": "library/double-agent/crouch_to_stand", "slide_loop": "library/double-agent/crouch_walk", "slide_start": "library/great-sword/great_sword_slide_attack", "sprint": "sprint_forward", "swim": "library/gestures/swimming_to_edge", "swim_idle": "library/gestures/swimming_to_edge", "sword_a": "library/sword-and-shield/sword_and_shield_slash", "sword_attack": "library/double-agent/sword_attack", "sword_b": "library/sword-and-shield/sword_and_shield_slash_5", "sword_block": "library/sword-and-shield/sword_and_shield_block", "sword_c": "library/great-sword/great_sword_high_spin_attack", "sword_combo": "library/double-agent/sword_and_shield_slash_advancing_combo", "sword_dash": "library/double-agent/sword_and_shield_slash_advancing", "sword_heavy": "library/great-sword/great_sword_attack", "sword_idle": "library/sword-and-shield/sword_and_shield_idle", "talking": "library/gestures/talking", "walk": "walk_unarmed2", "walk_carry": "carry_heavy", "walk_formal": "walk_gesture", "zombie_walk": "library/elaines-quest-enemy/zombie_walk"};
 const clipLib = {};   // name -> { scene, clip }
 async function loadClips() {
   // Prefer assets/animations/manifest.json (array of clip names, or {clips:[...]})
@@ -391,13 +394,14 @@ async function loadClips() {
   } catch (e) { /* no manifest */ }
   if (!names) {
     try {
-      const head = await fetch('./assets/animations/idle.glb', { method: 'HEAD' });
+      const head = await fetch('./assets/anim_idle.glb', { method: 'HEAD' });
       names = head.ok ? CONTRACT_CLIPS : [];
     } catch (e) { names = []; }
   }
+  for (const [id, path] of Object.entries(CLIP_ALIAS)) if (!names.includes(id)) names.push(id);
   const jobs = names.map(async name => {
     try {
-      const g = await loader.loadAsync('./assets/animations/' + name + '.glb');
+      const g = await loader.loadAsync('./assets/animations/' + (CLIP_ALIAS[name] || name) + '.glb');
       if (g.animations && g.animations[0]) clipLib[name] = { scene: g.scene, clip: g.animations[0] };
     } catch (e) { /* missing clip: skip */ }
   });
@@ -484,10 +488,10 @@ function resolveClip(ch, key) {
 // [main, alt?] — and the game picks one at random for variance.
 // Kyle picks these in Combat Lab (Combo Hit 1-4 + Alt dropdowns).
 const COMBO = [
-  ['sword_a'],      // Hit 1 light opener
-  ['sword_b'],      // Hit 2 mid slash
-  ['sword_c'],      // Hit 3 spin / thrust
-  ['sword_heavy'],  // Hit 4 finisher
+  ['library/sword-and-shield/sword_and_shield_slash'],
+  ['library/sword-and-shield/sword_and_shield_slash_5'],
+  ['library/great-sword/great_sword_high_spin_attack'],
+  ['library/great-sword/great_sword_attack'],
 ];
 const ATTACK_CHAIN = COMBO.map(slot => slot[0]);
 function comboClipFor(step, ch) {
@@ -1295,7 +1299,7 @@ function npcHit(d) {
   // knockback away from player, stay on plateau
   const away = p.clone().sub(P.pos); away.y = 0;
   if (away.lengthSq() > 0.01) {
-    away.normalize().multiplyScalar(P.comboClip === 'sword_heavy' ? 1.5 : 0.55);
+    away.normalize().multiplyScalar(P.comboClip === 'library/great-sword/great_sword_attack' ? 1.5 : 0.55);
     p.add(away);
     const r = Math.hypot(p.x, p.z);
     if (r > PLATEAU_R - 1) { p.x *= (PLATEAU_R - 1) / r; p.z *= (PLATEAU_R - 1) / r; }
@@ -1422,7 +1426,7 @@ function updateDuel(d, dt) {
       d.timer -= dt;
       if (d.timer <= 0) {
         d.mode = 'strike'; d.timer = 0.85; d.strikeT = 0.28;
-        const avail = ['sword_heavy','sword_a','sword_b','sword_dash'].filter(n => ch.canPlay(n));
+        const avail = ['library/great-sword/great_sword_attack','library/sword-and-shield/sword_and_shield_slash','library/sword-and-shield/sword_and_shield_slash_5','sword_dash'].filter(n => ch.canPlay(n));
         if (avail.length) ch.playNamed(avail[Math.floor(Math.random() * avail.length)],
           { loop: false, fade: 0.08 });
         else ch.play('swordIdle', { fade: 0.1 });
