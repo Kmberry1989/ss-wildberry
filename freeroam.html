@@ -465,7 +465,22 @@ function resolveClip(ch, key) {
   return null;
 }
 // sword_attack excluded from the cycle: its mid-frame reads arms-out stylized
-const ATTACK_CHAIN = ['sword_a','sword_b','sword_c','sword_heavy'];  // 4th = finisher
+// Combo slots: Hit 1 / 2 / 3 / 4 (finisher). Each slot is a list —
+// [main, alt?] — and the game picks one at random for variance.
+// Kyle picks these in Combat Lab (Combo Hit 1-4 + Alt dropdowns).
+const COMBO = [
+  ['sword_a'],      // Hit 1 light opener
+  ['sword_b'],      // Hit 2 mid slash
+  ['sword_c'],      // Hit 3 spin / thrust
+  ['sword_heavy'],  // Hit 4 finisher
+];
+const ATTACK_CHAIN = COMBO.map(slot => slot[0]);
+function comboClipFor(step, ch) {
+  const slot = COMBO[Math.min(step, COMBO.length - 1)] || [];
+  const usable = slot.filter(n => ch.canPlay(n));
+  if (usable.length) return usable[Math.floor(Math.random() * usable.length)];
+  return ATTACK_CHAIN.find(n => ch.canPlay(n)) || null;
+}
 
 // ---------- character ----------
 // Kyle: curl must read clearly in rest/walk, not subtle — relax is stronger
@@ -1006,8 +1021,7 @@ function attack() {
     }
   }
   if (!P.sword) setSword(true);
-  let name = ATTACK_CHAIN[step];
-  if (!player.canPlay(name)) name = ATTACK_CHAIN.find(n => player.canPlay(n));
+  const name = comboClipFor(step, player);
   if (!name) return;
   player.playNamed(name, { loop: false, fade: 0.08, timeScale: finisher ? 1.05 : 1.18 });
   const dur = player.actions[name].getClip().duration / (finisher ? 1.05 : 1.18);
@@ -1946,7 +1960,7 @@ window.__fr = {
       heading: +P.heading.toFixed(2), mode: P.mode, grounded: P.grounded,
       clip: player ? player.currentName : null, sword: P.sword, weapon: P.weapon, weaponsLive: !!window.__frWeaponsLive,
       blocking: P.blocking, lock: P.lockKind, speed: +P.speedNow.toFixed(2),
-      touchBlock, comboStep: P.comboStep, comboClip: P.comboClip, comboBuffered: P.comboBuffered,
+      touchBlock, comboStep: P.comboStep, comboClip: P.comboClip, combo: COMBO, comboBuffered: P.comboBuffered,
       walkOrder: [...WALK_ORDER], runOrder: [...RUN_ORDER], pirateWalk: PIRATE_WALK, skeletonWalk: SKELETON_WALK, skeletonWalkOrder: [...SKELETON_WALK_ORDER], crewWalk: CREW_WALK, crewRun: CREW_RUN,
       clipsLoaded: Object.keys(clipLib).length,
       actions: player ? Object.keys(player.actions) : [],

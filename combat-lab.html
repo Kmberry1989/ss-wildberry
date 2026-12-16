@@ -22,7 +22,7 @@ button.pick{border-color:#7fd08a}
 .cands small{display:block;font-weight:600;font-size:11px;opacity:.8}
 label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
 input[type=range]{flex:1;accent-color:#e0a83c}
-.pickRow{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.pickRow{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
 .pickRow .catName{font-size:13px;font-weight:700;line-height:1.2}
 select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 8px;font-size:13.5px;font-weight:700}
 .copyOne{padding:9px 10px}
@@ -43,7 +43,7 @@ select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid 
   <h1>Combat Lab</h1>
   <div><h2>Character</h2><div class="row" id="chars"></div></div>
   <div><h2>Sword</h2><div class="row" id="weapons"></div></div>
-  <div><h2>Choices</h2><div id="choices"></div></div>
+  <div><h2>Combo</h2><div style="font-size:12.5px;opacity:.85;margin-bottom:8px;line-height:1.45">Four hits in order. Each slot can hold an Alt — in game, main or Alt is picked at random for variance.</div><div id="choices"></div></div>
   <div class="row"><button id="replay">Replay</button></div>
   <div><h2>View</h2><div class="row" id="cams">
     <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
@@ -63,32 +63,70 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const CATS={
- attack:{name:'Attack',cands:[
+ combo1:{name:'Combo Hit 1',group:'combo',cands:[
+  {id:'sword_a',name:'Slash A',sub:'light opener'},
+  {id:'quick_slash',name:'Quick Slash',sub:'fast opener'},
+  {id:'shield_slash1',name:'Shield Slash 1',sub:'light opener'},
+  {id:'shield_attack1',name:'Shield Attack 1',sub:'light opener'},
+  {id:'great_slash1',name:'Great Slash 1',sub:'light opener'},
   {id:'sword_attack',name:'Sword Attack',sub:'classic swing'},
-  {id:'sword_a',name:'Slash A',sub:'variant a'},
-  {id:'sword_b',name:'Slash B',sub:'variant b'},
-  {id:'sword_c',name:'Slash C',sub:'variant c'},
-  {id:'sword_combo',name:'Combo',sub:'multi-hit'},
-  {id:'sword_heavy',name:'Heavy',sub:'big swing'},
-  {id:'sword_dash',name:'Dash Strike',sub:'lunging'},
-  {id:'shield_attack1',name:'Shield Attack 1',sub:'sword and shield'},
-  {id:'shield_attack3',name:'Shield Attack 3',sub:'sword and shield'},
-  {id:'shield_attack4',name:'Shield Attack 4',sub:'sword and shield'},
-  {id:'shield_slash1',name:'Shield Slash 1',sub:'sword and shield'},
-  {id:'shield_slash5',name:'Shield Slash 5',sub:'sword and shield'},
-  {id:'great_slash1',name:'Great Slash 1',sub:'great sword'},
-  {id:'great_slash3',name:'Great Slash 3',sub:'great sword'},
-  {id:'great_slash5',name:'Great Slash 5',sub:'great sword'},
-  {id:'great_attack',name:'Great Attack',sub:'great sword'},
+  {id:'thrust_slash',name:'Thrust Slash',sub:'quick thrust'}]},
+ combo1alt:{name:'Combo Hit 1 Alt',group:'combo',cands:[
+  {id:'sword_a',name:'Slash A',sub:'light opener'},
+  {id:'quick_slash',name:'Quick Slash',sub:'fast opener'},
+  {id:'shield_slash1',name:'Shield Slash 1',sub:'light opener'},
+  {id:'shield_attack1',name:'Shield Attack 1',sub:'light opener'},
+  {id:'great_slash1',name:'Great Slash 1',sub:'light opener'},
+  {id:'sword_attack',name:'Sword Attack',sub:'classic swing'},
+  {id:'thrust_slash',name:'Thrust Slash',sub:'quick thrust'}]},
+ combo2:{name:'Combo Hit 2',group:'combo',cands:[
+  {id:'sword_b',name:'Slash B',sub:'mid slash'},
+  {id:'shield_slash5',name:'Shield Slash 5',sub:'mid slash'},
+  {id:'shield_attack3',name:'Shield Attack 3',sub:'mid slash'},
+  {id:'great_slash3',name:'Great Slash 3',sub:'mid slash'},
+  {id:'sword_c',name:'Slash C',sub:'mid slash'},
+  {id:'adv_combo',name:'Advancing Combo',sub:'stepping slash'},
+  {id:'dual_attack',name:'Dual Swords',sub:'two swords'}]},
+ combo2alt:{name:'Combo Hit 2 Alt',group:'combo',cands:[
+  {id:'sword_b',name:'Slash B',sub:'mid slash'},
+  {id:'shield_slash5',name:'Shield Slash 5',sub:'mid slash'},
+  {id:'shield_attack3',name:'Shield Attack 3',sub:'mid slash'},
+  {id:'great_slash3',name:'Great Slash 3',sub:'mid slash'},
+  {id:'sword_c',name:'Slash C',sub:'mid slash'},
+  {id:'adv_combo',name:'Advancing Combo',sub:'stepping slash'},
+  {id:'dual_attack',name:'Dual Swords',sub:'two swords'}]},
+ combo3:{name:'Combo Hit 3',group:'combo',cands:[
+  {id:'sword_c',name:'Slash C',sub:'spin slash'},
+  {id:'thrust_slash',name:'Thrust Slash',sub:'thrust'},
   {id:'great_spin',name:'High Spin',sub:'great sword spin'},
-  {id:'great_jump_attack',name:'Jump Attack',sub:'great sword leap'},
-  {id:'great_slide_attack',name:'Slide Attack',sub:'great sword low'},
-  {id:'thrust_slash',name:'Thrust Slash',sub:'double agent'},
-  {id:'adv_combo',name:'Advancing Combo',sub:'double agent'},
-  {id:'quick_slash',name:'Quick Slash',sub:'double agent'},
-  {id:'dual_attack',name:'Dual Swords',sub:'two swords'},
-  {id:'draw_sword',name:'Draw Sword',sub:'great sword draw'},
-  {id:'sheath_sword',name:'Sheathe Sword',sub:'put it away'}]},
+  {id:'shield_attack4',name:'Shield Attack 4',sub:'spin slash'},
+  {id:'great_slash5',name:'Great Slash 5',sub:'spin slash'},
+  {id:'sword_dash',name:'Dash Strike',sub:'lunging'},
+  {id:'dual_attack',name:'Dual Swords',sub:'two swords'}]},
+ combo3alt:{name:'Combo Hit 3 Alt',group:'combo',cands:[
+  {id:'sword_c',name:'Slash C',sub:'spin slash'},
+  {id:'thrust_slash',name:'Thrust Slash',sub:'thrust'},
+  {id:'great_spin',name:'High Spin',sub:'great sword spin'},
+  {id:'shield_attack4',name:'Shield Attack 4',sub:'spin slash'},
+  {id:'great_slash5',name:'Great Slash 5',sub:'spin slash'},
+  {id:'sword_dash',name:'Dash Strike',sub:'lunging'},
+  {id:'dual_attack',name:'Dual Swords',sub:'two swords'}]},
+ combo4:{name:'Combo Hit 4',group:'combo',cands:[
+  {id:'sword_heavy',name:'Heavy',sub:'finisher'},
+  {id:'great_attack',name:'Great Attack',sub:'finisher'},
+  {id:'great_jump_attack',name:'Jump Attack',sub:'leaping finisher'},
+  {id:'great_slide_attack',name:'Slide Attack',sub:'low finisher'},
+  {id:'sword_combo',name:'Combo',sub:'multi-hit finisher'},
+  {id:'great_spin',name:'High Spin',sub:'spin finisher'},
+  {id:'sword_dash',name:'Dash Strike',sub:'lunging finisher'}]},
+ combo4alt:{name:'Combo Hit 4 Alt',group:'combo',cands:[
+  {id:'sword_heavy',name:'Heavy',sub:'finisher'},
+  {id:'great_attack',name:'Great Attack',sub:'finisher'},
+  {id:'great_jump_attack',name:'Jump Attack',sub:'leaping finisher'},
+  {id:'great_slide_attack',name:'Slide Attack',sub:'low finisher'},
+  {id:'sword_combo',name:'Combo',sub:'multi-hit finisher'},
+  {id:'great_spin',name:'High Spin',sub:'spin finisher'},
+  {id:'sword_dash',name:'Dash Strike',sub:'lunging finisher'}]},
  block:{name:'Block / Parry',cands:[
   {id:'sword_block',name:'Block',sub:'guard up'},
   {id:'sword_idle',name:'Guard Stance',sub:'ready idle',loop:true},
@@ -196,7 +234,7 @@ const WEAPONS=[
  {id:'rapier',name:'Rapier',file:'assets/library/weapons/rapier.glb',fallback:'assets/library/items/item_scimitar.glb'},
  {id:'fencing',name:'Fencing',file:'assets/library/weapons/fencing.glb',fallback:'assets/library/items/item_dagger.glb'},
  {id:'shortsword',name:'Short sword',file:'assets/library/weapons/shortsword.glb',fallback:'assets/library/items/knife.glb'}];
-const state={char:'kyle',cat:'move',weapon:'rapier',cand:{attack:null,block:null,hit:null,move:'dodge',pistol:null,unarmed:null},picks:{attack:null,block:null,hit:null,move:'dodge',pistol:null,unarmed:null},cam:'side'};
+const state={char:'kyle',cat:'move',weapon:'rapier',cand:{combo1:'sword_a',combo1alt:null,combo2:'sword_b',combo2alt:null,combo3:'sword_c',combo3alt:null,combo4:'sword_heavy',combo4alt:null,block:null,hit:null,move:'dodge',pistol:null,unarmed:null},picks:{combo1:'sword_a',combo1alt:null,combo2:'sword_b',combo2alt:null,combo3:'sword_c',combo3alt:null,combo4:'sword_heavy',combo4alt:null,block:null,hit:null,move:'dodge',pistol:null,unarmed:null},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -440,25 +478,55 @@ async function buildCharacter(){
   document.getElementById('loading').style.display='none';
   updateNow();
 }
-async function playCandidate(){
-  if(!current)return;
-  const id=state.cand[state.cat];
-  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;current.active=current.actions.__idle;updateNow();return;}
+let comboToken=0;
+async function getAction(id){
+  if(!current||!id)return null;
   let action=current.actions[id];
   if(!action){
     const entry=await loadClip(id);
     if(entry){const clip=retargetClip(current.model,current.rest,entry);
       if(clip)action=current.actions[id]=current.mixer.clipAction(clip);}
   }
-  if(!action)return;
-  const candDef=CATS[state.cat].cands.find(c=>c.id===id);
-  const loop=document.getElementById('loop').checked||(candDef&&candDef.loop);
+  return action||null;
+}
+async function playId(id,loop=false){
+  const action=await getAction(id);if(!action)return null;
   action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
   action.clampWhenFinished=!loop;
-  action.fadeIn(.15).play();
-  if(current.oneShot&&current.oneShot!==action)current.oneShot.fadeOut(.15);
+  action.fadeIn(.12).play();
+  if(current.oneShot&&current.oneShot!==action)current.oneShot.fadeOut(.12);
   current.oneShot=action;current.active=action;
+  return action;
+}
+async function playCandidate(){
+  comboToken++;
+  if(!current)return;
+  const id=state.cand[state.cat];
+  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;current.active=current.actions.__idle;updateNow();return;}
+  const candDef=CATS[state.cat].cands.find(c=>c.id===id);
+  const loop=document.getElementById('loop').checked||(candDef&&candDef.loop);
+  await playId(id,loop);
   updateNow();
+}
+async function playCombo(){
+  if(!current)return;
+  const token=++comboToken;
+  const speed=+document.getElementById('speed').value||0.6;
+  for(let i=1;i<=4;i++){
+    if(token!==comboToken)return;
+    const main=state.picks['combo'+i], alt=state.picks['combo'+i+'alt'];
+    const id=(alt&&Math.random()<0.5)?alt:main; // variance: main or Alt at random
+    if(!id)continue;
+    state.cat='combo'+i;state.cand[state.cat]=id;
+    const action=await playId(id,false);
+    if(!action||token!==comboToken)return;
+    const cand=CATS[state.cat].cands.find(c=>c.id===id);
+    document.getElementById('now').firstChild.textContent='Combo Hit '+i+(i===4?' (finisher)':'')+': '+(cand?cand.name:id)+(id===alt&&alt?' (Alt)':'');
+    document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name+' · '+WEAPONS.find(w=>w.id===state.weapon).name+' in hand';
+    const waitMs=Math.max(280,action.getClip().duration/speed*0.82*1000);
+    await new Promise(r=>setTimeout(r,waitMs));
+  }
+  if(token===comboToken&&current.oneShot)current.oneShot.fadeOut(.25);
 }
 function updateNow(){
   const cand=CATS[state.cat].cands.find(c=>c.id===state.cand[state.cat]);
@@ -483,6 +551,7 @@ async function copyText(text){try{await navigator.clipboard.writeText(text);docu
 function renderChoices(){
   const el=document.getElementById('choices');el.innerHTML='';
   for(const [id,cat] of Object.entries(CATS)){
+    if(id==='block'){const pb=document.createElement('button');pb.id='playCombo';pb.textContent='Play combo';pb.style.cssText='width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff;margin:4px 0 2px';pb.onclick=()=>playCombo();el.appendChild(pb);const h=document.createElement('h2');h.textContent='Other choices';h.style.marginTop='10px';el.appendChild(h);}
     const row=document.createElement('div');row.className='pickRow';
     const lab=document.createElement('span');lab.className='catName';lab.textContent=cat.name;row.appendChild(lab);
     const sel=document.createElement('select');sel.dataset.cat=id;sel.setAttribute('aria-label',cat.name);
@@ -550,7 +619,7 @@ function frame(){
   controls.update();
   renderer.render(scene,camera);
 }
-window.__combatlab={state,playCandidate,buildCharacter,attachWeapon,controls,camera,setCam,get current(){return current;}};
+window.__combatlab={state,playCandidate,playCombo,buildCharacter,attachWeapon,controls,camera,setCam,get current(){return current;}};
 renderChars();renderWeapons();renderChoices();updatePicks();
 buildCharacter().then(async()=>{await playCandidate();frame();}).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>
