@@ -169,7 +169,6 @@
     <div class="btnrow" id="swordBtns">
       <button data-sword="rapier" class="on">Rapier</button>
       <button data-sword="fencing">Fencing</button>
-      <button data-sword="shortsword">Short sword</button>
       <button id="swordToggle" class="on">Hide sword</button>
     </div>
     <h2>View</h2>
@@ -477,7 +476,6 @@ function frameModel(obj) {
 const SWORDS = [
   { id:'rapier', name:'Rapier', file:'assets/library/weapons/rapier.glb', length:0.90 },
   { id:'fencing', name:'Fencing', file:'assets/library/weapons/fencing.glb', length:0.90 },
-  { id:'shortsword', name:'Short sword', file:'assets/library/weapons/shortsword.glb', length:0.70 },
 ];
 const swordState = { id:'rapier', visible:true, holder:null, rightHand:null, seq:0 };
 const swordCache = {};
@@ -538,7 +536,7 @@ async function attachSword() {
   holder.add(sword);
   // Equip spec from assets/library/weapons/README.md: grip origin, blade +Y.
   holder.position.set(0, 0.02, 0.01);
-  holder.rotation.set(Math.PI / 2, 0, 0);
+  holder.rotation.set(0, 0, 0); // blade +Y = hand local +Y; X90 turned it through the body
   currentModel.updateMatrixWorld(true);
   const ws = new THREE.Vector3(); hand.getWorldScale(ws);
   const modelH = currentRestBox ? (currentRestBox.max.y - currentRestBox.min.y) : 1.7;

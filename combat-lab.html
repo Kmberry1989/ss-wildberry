@@ -495,7 +495,7 @@ const CHARS=[
 const WEAPONS=[
  {id:'rapier',name:'Rapier',file:'assets/library/weapons/rapier.glb',fallback:'assets/library/items/item_scimitar.glb'},
  {id:'fencing',name:'Fencing',file:'assets/library/weapons/fencing.glb',fallback:'assets/library/items/item_dagger.glb'},
- {id:'shortsword',name:'Short sword',file:'assets/library/weapons/shortsword.glb',fallback:'assets/library/items/knife.glb'}];
+];
 const state={char:'kyle',cat:'move',weapon:'rapier',cand:{combo1:'library/sword-and-shield/sword_and_shield_slash',combo1alt:null,combo2:'library/sword-and-shield/sword_and_shield_slash_5',combo2alt:null,combo3:'library/great-sword/great_sword_high_spin_attack',combo3alt:null,combo4:'library/great-sword/great_sword_attack',combo4alt:null,block:null,hit:null,move:'library/double-agent/dodging',pistol:null,unarmed:null},picks:{combo1:'library/sword-and-shield/sword_and_shield_slash',combo1alt:null,combo2:'library/sword-and-shield/sword_and_shield_slash_5',combo2alt:null,combo3:'library/great-sword/great_sword_high_spin_attack',combo3alt:null,combo4:'library/great-sword/great_sword_attack',combo4alt:null,block:null,hit:null,move:'library/double-agent/dodging',pistol:null,unarmed:null},cam:'side'};
 
 const stage=document.getElementById('stage');
@@ -692,7 +692,7 @@ async function loadWeapon(w){
     obj.updateMatrixWorld(true);
     const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3());
     const axis=size.x>size.y&&size.x>size.z?'x':(size.y>size.z?'y':'z');
-    const len=size[axis],s=1.05/len;
+    const len=size[axis],s=0.9/len;
     const inner=new THREE.Group();inner.add(obj);obj.scale.setScalar(s);
     const c=box.getCenter(new THREE.Vector3()).multiplyScalar(s);
     // grip point: 15% from min end of longest axis, centered on other axes
@@ -714,8 +714,9 @@ async function attachWeapon(){
   const proto=await loadWeapon(w);
   if(!proto)return;
   const obj=proto.clone(true);
-  // hand bone local axes vary; orient blade forward/up from fist, tune by eye
-  obj.rotation.set(Math.PI/2,0,0);
+  // blade +Y already aligns with hand-bone local +Y (fingers/forearm axis);
+  // rotating X 90deg turned the blade through the body (Kyle Dec 16)
+  obj.rotation.set(0,0,0);
   obj.position.set(0,0.02,0.01);
   const ws=new THREE.Vector3();current.rightHand.getWorldScale(ws);
   const inv=1/Math.max(ws.x,1e-6);

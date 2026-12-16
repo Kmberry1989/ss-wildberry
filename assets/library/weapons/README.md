@@ -16,7 +16,7 @@ Attach a holder Group to the RightHand bone:
 
 ```js
 holder.position.set(0, 0.02, 0.01);
-holder.rotation.set(Math.PI / 2, 0, 0); // blade +Y -> hand local axis
+holder.rotation.set(0, 0, 0); // blade +Y = hand-bone local +Y (fingers/forearm axis); X90 turns blade through body
 holder.add(weaponScene);
 rightHandBone.add(holder);
 // hand-bone world scale varies per rig: measure world bbox, rescale holder
@@ -24,6 +24,6 @@ rightHandBone.add(holder);
 // at character height ~1.7 m; freeroam's 1.15 m rescale also works).
 ```
 
-Weapon switch: keys 1/2/3 + buttons Rapier / Fencing / Short sword, one holder
+Weapon switch: buttons Rapier / Fencing only (short sword removed Dec 16, oversized), one holder
 per character with three weapon children toggled visible, grip finger mode on
 the right hand while equipped, rest fingers otherwise.

@@ -69,7 +69,6 @@
 <div id="weapons" class="chip">
   <span class="tab" data-weapon="rapier">Rapier</span>
   <span class="tab" data-weapon="fencing">Fencing</span>
-  <span class="tab" data-weapon="shortsword">Short sword</span>
 </div>
 <div id="controls" class="chip">Stick move &middot; tap attack, tap again to combo &middot; hold block &middot; swipe up jump &middot; swipe down roll &middot; drag camera &middot; long-press name emote</div>
 <div id="joy"><div id="joyKnob"></div></div>
@@ -97,9 +96,8 @@ const SKELETON_WALK = 'walk_enemy'; // Kyle pick: Enemy Walk
 // assets/library/weapons/, the scimitar prop stands in for all three.
 // Weapon switch keys: Z / X / C + buttons (README says 1/2/3, but those switch character here).
 const WEAPONS = [
-  { id: 'rapier',     name: 'Rapier',     file: 'library/weapons/rapier.glb',     length: 0.90, rot: [Math.PI/2, 0, 0], offset: [0, 0.02, 0.01] },
-  { id: 'fencing',    name: 'Fencing',    file: 'library/weapons/fencing.glb',    length: 0.90, rot: [Math.PI/2, 0, 0], offset: [0, 0.02, 0.01] },
-  { id: 'shortsword', name: 'Short sword', file: 'library/weapons/shortsword.glb', length: 0.70, rot: [Math.PI/2, 0, 0], offset: [0, 0.02, 0.01] },
+  { id: 'rapier',     name: 'Rapier',     file: 'library/weapons/rapier.glb',     length: 0.90, rot: [0, 0, 0], offset: [0, 0.02, 0.01] },
+  { id: 'fencing',    name: 'Fencing',    file: 'library/weapons/fencing.glb',    length: 0.90, rot: [0, 0, 0], offset: [0, 0.02, 0.01] },
 ];
 const WEAPON_PLACEHOLDER = 'library/items/scimitar2.glb';
 
@@ -1747,7 +1745,6 @@ addEventListener('keydown', e => {
     case 'KeyF': setSword(!P.sword); break;
     case 'KeyZ': setWeapon(WEAPONS[0].id); break;
     case 'KeyX': setWeapon(WEAPONS[1].id); break;
-    case 'KeyC': setWeapon(WEAPONS[2].id); break;
     case 'KeyJ': attack(); break;
     case 'ControlLeft': case 'ControlRight': e.preventDefault(); dodge(); break;
   }
