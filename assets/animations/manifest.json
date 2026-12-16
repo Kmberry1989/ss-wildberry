@@ -1,13 +1,13 @@
 {
- "count": 755,
- "libraryCount": 690,
+ "count": 756,
+ "libraryCount": 691,
  "curatedCount": 65,
  "sourceTotal": 692,
  "failed": [
   "sword-and-shield/sword and shield attack (2).fbx",
   "sword-and-shield/sword and shield slash (3).fbx"
  ],
- "totalBytes": 43684572,
+ "totalBytes": 43724828,
  "clips": [
   {
    "name": "backpedal",
@@ -6738,6 +6738,15 @@
    "bytes": 57788,
    "duration": 2.967,
    "source": "sword-and-shield/sword and shield casting.fbx"
+  },
+  {
+   "name": "repo-finds/swim_tread",
+   "display": "Swim Tread",
+   "category": "Boat, water & vehicles",
+   "file": "library/repo-finds/swim_tread.glb",
+   "bytes": 40256,
+   "duration": 3.333333,
+   "source": "repo-finds/swim_idle_loop_mixamo_fit_inplace_anim_only.fbx"
   }
  ]
 }
