@@ -16,31 +16,22 @@
   html,body{margin:0;padding:0}
   body{
     font-family:Georgia,'Iowan Old Style','Times New Roman',serif;
-    background:linear-gradient(180deg,#bfe6f2 0%,#8fd0e6 340px,#5fb4d2 341px,var(--teal) 560px,var(--teal-deep) 100%);
+    background:linear-gradient(180deg,#bfe6f2 0%,#8fd0e6 300px,var(--teal) 700px,var(--teal-deep) 100%);
     background-attachment:fixed; color:var(--ink); min-height:100vh;
   }
   .wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
   /* ---------- hero ---------- */
-  header.hero{text-align:center;padding:28px 8px 8px;position:relative}
-  .hero-art{position:relative;border:3px solid var(--wood);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:20px}
-  .hero-art img{display:block;width:100%;height:clamp(220px,42vw,440px);object-fit:cover}
-  .hero-art figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 14px;
-    background:linear-gradient(180deg,transparent,rgba(253,246,227,.92) 55%);color:#1d4b5e}
-  .hero-art figcaption .tagline{margin-top:0}
+  header.hero{text-align:center;padding:34px 8px 4px;position:relative}
   .card-art{display:block;width:100%;height:190px;object-fit:cover;border-bottom:3px solid var(--wood)}
   a.action{padding:0 0 18px;overflow:hidden}
   a.action h2,a.action p{margin-left:22px;margin-right:22px}
   a.action h2{margin-top:16px}
   a.action .go{margin-left:22px}
   a.action .icon{display:none}
-  .hero .ship{width:92px;height:92px;margin:0 auto 6px;display:block}
   h1{
     margin:0;font-size:clamp(38px,8vw,68px);letter-spacing:.02em;color:var(--wood-dark);
     text-shadow:0 2px 0 rgba(253,246,227,.85);
   }
-  .tagline{margin:8px auto 4px;max-width:620px;font-size:clamp(16px,3.4vw,20px);color:#1d4b5e;line-height:1.45}
-  .crew-line{margin:6px 0 0;font-size:15px;color:#2a5d72;font-style:italic}
-  .waves{display:block;width:100%;height:44px;margin:14px 0 0}
   /* ---------- main action cards ---------- */
   .actions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 6px}
   @media(max-width:640px){.actions{grid-template-columns:1fr}}
@@ -103,33 +94,15 @@
   a.action h2{margin:16px 22px 6px}
   a.action p{margin:0 22px}
   a.action .go{margin-left:22px}
+  a.action.no-art{padding:22px 0 18px}
+  a.action.no-art h2{margin-top:0}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header class="hero">
-    <svg class="ship" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-      <path d="M50 6 L50 58" stroke="#5b3620" stroke-width="4" stroke-linecap="round"/>
-      <path d="M54 10 L54 44 L82 44 Z" fill="#fdf6e3" stroke="#7a4a2b" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M46 16 L46 50 L20 50 Z" fill="#f7ead0" stroke="#7a4a2b" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M50 6 L66 11 L50 17 Z" fill="#c0392b"/>
-      <path d="M14 62 L86 62 L76 82 L26 82 Z" fill="#7a4a2b" stroke="#5b3620" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M14 62 L86 62 L83 70 L17 70 Z" fill="#e8a33d"/>
-      <circle cx="38" cy="76" r="3.2" fill="#fdf6e3"/><circle cx="52" cy="76" r="3.2" fill="#fdf6e3"/><circle cx="66" cy="76" r="3.2" fill="#fdf6e3"/>
-    </svg>
     <h1>S.S. Wildberry</h1>
-    <figure class="hero-art" style="margin-left:0;margin-right:0">
-      <img src="assets/hub/hero-v1.webp" alt="Seven floating islands above a sparkling teal sea, a sailboat between them, whale breaching and dolphins leaping" width="1600" height="760">
-      <figcaption>
-        <p class="tagline">A cozy co-op voyage across seven floating islands — sail together, solve together, and let Captain Chatter ask the questions.</p>
-        <p class="crew-line">Mom, Son &amp; Bonus Daughter, one shared boat</p>
-      </figcaption>
-    </figure>
-    <svg class="waves" viewBox="0 0 1080 44" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 26 Q 45 8 90 26 T 180 26 T 270 26 T 360 26 T 450 26 T 540 26 T 630 26 T 720 26 T 810 26 T 900 26 T 990 26 T 1080 26 L1080 44 L0 44 Z" fill="rgba(253,246,227,.55)"/>
-      <path d="M0 34 Q 45 18 90 34 T 180 34 T 270 34 T 360 34 T 450 34 T 540 34 T 630 34 T 720 34 T 810 34 T 900 34 T 990 34 T 1080 34 L1080 44 L0 44 Z" fill="rgba(13,90,120,.35)"/>
-    </svg>
   </header>
 
   <div class="actions">
@@ -154,14 +127,12 @@
       <p>Inspect every character, creature and prop, play animations, test rigs — and use the <b>Fix parts</b> gizmo editor to move, rotate and scale parts, then copy the coordinates.</p>
       <span class="go">Open viewer</span>
     </a>
-    <a class="action" href="freeroam.html">
-      <img class="card-art" style="object-position:center 62%" src="assets/hub/play-v2.webp" alt="Mom, Son and Bonus Daughter with Captain Chatter aboard the Wildberry" loading="lazy" width="900" height="675">
+    <a class="action no-art" href="freeroam.html">
       <h2>Bigleaf Bluff Free Roam</h2>
       <p>Run around Bigleaf Bluff in third person as Mom, Son, or Bonus Daughter — jump, wave, dance, swing a rapier, and cross the dock to the boat.</p>
       <span class="go">Free roam</span>
     </a>
-    <a class="action" href="cannon.html">
-      <img class="card-art" style="object-position:center 30%" src="assets/hub/hero-v1.webp" alt="The Wildberry crew sailing between floating islands" loading="lazy" width="900" height="675">
+    <a class="action no-art" href="cannon.html">
       <h2>Bubble Cannon</h2>
       <p>Pop Edward's bubble barricade with the ship cannon — Mom aims, Bonus Daughter fires, Son loads. Match three, drop clusters, catch the gull.</p>
       <span class="go">Fire the cannon</span>
