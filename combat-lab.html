@@ -67,20 +67,112 @@ const CATS={
   {id:'sword_c',name:'Slash C',sub:'variant c'},
   {id:'sword_combo',name:'Combo',sub:'multi-hit'},
   {id:'sword_heavy',name:'Heavy',sub:'big swing'},
-  {id:'sword_dash',name:'Dash Strike',sub:'lunging'}]},
+  {id:'sword_dash',name:'Dash Strike',sub:'lunging'},
+  {id:'shield_attack1',name:'Shield Attack 1',sub:'sword and shield'},
+  {id:'shield_attack3',name:'Shield Attack 3',sub:'sword and shield'},
+  {id:'shield_attack4',name:'Shield Attack 4',sub:'sword and shield'},
+  {id:'shield_slash1',name:'Shield Slash 1',sub:'sword and shield'},
+  {id:'shield_slash5',name:'Shield Slash 5',sub:'sword and shield'},
+  {id:'great_slash1',name:'Great Slash 1',sub:'great sword'},
+  {id:'great_slash3',name:'Great Slash 3',sub:'great sword'},
+  {id:'great_slash5',name:'Great Slash 5',sub:'great sword'},
+  {id:'great_attack',name:'Great Attack',sub:'great sword'},
+  {id:'great_spin',name:'High Spin',sub:'great sword spin'},
+  {id:'great_jump_attack',name:'Jump Attack',sub:'great sword leap'},
+  {id:'great_slide_attack',name:'Slide Attack',sub:'great sword low'},
+  {id:'thrust_slash',name:'Thrust Slash',sub:'double agent'},
+  {id:'adv_combo',name:'Advancing Combo',sub:'double agent'},
+  {id:'quick_slash',name:'Quick Slash',sub:'double agent'},
+  {id:'dual_attack',name:'Dual Swords',sub:'two swords'},
+  {id:'draw_sword',name:'Draw Sword',sub:'great sword draw'},
+  {id:'sheath_sword',name:'Sheathe Sword',sub:'put it away'}]},
  block:{name:'Block / Parry',cands:[
   {id:'sword_block',name:'Block',sub:'guard up'},
-  {id:'sword_idle',name:'Guard Stance',sub:'ready idle'}]},
+  {id:'sword_idle',name:'Guard Stance',sub:'ready idle',loop:true},
+  {id:'sword_block_idle',name:'Block Idle',sub:'shield raised',loop:true},
+  {id:'sword_block_impact',name:'Block Impact',sub:'parry hit'},
+  {id:'shield_block',name:'Shield Block',sub:'sword and shield'},
+  {id:'shield_block2',name:'Shield Block 2',sub:'sword and shield'},
+  {id:'crouch_block',name:'Crouch Block',sub:'low guard'},
+  {id:'great_block1',name:'Great Block 1',sub:'great sword'},
+  {id:'great_block2',name:'Great Block 2',sub:'great sword'},
+  {id:'great_block3',name:'Great Block 3',sub:'great sword'},
+  {id:'shield_impact2',name:'Shield Impact 2',sub:'block hit'},
+  {id:'shield_impact3',name:'Shield Impact 3',sub:'block hit'},
+  {id:'great_impact1',name:'Great Impact 1',sub:'block hit'},
+  {id:'great_impact3',name:'Great Impact 3',sub:'block hit'},
+  {id:'great_impact5',name:'Great Impact 5',sub:'block hit'},
+  {id:'shield_power',name:'Power Up',sub:'sword and shield'}]},
  hit:{name:'Hit / Death',cands:[
   {id:'hit_chest',name:'Hit Chest',sub:'stagger'},
   {id:'hit_head',name:'Hit Head',sub:'recoil'},
   {id:'hit_knockback',name:'Knockback',sub:'sent back'},
-  {id:'death',name:'Death',sub:'fall down'}]},
+  {id:'hit_reaction',name:'Hit Reaction',sub:'double agent'},
+  {id:'hit_reaction2',name:'Hit Reaction 2',sub:'double agent'},
+  {id:'light_head',name:'Light Head Hit',sub:'double agent'},
+  {id:'medium_head',name:'Medium Head Hit',sub:'double agent'},
+  {id:'kidney_hit',name:'Kidney Hit',sub:'double agent'},
+  {id:'shoulder_fall',name:'Shoulder Fall',sub:'hit and fall'},
+  {id:'knockdown',name:'Knockdown',sub:'knocked out'},
+  {id:'knocked_unconscious',name:'Knocked Out',sub:'unconscious'},
+  {id:'get_up',name:'Get Up',sub:'back on feet'},
+  {id:'zombie_get_up',name:'Zombie Get Up',sub:'skeleton style'},
+  {id:'stumble_back',name:'Stumble Back',sub:'double agent'},
+  {id:'death',name:'Death',sub:'fall down'},
+  {id:'death_back',name:'Death Back',sub:'dying backwards'},
+  {id:'death_forward',name:'Death Forward',sub:'react forward'},
+  {id:'death_zombie',name:'Zombie Death',sub:'skeleton style'},
+  {id:'crouch_death',name:'Crouch Death',sub:'double agent'},
+  {id:'shield_death',name:'Shield Death',sub:'sword and shield'},
+  {id:'great_death',name:'Great Death',sub:'two handed sword'}]},
+ move:{name:'Dodge / Move',cands:[
+  {id:'dodge',name:'Dodge',sub:'double agent'},
+  {id:'roll',name:'Roll',sub:'actionforge'},
+  {id:'run_to_roll',name:'Run to Roll',sub:'double agent'},
+  {id:'stand_to_roll',name:'Stand to Roll',sub:'double agent'},
+  {id:'slide_loop',name:'Slide',sub:'low slide',loop:true},
+  {id:'sword_walk',name:'Sword Walk',sub:'sword and shield',loop:true},
+  {id:'sword_run',name:'Sword Run',sub:'sword and shield',loop:true},
+  {id:'sword_strafe_left',name:'Strafe Left',sub:'sword and shield',loop:true},
+  {id:'sword_strafe_right',name:'Strafe Right',sub:'sword and shield',loop:true},
+  {id:'shield_walk2',name:'Shield Walk 2',sub:'sword and shield',loop:true},
+  {id:'shield_strafe3',name:'Shield Strafe 3',sub:'sword and shield',loop:true},
+  {id:'shield_strafe4',name:'Shield Strafe 4',sub:'sword and shield',loop:true},
+  {id:'great_walk',name:'Great Walk',sub:'great sword',loop:true},
+  {id:'great_walk2',name:'Great Walk 2',sub:'great sword',loop:true},
+  {id:'great_run',name:'Great Run',sub:'great sword',loop:true},
+  {id:'great_strafe',name:'Great Strafe',sub:'great sword',loop:true},
+  {id:'shield_idle2',name:'Shield Idle 2',sub:'sword and shield',loop:true},
+  {id:'shield_turn',name:'Shield Turn',sub:'sword and shield'}]},
+ pistol:{name:'Pistol',cands:[
+  {id:'pistol_aim',name:'Pistol Aim',sub:'aiming',loop:true},
+  {id:'pistol_aim2',name:'Pistol Aim 2',sub:'double agent',loop:true},
+  {id:'pistol_shoot',name:'Pistol Shoot',sub:'fire'},
+  {id:'pistol_recoil',name:'Fire Recoil',sub:'double agent'},
+  {id:'pistol_idle',name:'Pistol Idle',sub:'ready',loop:true},
+  {id:'pistol_idle2',name:'Pistol Idle 2',sub:'double agent',loop:true},
+  {id:'pistol_reload',name:'Reload',sub:'fresh rounds'},
+  {id:'grab_pistol',name:'Grab Pistol',sub:'draw it'},
+  {id:'lower_pistol',name:'Lower Pistol',sub:'stand down'},
+  {id:'pistol_whip',name:'Pistol Whip',sub:'melee bonk'},
+  {id:'pistol_walk',name:'Pistol Walk',sub:'double agent',loop:true},
+  {id:'pistol_run',name:'Pistol Run',sub:'double agent',loop:true},
+  {id:'pistol_strafe_left',name:'Pistol Strafe L',sub:'double agent',loop:true},
+  {id:'pistol_strafe_right',name:'Pistol Strafe R',sub:'double agent',loop:true},
+  {id:'pistol_backpedal',name:'Pistol Backpedal',sub:'double agent',loop:true}]},
  unarmed:{name:'Unarmed',cands:[
   {id:'punch_jab',name:'Jab',sub:'quick punch'},
   {id:'punch_cross',name:'Cross',sub:'power punch'},
-  {id:'pistol_aim',name:'Pistol Aim',sub:'aiming'},
-  {id:'pistol_shoot',name:'Pistol Shoot',sub:'fire'}]}
+  {id:'body_jab_cross',name:'Body Jab Cross',sub:'double agent'},
+  {id:'hook',name:'Hook',sub:'double agent'},
+  {id:'melee_hook',name:'Melee Hook',sub:'double agent'},
+  {id:'lead_jab',name:'Lead Jab',sub:'double agent'},
+  {id:'lead_jab_quick',name:'Quick Lead Jab',sub:'double agent'},
+  {id:'punching',name:'Punching',sub:'flurry'},
+  {id:'flip_kick',name:'Flip Kick',sub:'double agent'},
+  {id:'side_kick',name:'Side Kick',sub:'double agent'},
+  {id:'leg_sweep',name:'Leg Sweep',sub:'double agent'},
+  {id:'stomping',name:'Stomping',sub:'double agent'}]}
 };
 const CHARS=[
  {id:'vickie',name:'Mom',group:'Crew',file:'assets/library/characters/players/player_vickie.glb'},
@@ -100,7 +192,7 @@ const WEAPONS=[
  {id:'rapier',name:'Rapier',file:'assets/library/weapons/rapier.glb',fallback:'assets/library/items/item_scimitar.glb'},
  {id:'fencing',name:'Fencing',file:'assets/library/weapons/fencing.glb',fallback:'assets/library/items/item_dagger.glb'},
  {id:'shortsword',name:'Short sword',file:'assets/library/weapons/shortsword.glb',fallback:'assets/library/items/knife.glb'}];
-const state={char:'kyle',cat:'attack',weapon:'rapier',cand:{attack:'sword_attack',block:'sword_block',hit:'hit_chest',unarmed:'punch_jab'},picks:{attack:null,block:null,hit:null,unarmed:null},cam:'side'};
+const state={char:'kyle',cat:'attack',weapon:'rapier',cand:{attack:'sword_attack',block:'sword_block',hit:'hit_chest',move:'dodge',pistol:'pistol_aim',unarmed:'punch_jab'},picks:{attack:null,block:null,hit:null,move:null,pistol:null,unarmed:null},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -251,7 +343,9 @@ function retargetClip(model, restPose, entry) {
 const clipCache={};
 async function loadClip(id){
   if(clipCache[id])return clipCache[id];
-  const g=await loader.loadAsync('./assets/animations/combat-candidates/'+id+'.glb');
+  let g;
+  try{g=await loader.loadAsync('./assets/animations/combat-candidates/'+id+'.glb');}
+  catch(e){g=await loader.loadAsync('./assets/animations/'+id+'.glb');}
   const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
   clipCache[id]=entry;return entry;
 }
@@ -350,7 +444,8 @@ async function playCandidate(){
       if(clip)action=current.actions[id]=current.mixer.clipAction(clip);}
   }
   if(!action)return;
-  const loop=document.getElementById('loop').checked||state.cat==='block';
+  const candDef=CATS[state.cat].cands.find(c=>c.id===id);
+  const loop=document.getElementById('loop').checked||(candDef&&candDef.loop);
   action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
   action.clampWhenFinished=!loop;
   action.fadeIn(.15).play();
