@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>S.S. Wildberry — Hub</title>
+<meta name="description" content="S.S. Wildberry hub: play the co-op voyage, open the model viewer, browse the asset library, creatures, crew and islands.">
+<style>
+  :root{
+    --teal-deep:#0d5a78; --teal:#1783a6; --teal-bright:#2e8fb0;
+    --cream:#fdf6e3; --parchment:#f7ead0; --wood:#7a4a2b; --wood-dark:#5b3620;
+    --ink:#17323f; --muted:#4d6a76; --gold:#e8a33d; --card:#fffdf6;
+    --shadow:0 10px 28px rgba(13,60,80,.20);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Georgia,'Iowan Old Style','Times New Roman',serif;
+    background:linear-gradient(180deg,#bfe6f2 0%,#8fd0e6 340px,#5fb4d2 341px,var(--teal) 560px,var(--teal-deep) 100%);
+    background-attachment:fixed; color:var(--ink); min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+  /* ---------- hero ---------- */
+  header.hero{text-align:center;padding:44px 8px 8px;position:relative}
+  .hero .ship{width:92px;height:92px;margin:0 auto 6px;display:block}
+  h1{
+    margin:0;font-size:clamp(38px,8vw,68px);letter-spacing:.02em;color:var(--wood-dark);
+    text-shadow:0 2px 0 rgba(253,246,227,.85);
+  }
+  .tagline{margin:8px auto 4px;max-width:620px;font-size:clamp(16px,3.4vw,20px);color:#1d4b5e;line-height:1.45}
+  .crew-line{margin:6px 0 0;font-size:15px;color:#2a5d72;font-style:italic}
+  .waves{display:block;width:100%;height:44px;margin:14px 0 0}
+  /* ---------- main action cards ---------- */
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 6px}
+  @media(max-width:640px){.actions{grid-template-columns:1fr}}
+  a.action{
+    display:block;text-decoration:none;color:var(--ink);background:var(--card);
+    border:3px solid var(--wood);border-radius:18px;padding:22px 22px 18px;
+    box-shadow:var(--shadow);transition:transform .15s ease, box-shadow .15s ease;
+  }
+  a.action:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(13,60,80,.28)}
+  a.action .icon{width:46px;height:46px;color:var(--teal-deep);display:block;margin-bottom:10px}
+  a.action h2{margin:0 0 6px;font-size:26px;color:var(--wood-dark)}
+  a.action p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
+  a.action .go{display:inline-block;margin-top:14px;background:var(--gold);color:#3d2703;
+    font-weight:bold;padding:9px 18px;border-radius:999px;font-size:16px;border:2px solid var(--wood)}
+  a.action.primary{background:linear-gradient(180deg,#fffdf6,#fdf0d2)}
+  /* ---------- panels ---------- */
+  section.panel{
+    background:rgba(253,246,227,.96);border:3px solid var(--wood);border-radius:18px;
+    box-shadow:var(--shadow);padding:22px;margin:18px 0;
+  }
+  section.panel h2{margin:0 0 4px;font-size:26px;color:var(--wood-dark)}
+  section.panel .sub{margin:0 0 14px;color:var(--muted);font-size:15.5px;line-height:1.5}
+  section.panel .sub a{color:var(--teal-deep);font-weight:bold}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+  .stat{background:var(--parchment);border:2px solid #d9bd8a;border-radius:12px;padding:12px 8px;text-align:center}
+  .stat b{display:block;font-size:28px;color:var(--teal-deep);line-height:1.1}
+  .stat span{font-size:13.5px;color:var(--muted);text-transform:capitalize}
+  /* how to play */
+  ol.steps{margin:0;padding:0;list-style:none;counter-reset:step;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  ol.steps li{counter-increment:step;background:var(--parchment);border:2px solid #d9bd8a;
+    border-radius:12px;padding:14px 14px 12px 52px;position:relative;font-size:15.5px;line-height:1.5}
+  ol.steps li::before{content:counter(step);position:absolute;left:12px;top:12px;width:28px;height:28px;
+    border-radius:50%;background:var(--teal-deep);color:var(--cream);font-weight:bold;
+    display:flex;align-items:center;justify-content:center;font-size:16px}
+  ol.steps b{color:var(--wood-dark)}
+  /* roster chips */
+  .roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+  .roster a{
+    display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);
+    background:var(--card);border:2px solid #d9bd8a;border-radius:12px;padding:11px 12px;
+    font-size:15.5px;line-height:1.3;transition:border-color .15s ease,transform .15s ease;
+  }
+  .roster a:hover{border-color:var(--wood);transform:translateY(-2px)}
+  .roster a svg{width:22px;height:22px;flex:0 0 auto;color:var(--teal)}
+  .roster a small{display:block;color:var(--muted);font-size:12.5px}
+  /* islands */
+  .islands{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+  .island{background:linear-gradient(180deg,#fdf0d2,var(--parchment));border:2px solid #d9bd8a;
+    border-radius:12px;padding:13px 12px;text-align:center}
+  .island svg{width:30px;height:30px;color:var(--teal-deep);display:block;margin:0 auto 6px}
+  .island b{display:block;font-size:16px;color:var(--wood-dark);line-height:1.25}
+  .island span{font-size:13px;color:var(--muted)}
+  footer{text-align:center;color:#dff2f9;padding:10px 8px 0;font-size:15px;line-height:1.6}
+  footer a{color:#fff;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <svg class="ship" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <path d="M50 6 L50 58" stroke="#5b3620" stroke-width="4" stroke-linecap="round"/>
+      <path d="M54 10 L54 44 L82 44 Z" fill="#fdf6e3" stroke="#7a4a2b" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M46 16 L46 50 L20 50 Z" fill="#f7ead0" stroke="#7a4a2b" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M50 6 L66 11 L50 17 Z" fill="#c0392b"/>
+      <path d="M14 62 L86 62 L76 82 L26 82 Z" fill="#7a4a2b" stroke="#5b3620" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M14 62 L86 62 L83 70 L17 70 Z" fill="#e8a33d"/>
+      <circle cx="38" cy="76" r="3.2" fill="#fdf6e3"/><circle cx="52" cy="76" r="3.2" fill="#fdf6e3"/><circle cx="66" cy="76" r="3.2" fill="#fdf6e3"/>
+    </svg>
+    <h1>S.S. Wildberry</h1>
+    <p class="tagline">A cozy co-op voyage across seven floating islands — sail together, solve together, and let Captain Chatter ask the questions.</p>
+    <p class="crew-line">Mom, Son &amp; Bonus Daughter, one shared boat</p>
+    <svg class="waves" viewBox="0 0 1080 44" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 26 Q 45 8 90 26 T 180 26 T 270 26 T 360 26 T 450 26 T 540 26 T 630 26 T 720 26 T 810 26 T 900 26 T 990 26 T 1080 26 L1080 44 L0 44 Z" fill="rgba(253,246,227,.55)"/>
+      <path d="M0 34 Q 45 18 90 34 T 180 34 T 270 34 T 360 34 T 450 34 T 540 34 T 630 34 T 720 34 T 810 34 T 900 34 T 990 34 T 1080 34 L1080 44 L0 44 Z" fill="rgba(13,90,120,.35)"/>
+    </svg>
+  </header>
+
+  <div class="actions">
+    <a class="action primary" href="index.html">
+      <svg class="icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3"/>
+        <path d="M31 17 L27 27 L17 31 L21 21 Z" fill="currentColor"/>
+        <circle cx="24" cy="24" r="2.6" fill="#fdf6e3"/>
+      </svg>
+      <h2>Play the Voyage</h2>
+      <p>Sail the floating sea, dock at islands, solve puzzles together, dress up the boat, and change the weather. Works on phone and desktop.</p>
+      <span class="go">Set sail</span>
+    </a>
+    <a class="action" href="viewer.html">
+      <svg class="icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 5 L42 15 L42 33 L24 43 L6 33 L6 15 Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M6 15 L24 24 L42 15 M24 24 L24 43" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <h2>Model &amp; Animation Viewer</h2>
+      <p>Inspect every character, creature and prop, play animations, test rigs — and use the <b>Fix parts</b> gizmo editor to move, rotate and scale parts, then copy the coordinates.</p>
+      <span class="go">Open viewer</span>
+    </a>
+  </div>
+
+  <section class="panel" aria-labelledby="library-h">
+    <h2 id="library-h">Asset Library</h2>
+    <p class="sub">Every optimized model in one place, served straight from this site.
+      Browse the full list in the <a href="assets/library/manifest.json">library manifest</a>.</p>
+    <div class="stats" id="stats">
+      <div class="stat"><b id="stat-total">…</b><span>models total</span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="how-h">
+    <h2 id="how-h">How to Play</h2>
+    <p class="sub">No timers, no failing, no hints — just the three of you and the sea.</p>
+    <ol class="steps">
+      <li><b>Pick your role</b> — Mom, Son, or Bonus Daughter.</li>
+      <li><b>Create or join a room</b> with the 6-letter code so everyone shares one boat, one purse of coins, and one Captain's Log.</li>
+      <li><b>Tap an island to sail.</b> Enjoy the voyage, or tap again to arrive right away.</li>
+      <li><b>Solve together.</b> Place the stepping-stone letters; anyone can add tiles, anytime.</li>
+      <li><b>Answer Captain Chatter.</b> One question after every solve — answers stay secret until all three are in, then they land in the Log forever.</li>
+      <li><b>Visit the Boat studio</b> to spend shared coins on hulls, sails, flags, wheels and seats, and snap photos for the album.</li>
+      <li><b>Change the weather</b> — Clear, Cloudy, Rain, or Storm. Everyone sees the same sky.</li>
+    </ol>
+  </section>
+
+  <section class="panel" aria-labelledby="creatures-h">
+    <h2 id="creatures-h">Creatures</h2>
+    <p class="sub">Rigged and ready. Tap a name to download its model file.</p>
+    <div class="roster" id="creature-roster"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="crew-h">
+    <h2 id="crew-h">Crew &amp; Characters</h2>
+    <p class="sub">The family, their skeleton selves, and the pirates they keep running into. Tap a name to download its model file.</p>
+    <div class="roster" id="character-roster"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="islands-h">
+    <h2 id="islands-h">The Seven Islands</h2>
+    <p class="sub">Floating above the water, bobbing on their own rhythms.</p>
+    <div class="islands" id="island-list"></div>
+  </section>
+
+  <footer>
+    S.S. Wildberry is built in the open —
+    <a href="https://github.com/Kmberry1989/ss-wildberry">github.com/Kmberry1989/ss-wildberry</a><br>
+    <a href="index.html">Play</a> · <a href="viewer.html">Viewer</a> · <a href="assets/library/manifest.json">Asset manifest</a>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var paw = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="5" ry="4.2"/><circle cx="4.8" cy="10.5" r="2.1"/><circle cx="9" cy="7.2" r="2.3"/><circle cx="15" cy="7.2" r="2.3"/><circle cx="19.2" cy="10.5" r="2.1"/></svg>';
+  var person = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6" stroke-linecap="round"/></svg>';
+  var isle = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v7" stroke-linecap="round"/><path d="M12 6C9 3.5 5.5 3.5 3.5 5.5 6 6 8.5 7 10 9M12 6c3-2.5 6.5-2.5 8.5-.5C18 6 15.5 7 14 9" stroke-linecap="round"/><path d="M4 15h16l-3.5 4.5h-9Z" stroke-linejoin="round"/><path d="M2 21.5c2.5-1.6 5-1.6 7.5 0s5 1.6 7.5 0 4-1.4 5-.6" stroke-linecap="round"/></svg>';
+
+  var creatures = [
+    ["Captain Chatter","captain_chatter","the question-asking parrot"],
+    ["Seagull","seagull","flock of the floating sea"],
+    ["Shark","shark","fin up, friendly bump"],
+    ["Dolphin","dolphin","leaps beside the boat"],
+    ["Whale","whale","slow circuit, big breach"],
+    ["Mourning Gecko","mourning_gecko","Bigleaf Bluff local"],
+    ["Monkey","monkey","Bigleaf Bluff mischief"]
+  ];
+  var characters = [
+    ["Kyle (Son)","players/player_kyle","crew"],
+    ["Vickie (Mom)","players/player_vickie","crew"],
+    ["Rochelle (Bonus Daughter)","players/player_rochelle","crew"],
+    ["Skeleton Kyle","players/skeleton_kyle","skeleton crew"],
+    ["Skeleton Vickie","players/skeleton_vickie","skeleton crew"],
+    ["Skeleton Rochelle","players/skeleton_rochelle","skeleton crew"],
+    ["Pirate 1","npc/pirate_1","Sandy Steps Isle"],
+    ["Pirate 2","npc/pirate_2","pirate"],
+    ["Pirate 3","npc/pirate_3","pirate"],
+    ["Pirate 4","npc/pirate_4","pirate"],
+    ["Skeleton Edward","npc/skeleton_edward","Edward E. Bawdy"],
+    ["Skeleton Pirate","npc/skeleton_pirate_1","pirate"],
+    ["Tribal","npc/tribal_1","Bigleaf Bluff"]
+  ];
+  var islands = [
+    ["Castleberry Cove","home port"],
+    ["Sandy Steps Isle","shells & word ladders"],
+    ["Bigleaf Bluff","gecko & monkey country"],
+    ["Gemshine Cay","gems & crystals"],
+    ["Snowcap Nook","cozy cocoa"],
+    ["Skullbone Bay","Edward's hideout"],
+    ["Lava Lump","warm rocks"]
+  ];
+
+  function fillRoster(id, rows, base, icon){
+    var el = document.getElementById(id), html = "";
+    rows.forEach(function(r){
+      html += '<a href="' + base + r[1] + '.glb">' + icon +
+        '<span>' + r[0] + '<small>' + r[2] + '</small></span></a>';
+    });
+    el.innerHTML = html;
+  }
+  fillRoster("creature-roster", creatures, "assets/library/creatures/", paw);
+  fillRoster("character-roster", characters, "assets/library/characters/", person);
+
+  document.getElementById("island-list").innerHTML = islands.map(function(r){
+    return '<div class="island">' + isle + '<b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
+  }).join("");
+
+  // Live library stats from the manifest; fall back to known counts.
+  var fallback = {count:155, categories:{boats:41,characters:13,environments:8,items:64,seats:15,"steering-wheels":7,creatures:7}};
+  function renderStats(m){
+    var stats = document.getElementById("stats"), html =
+      '<div class="stat"><b>' + m.count + '</b><span>models total</span></div>';
+    Object.keys(m.categories).forEach(function(k){
+      html += '<div class="stat"><b>' + m.categories[k] + '</b><span>' + k.replace(/-/g," ") + '</span></div>';
+    });
+    if (m.totalBytes) {
+      html += '<div class="stat"><b>' + (m.totalBytes/1048576).toFixed(1) + ' MB</b><span>library size</span></div>';
+    }
+    stats.innerHTML = html;
+  }
+  if (window.fetch) {
+    fetch("assets/library/manifest.json")
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(renderStats)
+      .catch(function(){ renderStats(fallback); });
+  } else {
+    renderStats(fallback);
+  }
+})();
+</script>
+</body>
+</html>
