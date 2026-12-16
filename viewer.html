@@ -45,29 +45,41 @@
   .panelToggle { display: none; position: absolute; top: 10px; z-index: 8; }
   #toggleLeft { left: 10px; } #toggleRight { right: 10px; }
 
-  /* Fix parts editor */
+  /* Fix parts editor — compact sheet, model stays visible */
   #fixToggle { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 8; }
   #fixToggle.on { background: #b7791f; border-color: #d99a2b; color: #fff; }
-  #fixPanel { position: absolute; top: 52px; right: 10px; width: 300px; max-height: calc(100% - 110px);
-    overflow-y: auto; background: rgba(22,33,44,.96); border: 1px solid #33526e; border-radius: 12px;
-    padding: 10px 12px 12px; z-index: 8; display: none; font-size: 13px; }
+  #fixPanel { position: absolute; top: 52px; right: 10px; width: 262px; max-height: calc(100% - 64px);
+    overflow-y: auto; background: rgba(22,33,44,.88); backdrop-filter: blur(6px); border: 1px solid #33526e; border-radius: 12px;
+    padding: 8px 10px 10px; z-index: 8; display: none; font-size: 12.5px; }
   #fixPanel.open { display: block; }
-  #fixPanel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: #8fb3cc; padding: 10px 0 6px; }
-  #fixPanel h2:first-child { padding-top: 2px; }
-  #fixPanel .btnrow { padding: 0 0 4px; }
-  #fixNodeList { max-height: 180px; overflow-y: auto; border: 1px solid #26384a; border-radius: 8px; padding: 4px; }
-  #fixNodeList .item { padding: 5px 7px; font-size: 12.5px; }
-  #fixSelName { font-weight: 600; word-break: break-all; }
-  #fixNote { font-size: 12px; color: #e0b56a; line-height: 1.4; padding: 4px 0 2px; }
-  .numgrid { display: grid; grid-template-columns: 52px 1fr 1fr 1fr; gap: 5px; align-items: center; padding: 2px 0; }
-  .numgrid label { font-size: 12px; color: #9db4c6; }
-  .numgrid input { width: 100%; min-width: 0; background: #101820; color: #e8eef4; border: 1px solid #33526e;
-    border-radius: 6px; padding: 5px 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  #fixJson { width: 100%; height: 92px; background: #101820; color: #c4d5e2; border: 1px solid #33526e;
-    border-radius: 8px; padding: 7px; font-size: 11px; font-family: ui-monospace, Menlo, monospace; resize: vertical; }
-  @media (max-width: 860px) {
-    #fixPanel { left: 8px; right: 8px; width: auto; top: auto; bottom: 64px; max-height: 52%; }
-    #fixToggle { top: 10px; }
+  #fixHead { display: flex; align-items: center; gap: 10px; }
+  #fixHead h2 { flex: 1; }
+  #fixHead button { background: none; border: none; color: #9db4c6; padding: 2px 2px; font-size: 12.5px; text-decoration: underline; }
+  #fixPanel.collapsed #fixBody { display: none; }
+  #fixPanel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: #8fb3cc; padding: 8px 0 4px; }
+  #fixPanel .btnrow { padding: 0 0 4px; gap: 4px; }
+  #fixPanel button { padding: 5px 8px; font-size: 12px; }
+  #fixNodeList { max-height: 118px; overflow-y: auto; border: 1px solid #26384a; border-radius: 8px; padding: 3px; background: rgba(16,24,32,.55); }
+  #fixNodeList .item { padding: 4px 6px; font-size: 12px; }
+  #fixSelName { font-weight: 600; word-break: break-all; font-size: 12.5px; }
+  #fixNote { font-size: 11.5px; color: #e0b56a; line-height: 1.35; padding: 3px 0 2px; }
+  .numgrid { display: grid; grid-template-columns: 44px 1fr 1fr 1fr; gap: 4px; align-items: center; padding: 2px 0; }
+  .numgrid label { font-size: 11.5px; color: #9db4c6; }
+  .numgrid input { width: 100%; min-width: 0; background: rgba(16,24,32,.8); color: #e8eef4; border: 1px solid #33526e;
+    border-radius: 6px; padding: 4px 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #fixJson { width: 100%; height: 52px; background: rgba(16,24,32,.8); color: #c4d5e2; border: 1px solid #33526e;
+    border-radius: 8px; padding: 6px; font-size: 11px; font-family: ui-monospace, Menlo, monospace; resize: vertical; }
+  @media (max-width: 860px) and (orientation: portrait) {
+    #fixPanel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 42dvh; }
+    #fixNodeList { max-height: 84px; }
+    #status { bottom: auto; top: 52px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #fixPanel { top: 48px; right: 8px; left: auto; width: min(38vw, 320px); max-height: calc(100% - 56px); }
+    #fixNodeList { max-height: 72px; }
+    #fixPanel .sub { display: none; }
+    #fixJson { height: 40px; }
+    #status { left: 12px; transform: none; bottom: 10px; max-width: 52%; }
   }
   @media (max-width: 860px) {
     .panel { position: absolute; top: 0; bottom: 0; width: min(78vw, 300px); transition: transform .22s ease; }
@@ -104,7 +116,8 @@
     <button class="panelToggle" id="toggleRight">Animation</button>
     <button id="fixToggle">Fix parts</button>
     <div id="fixPanel">
-      <h2>Fix parts</h2>
+      <div id="fixHead"><h2 style="padding:2px 0">Fix parts</h2><button id="fixCollapse">Collapse</button><button id="fixClose">Close</button></div>
+      <div id="fixBody">
       <div class="sub" style="padding:0 0 6px">Pick a part, drag the gizmo (W move / E rotate / R scale), then Copy fix and paste it back. Numbers are model file units.</div>
       <div id="fixNodeList"></div>
       <h2>Selected</h2>
@@ -132,6 +145,7 @@
         <button id="fixReset">Reset part</button>
       </div>
       <textarea id="fixJson" readonly placeholder="Fix JSON appears here"></textarea>
+      </div>
     </div>
     <div id="dropHint">Drop models or animations</div>
     <div id="status">Loading…</div>
@@ -972,7 +986,17 @@ const gizmo = new TransformControls(camera, renderer.domElement);
 gizmo.setSize(0.85);
 scene.add(gizmo);
 gizmo.visible = false; gizmo.enabled = false;
-gizmo.addEventListener('dragging-changed', e => { controls.enabled = !e.value; });
+gizmo.addEventListener('dragging-changed', e => {
+  controls.enabled = !e.value;
+  if (e.value) { // auto-collapse so the model is fully visible while fixing
+    const panel = document.getElementById('fixPanel');
+    if (panel && !panel.classList.contains('collapsed')) {
+      panel.classList.add('collapsed');
+      const b = document.getElementById('fixCollapse');
+      if (b) b.textContent = 'Expand';
+    }
+  }
+});
 let fixBox = null;
 const WEAPON_RE = /sword|blade|weapon|cutlass|scimitar|dagger|pistol|gun|axe|mace|spear/i;
 const $id = id => document.getElementById(id);
@@ -1237,8 +1261,8 @@ addEventListener('keydown', e => {
   else if (k === 'e') setGizmoMode('rotate');
   else if (k === 'r') setGizmoMode('scale');
 });
-$id('fixToggle').onclick = () => {
-  fixState.on = !fixState.on;
+function setFixOn(on) {
+  fixState.on = on;
   $id('fixToggle').classList.toggle('on', fixState.on);
   $id('fixPanel').classList.toggle('open', fixState.on);
   if (fixState.on) {
@@ -1251,6 +1275,12 @@ $id('fixToggle').onclick = () => {
     gizmo.detach(); gizmo.visible = false; gizmo.enabled = false;
     if (fixBox) { scene.remove(fixBox); fixBox = null; }
   }
+}
+$id('fixToggle').onclick = () => setFixOn(!fixState.on);
+$id('fixClose').onclick = () => setFixOn(false);
+$id('fixCollapse').onclick = () => {
+  const c = $id('fixPanel').classList.toggle('collapsed');
+  $id('fixCollapse').textContent = c ? 'Expand' : 'Collapse';
 };
 window.__fixEditor = {
   state: fixState, gizmo, proxy: fixProxy,
