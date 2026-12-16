@@ -22,6 +22,10 @@ button.pick{border-color:#7fd08a}
 .cands small{display:block;font-weight:600;font-size:11px;opacity:.8}
 label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
 input[type=range]{flex:1;accent-color:#e0a83c}
+.pickRow{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.pickRow .catName{font-size:13px;font-weight:700;line-height:1.2}
+select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 8px;font-size:13.5px;font-weight:700}
+.copyOne{padding:9px 10px}
 #picks{background:rgba(244,236,216,.1);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.5}
 #copy{width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff}
 #copied{text-align:center;font-size:12.5px;min-height:16px;opacity:.9}
@@ -38,8 +42,7 @@ input[type=range]{flex:1;accent-color:#e0a83c}
  <div id="panel">
   <h1>Runner Lab</h1>
   <div><h2>Character</h2><div class="row" id="chars"></div></div>
-  <div><h2>Category</h2><div class="row" id="cats"></div></div>
-  <div><h2 id="candTitle">Run candidates</h2><div class="cands" id="cands"></div></div>
+  <div><h2>Choices</h2><div id="choices"></div></div>
   <div class="row"><button id="replay">Replay</button></div>
   <div><h2>View</h2><div class="row" id="cams">
     <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
@@ -116,7 +119,7 @@ const CHARS=[
  {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
  {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
  {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
-const state={char:'kyle',cat:'run',cand:{run:'run_standard',sprint:'sprint_forward',jump:'run_to_dive',roll:'run_to_roll',stumble:'tripping',celebrate:'cheering'},picks:{run:null,sprint:null,jump:null,roll:null,stumble:null,celebrate:null},cam:'side'};
+const state={char:'kyle',cat:'run',cand:{run:null,sprint:null,jump:null,roll:null,stumble:null,celebrate:null},picks:{run:null,sprint:null,jump:null,roll:null,stumble:null,celebrate:null},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -317,6 +320,7 @@ async function buildCharacter(){
 async function playCandidate(){
   if(!current)return;
   const id=state.cand[state.cat];
+  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;current.active=current.actions.__idle;updateNow();return;}
   let action=current.actions[id];
   if(!action){
     const entry=await loadClip(id);
@@ -331,11 +335,11 @@ async function playCandidate(){
   action.fadeIn(.15).play();
   if(current.oneShot&&current.oneShot!==action)current.oneShot.fadeOut(.15);
   current.oneShot=action;current.active=action;
-  updateNow();renderCands();
+  updateNow();
 }
 function updateNow(){
   const cand=CATS[state.cat].cands.find(c=>c.id===state.cand[state.cat]);
-  document.getElementById('now').firstChild.textContent=CATS[state.cat].name+': '+cand.name;
+  document.getElementById('now').firstChild.textContent=CATS[state.cat].name+': '+(cand?cand.name:'choose one');
   document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name;
 }
 function renderChars(){
@@ -346,19 +350,23 @@ function renderChars(){
     const b=document.createElement('button');b.textContent=c.name;
     b.className=c.id===state.char?'on':'';b.onclick=async()=>{state.char=c.id;renderChars();await buildCharacter();await playCandidate();};el.appendChild(b);}
 }
-function renderCats(){
-  const el=document.getElementById('cats');el.innerHTML='';
-  for(const [id,cat] of Object.entries(CATS)){const b=document.createElement('button');b.textContent=cat.name;
-    b.className=id===state.cat?'on':'';b.onclick=async()=>{state.cat=id;renderCats();renderCands();await playCandidate();};el.appendChild(b);}
-}
-function renderCands(){
-  document.getElementById('candTitle').textContent=CATS[state.cat].name+' candidates';
-  const el=document.getElementById('cands');el.innerHTML='';
-  for(const c of CATS[state.cat].cands){const b=document.createElement('button');
-    b.innerHTML=c.name+'<small>'+c.sub+(state.picks[state.cat]===c.id?' · your pick':'')+'</small>';
-    b.className=(c.id===state.cand[state.cat]?'on ':'')+(state.picks[state.cat]===c.id?'pick':'');
-    b.onclick=async()=>{state.cand[state.cat]=c.id;state.picks[state.cat]=c.id;updatePicks();await playCandidate();};
-    el.appendChild(b);}
+function pickText(id){const cat=CATS[id],p=state.picks[id];return cat.name+' pick: '+(p?cat.cands.find(c=>c.id===p).name+' ('+p+')':'none yet');}
+async function copyText(text){try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}catch(e){document.getElementById('copied').textContent=text;}}
+function renderChoices(){
+  const el=document.getElementById('choices');el.innerHTML='';
+  for(const [id,cat] of Object.entries(CATS)){
+    const row=document.createElement('div');row.className='pickRow';
+    const lab=document.createElement('span');lab.className='catName';lab.textContent=cat.name;row.appendChild(lab);
+    const sel=document.createElement('select');sel.dataset.cat=id;sel.setAttribute('aria-label',cat.name);
+    const ph=document.createElement('option');ph.value='';ph.textContent='Choose…';sel.appendChild(ph);
+    for(const c of cat.cands){const o=document.createElement('option');o.value=c.id;o.textContent=c.name+' — '+c.sub;sel.appendChild(o);}
+    sel.value=state.picks[id]||'';
+    sel.onchange=async()=>{state.cat=id;state.cand[id]=sel.value||null;state.picks[id]=sel.value||null;updatePicks();await playCandidate();};
+    row.appendChild(sel);
+    const cp=document.createElement('button');cp.className='copyOne';cp.textContent='Copy';cp.dataset.copyCat=id;
+    cp.onclick=()=>copyText(pickText(id));row.appendChild(cp);
+    el.appendChild(row);
+  }
 }
 function updatePicks(){
   document.getElementById('picks').innerHTML=Object.entries(CATS).map(([id,cat])=>{
@@ -372,12 +380,7 @@ document.getElementById('autorotate').onchange=e=>{controls.autoRotate=e.target.
 document.getElementById('replay').onclick=()=>playCandidate();
 document.getElementById('loop').onchange=()=>playCandidate();
 document.getElementById('speed').oninput=e=>{document.getElementById('speedVal').textContent=(+e.target.value).toFixed(2).replace(/0$/,'')+'x';};
-document.getElementById('copy').onclick=async()=>{
-  const text=Object.entries(CATS).map(([id,cat])=>{
-    const p=state.picks[id];return cat.name+' pick: '+(p?cat.cands.find(c=>c.id===p).name+' ('+p+')':'none yet');}).join('\n');
-  try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}
-  catch(e){document.getElementById('copied').textContent=text;}
-};
+document.getElementById('copy').onclick=()=>copyText(Object.keys(CATS).map(pickText).join('\n'));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
@@ -397,13 +400,13 @@ function frame(){
       _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
     }
     current.wrap.rotation.y = Math.PI/2;
-    if(document.getElementById('forward').checked){walkPhase+=dt*speed*2.2;planks.position.x=-(walkPhase%0.55);}
+    if(document.getElementById('forward').checked&&current.oneShot){walkPhase+=dt*speed*2.2;planks.position.x=-(walkPhase%0.55);}
     else planks.position.x=0;
   }
   controls.update();
   renderer.render(scene,camera);
 }
 window.__runnerlab={state,playCandidate,buildCharacter,controls,camera,setCam,get current(){return current;}};
-renderChars();renderCats();renderCands();updatePicks();
+renderChars();renderChoices();updatePicks();
 buildCharacter().then(async()=>{await playCandidate();frame();}).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>

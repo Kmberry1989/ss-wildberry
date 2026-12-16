@@ -22,6 +22,10 @@ button.pick{border-color:#7fd08a}
 .cands small{display:block;font-weight:600;font-size:11px;opacity:.8}
 label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
 input[type=range]{flex:1;accent-color:#e0a83c}
+.pickRow{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.pickRow .catName{font-size:13px;font-weight:700;line-height:1.2}
+select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 8px;font-size:13.5px;font-weight:700}
+.copyOne{padding:9px 10px}
 #picks{background:rgba(244,236,216,.1);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.5}
 #copy{width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff}
 #copied{text-align:center;font-size:12.5px;min-height:16px;opacity:.9}
@@ -37,10 +41,8 @@ input[type=range]{flex:1;accent-color:#e0a83c}
  <div id="stage"><div id="now">Walk Lab<small id="nowSub">Loading</small></div><div id="loading">Loading</div></div>
  <div id="panel">
   <h1>Walk Lab</h1>
-  <div><h2>Section</h2><div class="row" id="sections">
-    <button data-sec="crew" class="on">Crew walk</button><button data-sec="pirate">Pirate walk</button></div></div>
   <div><h2>Character</h2><div class="row" id="chars"></div></div>
-  <div><h2 id="candTitle">Crew candidates</h2><div class="cands" id="cands"></div></div>
+  <div><h2>Choices</h2><div id="choices"></div></div>
   <div><h2>View</h2><div class="row" id="cams">
     <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
   <div><h2>Options</h2>
@@ -95,7 +97,7 @@ const CHARS=[
  {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
  {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
  {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
-const state={sec:'crew',char:'kyle',cand:{crew:'crew-unarmed',pirate:'pirate-orc'},picks:{crew:null,pirate:null},cam:'side'};
+const state={sec:'crew',char:'kyle',cand:{crew:null,pirate:null},picks:{crew:null,pirate:null},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -312,6 +314,9 @@ async function buildCharacter(){
 async function playCandidate(){
   if(!current)return;
   const cand=CANDS[state.sec].find(c=>c.id===state.cand[state.sec]);
+  if(!cand){if(current.active&&current.active!==current.actions.__idle)current.active.fadeOut(.25);current.active=current.actions.__idle;
+    document.getElementById('now').firstChild.textContent=(state.sec==='crew'?'Crew':'Pirate')+': choose one';
+    document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name+' · choose from a dropdown';return;}
   let action=current.actions[cand.id];
   if(!action){
     const entry=await loadClip(cand.file);
@@ -324,8 +329,7 @@ async function playCandidate(){
     current.active=action;
   }
   document.getElementById('now').firstChild.textContent=(state.sec==='crew'?'Crew':'Pirate')+': '+cand.name;
-  document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name+' · tap a candidate, green = your pick';
-  renderCands();
+  document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name+' · choose from a dropdown';
 }
 function renderChars(){
   const el=document.getElementById('chars');el.innerHTML='';
@@ -335,37 +339,37 @@ function renderChars(){
     const b=document.createElement('button');b.textContent=c.name;
     b.className=c.id===state.char?'on':'';b.onclick=async()=>{state.char=c.id;renderChars();await buildCharacter();};el.appendChild(b);}
 }
-function renderCands(){
-  document.getElementById('candTitle').textContent=(state.sec==='crew'?'Crew':'Pirate')+' candidates';
-  const el=document.getElementById('cands');el.innerHTML='';
-  for(const c of CANDS[state.sec]){const b=document.createElement('button');
-    b.innerHTML=c.name+'<small>'+c.sub+(state.picks[state.sec]===c.id?' · your pick':'')+'</small>';
-    b.className=(c.id===state.cand[state.sec]?'on ':'')+(state.picks[state.sec]===c.id?'pick':'');
-    b.onclick=async()=>{state.cand[state.sec]=c.id;state.picks[state.sec]=c.id;updatePicks();await playCandidate();};
-    el.appendChild(b);}
+const SECS={crew:'Crew walk',pirate:'Pirate walk'};
+function pickText(sec){const p=state.picks[sec];return SECS[sec]+' pick: '+(p?CANDS[sec].find(c=>c.id===p).name+' ('+p+')':'none yet');}
+async function copyText(text){try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}catch(e){document.getElementById('copied').textContent=text;}}
+function renderChoices(){
+  const el=document.getElementById('choices');el.innerHTML='';
+  for(const sec of Object.keys(SECS)){
+    const row=document.createElement('div');row.className='pickRow';
+    const lab=document.createElement('span');lab.className='catName';lab.textContent=SECS[sec];row.appendChild(lab);
+    const sel=document.createElement('select');sel.dataset.sec=sec;sel.setAttribute('aria-label',SECS[sec]);
+    const ph=document.createElement('option');ph.value='';ph.textContent='Choose…';sel.appendChild(ph);
+    for(const c of CANDS[sec]){const o=document.createElement('option');o.value=c.id;o.textContent=c.name+' — '+c.sub;sel.appendChild(o);}
+    sel.value=state.picks[sec]||'';
+    sel.onchange=async()=>{state.sec=sec;state.cand[sec]=sel.value||null;state.picks[sec]=sel.value||null;updatePicks();await playCandidate();};
+    row.appendChild(sel);
+    const cp=document.createElement('button');cp.className='copyOne';cp.textContent='Copy';cp.dataset.copySec=sec;
+    cp.onclick=()=>copyText(pickText(sec));row.appendChild(cp);
+    el.appendChild(row);
+  }
 }
 function updatePicks(){
   const nm=(sec,id)=>id?CANDS[sec].find(c=>c.id===id).name:'none yet';
   document.getElementById('pickCrew').textContent=nm('crew',state.picks.crew);
   document.getElementById('pickPirate').textContent=nm('pirate',state.picks.pirate);
 }
-document.querySelectorAll('#sections button').forEach(b=>b.onclick=async()=>{
-  state.sec=b.dataset.sec;
-  document.querySelectorAll('#sections button').forEach(x=>x.classList.toggle('on',x===b));
-  renderChars();renderCands();await buildCharacter();
-});
 document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>{
   state.cam=b.dataset.cam;setCam(state.cam);
   document.querySelectorAll('#cams button').forEach(x=>x.classList.toggle('on',x===b));
 });
 document.getElementById('autorotate').onchange=e=>{controls.autoRotate=e.target.checked;};
 document.getElementById('speed').oninput=e=>{document.getElementById('speedVal').textContent=(+e.target.value).toFixed(2).replace(/0$/,'')+'x';};
-document.getElementById('copy').onclick=async()=>{
-  const nm=(sec,id)=>id?CANDS[sec].find(c=>c.id===id).name+' ('+id+')':'none yet';
-  const text='Crew walk pick: '+nm('crew',state.picks.crew)+'\nPirate walk pick: '+nm('pirate',state.picks.pirate);
-  try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}
-  catch(e){document.getElementById('copied').textContent=text;}
-};
+document.getElementById('copy').onclick=()=>copyText(pickText('crew')+'\n'+pickText('pirate'));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let walkPhase=0;
@@ -388,13 +392,13 @@ function frame(){
       if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
     // face profile for side view; forward = deck planks scroll + slight travel bob
     current.wrap.rotation.y = Math.PI/2;
-    if(forward){walkPhase+=dt*speed*1.6;planks.position.x=-(walkPhase%0.5);}
+    if(forward&&state.cand[state.sec]){walkPhase+=dt*speed*1.6;planks.position.x=-(walkPhase%0.5);}
     else planks.position.x=0;
   }
   controls.update();
   renderer.render(scene,camera);
 }
 window.__walklab={state,playCandidate,buildCharacter,controls,camera,setCam,get current(){return current;}};
-renderChars();renderCands();updatePicks();
+renderChars();renderChoices();updatePicks();
 buildCharacter().then(()=>frame()).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>

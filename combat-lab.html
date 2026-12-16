@@ -22,6 +22,10 @@ button.pick{border-color:#7fd08a}
 .cands small{display:block;font-weight:600;font-size:11px;opacity:.8}
 label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
 input[type=range]{flex:1;accent-color:#e0a83c}
+.pickRow{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.pickRow .catName{font-size:13px;font-weight:700;line-height:1.2}
+select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 8px;font-size:13.5px;font-weight:700}
+.copyOne{padding:9px 10px}
 #picks{background:rgba(244,236,216,.1);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.5}
 #copy{width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff}
 #copied{text-align:center;font-size:12.5px;min-height:16px;opacity:.9}
@@ -39,15 +43,14 @@ input[type=range]{flex:1;accent-color:#e0a83c}
   <h1>Combat Lab</h1>
   <div><h2>Character</h2><div class="row" id="chars"></div></div>
   <div><h2>Sword</h2><div class="row" id="weapons"></div></div>
-  <div><h2>Category</h2><div class="row" id="cats"></div></div>
-  <div><h2 id="candTitle">Attack candidates</h2><div class="cands" id="cands"></div></div>
+  <div><h2>Choices</h2><div id="choices"></div></div>
   <div class="row"><button id="replay">Replay</button></div>
   <div><h2>View</h2><div class="row" id="cams">
     <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
   <div><h2>Options</h2>
     <label><input type="checkbox" id="loop"> Loop</label>
     <label><input type="checkbox" id="dummy"> Target dummy</label>
-    <label>Speed <input type="range" id="speed" min="0.3" max="1.8" step="0.05" value="1"><span id="speedVal">1.0x</span></label>
+    <label>Speed <input type="range" id="speed" min="0.3" max="1.8" step="0.05" value="0.6"><span id="speedVal">0.6x</span></label>
   </div>
   <div id="picks"></div>
   <button id="copy">Copy picks</button><div id="copied"></div>
@@ -192,7 +195,7 @@ const WEAPONS=[
  {id:'rapier',name:'Rapier',file:'assets/library/weapons/rapier.glb',fallback:'assets/library/items/item_scimitar.glb'},
  {id:'fencing',name:'Fencing',file:'assets/library/weapons/fencing.glb',fallback:'assets/library/items/item_dagger.glb'},
  {id:'shortsword',name:'Short sword',file:'assets/library/weapons/shortsword.glb',fallback:'assets/library/items/knife.glb'}];
-const state={char:'kyle',cat:'attack',weapon:'rapier',cand:{attack:'sword_attack',block:'sword_block',hit:'hit_chest',move:'dodge',pistol:'pistol_aim',unarmed:'punch_jab'},picks:{attack:null,block:null,hit:null,move:null,pistol:null,unarmed:null},cam:'side'};
+const state={char:'kyle',cat:'move',weapon:'rapier',cand:{attack:null,block:null,hit:null,move:'dodge',pistol:null,unarmed:null},picks:{attack:null,block:null,hit:null,move:'dodge',pistol:null,unarmed:null},cam:'side'};
 
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -437,6 +440,7 @@ async function buildCharacter(){
 async function playCandidate(){
   if(!current)return;
   const id=state.cand[state.cat];
+  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;current.active=current.actions.__idle;updateNow();return;}
   let action=current.actions[id];
   if(!action){
     const entry=await loadClip(id);
@@ -451,11 +455,11 @@ async function playCandidate(){
   action.fadeIn(.15).play();
   if(current.oneShot&&current.oneShot!==action)current.oneShot.fadeOut(.15);
   current.oneShot=action;current.active=action;
-  updateNow();renderCands();
+  updateNow();
 }
 function updateNow(){
   const cand=CATS[state.cat].cands.find(c=>c.id===state.cand[state.cat]);
-  document.getElementById('now').firstChild.textContent=CATS[state.cat].name+': '+cand.name;
+  document.getElementById('now').firstChild.textContent=CATS[state.cat].name+': '+(cand?cand.name:'choose one');
   document.getElementById('nowSub').textContent=CHARS.find(c=>c.id===state.char).name+' · '+WEAPONS.find(w=>w.id===state.weapon).name+' in hand';
 }
 function renderChars(){
@@ -471,19 +475,23 @@ function renderWeapons(){
   for(const w of WEAPONS){const b=document.createElement('button');b.textContent=w.name;
     b.className=w.id===state.weapon?'on':'';b.onclick=async()=>{state.weapon=w.id;renderWeapons();await attachWeapon();updateNow();};el.appendChild(b);}
 }
-function renderCats(){
-  const el=document.getElementById('cats');el.innerHTML='';
-  for(const [id,cat] of Object.entries(CATS)){const b=document.createElement('button');b.textContent=cat.name;
-    b.className=id===state.cat?'on':'';b.onclick=async()=>{state.cat=id;renderCats();renderCands();await playCandidate();};el.appendChild(b);}
-}
-function renderCands(){
-  document.getElementById('candTitle').textContent=CATS[state.cat].name+' candidates';
-  const el=document.getElementById('cands');el.innerHTML='';
-  for(const c of CATS[state.cat].cands){const b=document.createElement('button');
-    b.innerHTML=c.name+'<small>'+c.sub+(state.picks[state.cat]===c.id?' · your pick':'')+'</small>';
-    b.className=(c.id===state.cand[state.cat]?'on ':'')+(state.picks[state.cat]===c.id?'pick':'');
-    b.onclick=async()=>{state.cand[state.cat]=c.id;state.picks[state.cat]=c.id;updatePicks();await playCandidate();};
-    el.appendChild(b);}
+function pickText(id){const cat=CATS[id],p=state.picks[id];return cat.name+' pick: '+(p?cat.cands.find(c=>c.id===p).name+' ('+p+')':'none yet');}
+async function copyText(text){try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}catch(e){document.getElementById('copied').textContent=text;}}
+function renderChoices(){
+  const el=document.getElementById('choices');el.innerHTML='';
+  for(const [id,cat] of Object.entries(CATS)){
+    const row=document.createElement('div');row.className='pickRow';
+    const lab=document.createElement('span');lab.className='catName';lab.textContent=cat.name;row.appendChild(lab);
+    const sel=document.createElement('select');sel.dataset.cat=id;sel.setAttribute('aria-label',cat.name);
+    const ph=document.createElement('option');ph.value='';ph.textContent='Choose…';sel.appendChild(ph);
+    for(const c of cat.cands){const o=document.createElement('option');o.value=c.id;o.textContent=c.name+' — '+c.sub;sel.appendChild(o);}
+    sel.value=state.picks[id]||'';
+    sel.onchange=async()=>{state.cat=id;state.cand[id]=sel.value||null;state.picks[id]=sel.value||null;updatePicks();await playCandidate();};
+    row.appendChild(sel);
+    const cp=document.createElement('button');cp.className='copyOne';cp.textContent='Copy';cp.dataset.copyCat=id;
+    cp.onclick=()=>copyText(pickText(id));row.appendChild(cp);
+    el.appendChild(row);
+  }
 }
 function updatePicks(){
   document.getElementById('picks').innerHTML=Object.entries(CATS).map(([id,cat])=>{
@@ -513,12 +521,7 @@ document.getElementById('dummy').onchange=async e=>{
   }
   if(dummy)dummy.wrap.visible=e.target.checked;
 };
-document.getElementById('copy').onclick=async()=>{
-  const text=Object.entries(CATS).map(([id,cat])=>{
-    const p=state.picks[id];return cat.name+' pick: '+(p?cat.cands.find(c=>c.id===p).name+' ('+p+')':'none yet');}).join('\n');
-  try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}
-  catch(e){document.getElementById('copied').textContent=text;}
-};
+document.getElementById('copy').onclick=()=>copyText(Object.keys(CATS).map(pickText).join('\n'));
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
@@ -527,7 +530,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);
   const speed=+document.getElementById('speed').value;
   if(current){
-    if(current.active)current.active.timeScale=speed;
+    if(current.active&&current.active!==current.actions.__idle)current.active.timeScale=speed;
     // Undo last frame's finger overlay first: clips only carry some finger
     // bones, so unmatched fingers are never reset by the mixer and the
     // curl would accumulate into spinning. Absolute pose every frame.
@@ -545,6 +548,6 @@ function frame(){
   renderer.render(scene,camera);
 }
 window.__combatlab={state,playCandidate,buildCharacter,attachWeapon,controls,camera,setCam,get current(){return current;}};
-renderChars();renderWeapons();renderCats();renderCands();updatePicks();
+renderChars();renderWeapons();renderChoices();updatePicks();
 buildCharacter().then(async()=>{await playCandidate();frame();}).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>
