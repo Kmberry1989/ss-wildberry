@@ -203,27 +203,27 @@ stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fd4e6);
-scene.fog = new THREE.Fog(0x9fd4e6, 330, 780);
+scene.fog = new THREE.Fog(0x9fd4e6, 700, 1700);
 
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1600);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 4200);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.49;
 controls.minDistance = 8;
-controls.maxDistance = 360;
+controls.maxDistance = 860;
 controls.target.set(0, 1, 0);
 
 function frameCamera() {
   const a = innerWidth / innerHeight;
   if (a < 0.8) { // portrait: wider fov + tilted overview so all 7 floating islands fit
-    camera.position.set(-17, 202, 164);
+    camera.position.set(-44, 530, 430);
     controls.target.set(0, 5, 0);
   } else if (a < 1.2) {
-    camera.position.set(-20, 68, 140);
+    camera.position.set(-52, 180, 366);
     controls.target.set(0, 7, 0);
   } else { // wide: lower cinematic overview, islands large in frame
-    camera.position.set(-30, 54, 124);
+    camera.position.set(-78, 142, 325);
     controls.target.set(0, 7, 0);
   }
 }
@@ -268,7 +268,7 @@ const skyMat = new THREE.ShaderMaterial({
       #include <colorspace_fragment>
     }`
 });
-const skyDome = new THREE.Mesh(new THREE.SphereGeometry(720, 64, 32), skyMat);
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2000, 64, 32), skyMat);
 skyDome.frustumCulled = false;
 scene.add(skyDome);
 
@@ -291,8 +291,8 @@ let cloudMat;
       puff.scale.set(r*1.25, r*0.62, r); // flat-ish bottoms, soft tops
       cloud.add(puff);
     }
-    const a = rnd()*Math.PI*2, rad = 150 + rnd()*80;
-    cloud.position.set(Math.cos(a)*rad, 36 + rnd()*22, Math.sin(a)*rad);
+    const a = rnd()*Math.PI*2, rad = 420 + rnd()*340;
+    cloud.position.set(Math.cos(a)*rad, 78 + rnd()*55, Math.sin(a)*rad);
     cloud.rotation.y = rnd()*Math.PI;
     cloud.userData.speed = 0.5 + rnd()*0.8;
     clouds.add(cloud);
@@ -301,14 +301,18 @@ let cloudMat;
 scene.add(clouds);
 
 // ---------- stylized water ----------
+// Multi-scale Gerstner swell + domain-warped procedural noise detail:
+// irrational wavelength ratios and two-scale noise break any visible tiling.
+const ISLAND_XZ = [[0,143],[-132,33],[-99,-99],[11,-151],[113,-99],[143,11],[102,110]];
 const waterUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
   uTime: { value: 0 }, uAmp: { value: 1 },
   uDeep: { value: new THREE.Color(0x0d5a78) },
-  uShallow: { value: new THREE.Color(0x1783a6) },
+  uShallow: { value: new THREE.Color(0x1a8cb4) },
   uSky: { value: new THREE.Color(0x9fd4e6) },
-  uSunDir: { value: new THREE.Vector3(30,45,20).normalize() }
+  uSunDir: { value: new THREE.Vector3(30,45,20).normalize() },
+  uIslands: { value: ISLAND_XZ.map(([x,z]) => new THREE.Vector2(x,z)) }
 }]);
-const waterGeo = new THREE.PlaneGeometry(760, 760, 190, 190);
+const waterGeo = new THREE.PlaneGeometry(2300, 2300, 256, 256);
 waterGeo.rotateX(-Math.PI / 2);
 const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
   uniforms: waterUniforms, fog: true,
@@ -320,7 +324,7 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
       float k = 6.28318 / len;
       float c = sqrt(9.8 / k);
       vec2 d = normalize(dir);
-      float f = k * (dot(d, p.xz) - c * uTime);
+      float f = k * (dot(d, p.xz) - c * uTime) + 0.85*sin(p.x*0.021 + p.z*0.013) + 0.55*sin(p.z*0.017 - p.x*0.009);
       float a = steep / k;
       tang += vec3(-d.x*d.x*steep*sin(f), d.x*steep*cos(f), -d.x*d.y*steep*sin(f));
       binorm += vec3(-d.x*d.y*steep*sin(f), d.y*steep*cos(f), -d.y*d.y*steep*sin(f));
@@ -329,11 +333,13 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
     void main(){
       vec3 p = position;
       vec3 tang = vec3(1.0,0.0,0.0), binorm = vec3(0.0,0.0,1.0);
-      p += gerstner(vec2(1.0,0.3), 0.10, 26.0, position, tang, binorm);
-      p += gerstner(vec2(-0.7,1.0), 0.08, 17.0, position, tang, binorm);
-      p += gerstner(vec2(0.4,-1.0), 0.06, 11.0, position, tang, binorm);
-      p += gerstner(vec2(1.0,1.0), 0.045, 6.5, position, tang, binorm);
-      p += gerstner(vec2(-1.0,-0.4), 0.03, 4.2, position, tang, binorm);
+      // long swell first (visible crests), then chop at irrational ratios
+      p += gerstner(vec2(0.94,0.34), 0.055, 58.0, position, tang, binorm);
+      p += gerstner(vec2(-0.57,0.82), 0.045, 37.7, position, tang, binorm);
+      p += gerstner(vec2(0.31,-0.95), 0.038, 23.3, position, tang, binorm);
+      p += gerstner(vec2(-0.88,-0.47), 0.028, 13.7, position, tang, binorm);
+      p += gerstner(vec2(0.72,0.69), 0.018, 7.9, position, tang, binorm);
+      p += gerstner(vec2(-0.21,0.98), 0.011, 4.6, position, tang, binorm);
       vNormal = normalize(cross(binorm, tang));
       p.y *= uAmp; vCrest = p.y;
       vec4 wp = modelMatrix * vec4(p,1.0);
@@ -343,25 +349,69 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
       #include <fog_vertex>
     }`,
   fragmentShader: `
-    uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSky; uniform vec3 uSunDir; uniform float uTime; uniform float uAmp;
+    uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSky; uniform vec3 uSunDir;
+    uniform float uTime; uniform float uAmp; uniform vec2 uIslands[7];
     varying vec3 vNormal; varying vec3 vWorld; varying float vCrest;
     #include <fog_pars_fragment>
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float vnoise(vec2 p){
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f*f*(3.0-2.0*f);
+      return mix(mix(hash(i), hash(i+vec2(1,0)), u.x),
+                 mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+    }
+    float fbm(vec2 p){
+      float v = 0.0, a = 0.55;
+      for (int i = 0; i < 3; i++) {
+        v += a * vnoise(p);
+        p = mat2(1.62, 1.18, -1.18, 1.62) * p + vec2(11.3, 7.1);
+        a *= 0.52;
+      }
+      return v;
+    }
     void main(){
+      vec2 xz = vWorld.xz;
+      float camDist = length(cameraPosition - vWorld);
+      float detailFade = exp(-camDist / 260.0);          // fine detail only up close
+      float midFade = exp(-camDist / 620.0);
+      // domain-warped noise so no direction or period repeats
+      vec2 warp = vec2(fbm(xz*0.016 + uTime*0.021), fbm(xz*0.016 + vec2(5.2,1.3) - uTime*0.017));
+      vec2 wxz = xz + (warp - 0.5) * 26.0;
+      float patchN = fbm(xz*0.0045 + vec2(uTime*0.004, -uTime*0.003));   // large colour patches
+      float midN  = fbm(wxz*0.055 - uTime*0.05);
+      float fineN = detailFade > 0.02 ? fbm(wxz*0.21 + uTime*0.09) : midN;
+      // normal detail from noise gradient (two scales, warped)
+      float e = 1.35;
+      float hC = vnoise(wxz*0.35 + uTime*0.16) + midN*0.7;
+      float hX = vnoise((wxz+vec2(e,0.0))*0.35 + uTime*0.16) + midN*0.7;
+      float hZ = vnoise((wxz+vec2(0.0,e))*0.35 + uTime*0.16) + midN*0.7;
       vec3 n = normalize(vNormal);
-      // fine ripple detail
-      float rip = sin(vWorld.x*1.7 + uTime*1.6) * sin(vWorld.z*1.9 - uTime*1.3);
-      n = normalize(n + vec3(rip*0.045, 0.0, rip*0.04));
+      float nAmt = 0.16*midFade + 0.10*detailFade;
+      n = normalize(n + vec3((hC-hX)*nAmt*2.4, 0.0, (hC-hZ)*nAmt*2.4));
       vec3 viewDir = normalize(cameraPosition - vWorld);
       float fres = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
       float crestN = vCrest / max(uAmp, 0.001);
-      vec3 col = mix(uDeep, uShallow, clamp(crestN*0.8 + 0.45, 0.0, 1.0));
-      col = mix(col, uSky, fres*0.34);
+      vec3 col = mix(uDeep, uShallow, clamp(crestN*0.55*exp(-camDist/520.0) + patchN*0.85 - 0.08, 0.0, 1.0));
+      col = mix(col, uShallow*1.12, smoothstep(0.55, 0.85, midN) * 0.22 * midFade);
+      col = mix(col, uSky, fres*0.32);
       vec3 hv = normalize(viewDir + uSunDir);
-      float spec = pow(max(dot(n, hv), 0.0), 140.0);
-      col += vec3(1.0,0.92,0.75) * spec * 0.7;
-      float foam = smoothstep(0.52, 0.67, crestN + rip*0.05);
-      col = mix(col, vec3(0.96,0.99,1.0), foam*0.16);
-      float horizonMelt = smoothstep(280.0, 620.0, length(cameraPosition - vWorld));
+      float spec = pow(max(dot(n, hv), 0.0), 160.0);
+      float glint = smoothstep(0.72, 0.95, fineN) * detailFade;
+      col += vec3(1.0,0.92,0.75) * (spec*0.65 + glint*spec*2.2);
+      // whitecap foam: crest height broken up by warped noise at two scales
+      float foamN = fbm(wxz*0.09 + uTime*0.07) * 0.65 + fineN * 0.35;
+      float foam = smoothstep(1.08, 1.38, crestN + (foamN-0.5)*0.65) * (0.35 + 0.65*midFade);
+      // shoreline foam ring around each floating island shadow pool
+      float shore = 0.0;
+      for (int i = 0; i < 7; i++) {
+        float d = length(xz - uIslands[i]);
+        float ring = smoothstep(21.5, 18.0, d) * smoothstep(13.5, 16.5, d);
+        shore = max(shore, ring);
+      }
+      float shoreFoam = shore * smoothstep(0.45, 0.8, fineN)
+                      * (0.55 + 0.45*sin(uTime*0.9 + patchN*9.0));
+      col = mix(col, vec3(0.96,0.99,1.0), clamp(foam*0.3 + shoreFoam*0.38, 0.0, 0.65));
+      float horizonMelt = smoothstep(700.0, 1550.0, camDist);
       col = mix(col, uSky, horizonMelt * 0.85);
       gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
@@ -373,13 +423,13 @@ scene.add(water);
 
 // ---------- weather ----------
 const WEATHER = {
-  clear:  { fog:[330,780], fogC:0x9fd4e6, horizon:0x9fd4e6, mid:0x7abfe1, zenith:0x438dcf, sun:2.6, hemi:1.5, cloud:0xffffff, cloudSpeed:1, rain:0, amp:1, wind:1 },
-  cloudy: { fog:[270,700], fogC:0xaebfca, horizon:0xaebfca, mid:0x8fa9ba, zenith:0x5f7f96, sun:1.7, hemi:1.2, cloud:0xc9d2d8, cloudSpeed:1.6, rain:0, amp:1.15, wind:1.4 },
-  rain:   { fog:[210,620], fogC:0x8ba3b2, horizon:0x8ba3b2, mid:0x6d8798, zenith:0x47657a, sun:1.1, hemi:1.0, cloud:0x93a3ad, cloudSpeed:2.4, rain:0.65, amp:1.45, wind:2 },
-  storm:  { fog:[160,540], fogC:0x66798a, horizon:0x66798a, mid:0x4d6174, zenith:0x2e4356, sun:0.75, hemi:0.85, cloud:0x5d6b76, cloudSpeed:3.6, rain:1, amp:1.9, wind:3 }
+  clear:  { fog:[700,1700], fogC:0x9fd4e6, horizon:0x9fd4e6, mid:0x7abfe1, zenith:0x438dcf, sun:2.6, hemi:1.5, cloud:0xffffff, cloudSpeed:1, rain:0, amp:1, wind:1 },
+  cloudy: { fog:[580,1500], fogC:0xaebfca, horizon:0xaebfca, mid:0x8fa9ba, zenith:0x5f7f96, sun:1.7, hemi:1.2, cloud:0xc9d2d8, cloudSpeed:1.6, rain:0, amp:1.15, wind:1.4 },
+  rain:   { fog:[460,1340], fogC:0x8ba3b2, horizon:0x8ba3b2, mid:0x6d8798, zenith:0x47657a, sun:1.1, hemi:1.0, cloud:0x93a3ad, cloudSpeed:2.4, rain:0.65, amp:1.45, wind:2 },
+  storm:  { fog:[350,1180], fogC:0x66798a, horizon:0x66798a, mid:0x4d6174, zenith:0x2e4356, sun:0.75, hemi:0.85, cloud:0x5d6b76, cloudSpeed:3.6, rain:1, amp:1.9, wind:3 }
 };
 let weatherName = 'clear';
-const wCur = { fogNear:330, fogFar:780, sun:2.6, hemi:1.5, cloudSpeed:1, rain:0, amp:1, wind:1,
+const wCur = { fogNear:700, fogFar:1700, sun:2.6, hemi:1.5, cloudSpeed:1, rain:0, amp:1, wind:1,
   fogC:new THREE.Color(0x9fd4e6), horizon:new THREE.Color(0x9fd4e6), mid:new THREE.Color(0x7abfe1),
   zenith:new THREE.Color(0x438dcf), cloud:new THREE.Color(0xffffff) };
 let wTarget = WEATHER.clear;
@@ -788,13 +838,13 @@ function makeLabel(text) {
 
 // ---------- world data ----------
 const ISLANDS = [
-  { id: 'castleberry', name: 'Castleberry Cove', file: 'island-castleberry-cove.glb', pos: [0, 52] },
-  { id: 'sandy',       name: 'Sandy Steps Isle', file: 'island-sandy-steps-isle.glb', pos: [-48, 12] },
-  { id: 'bigleaf',     name: 'Bigleaf Bluff',    file: 'island-bigleaf-bluff.glb',    pos: [-36, -36] },
-  { id: 'gemshine',    name: 'Gemshine Cay',     file: 'island-gemshine-cay.glb',     pos: [4, -55] },
-  { id: 'snowcap',     name: 'Snowcap Nook',     file: 'island-snowcap-nook.glb',     pos: [41, -36] },
-  { id: 'skullbone',   name: 'Skullbone Bay',    file: 'island-skullbone-bay.glb',    pos: [52, 4] },
-  { id: 'lava',        name: 'Lava Lump',        file: 'island-lava-lump.glb',        pos: [37, 40] },
+  { id: 'castleberry', name: 'Castleberry Cove', file: 'island-castleberry-cove.glb', pos: [0, 143] },
+  { id: 'sandy',       name: 'Sandy Steps Isle', file: 'island-sandy-steps-isle.glb', pos: [-132, 33] },
+  { id: 'bigleaf',     name: 'Bigleaf Bluff',    file: 'island-bigleaf-bluff.glb',    pos: [-99, -99] },
+  { id: 'gemshine',    name: 'Gemshine Cay',     file: 'island-gemshine-cay.glb',     pos: [11, -151] },
+  { id: 'snowcap',     name: 'Snowcap Nook',     file: 'island-snowcap-nook.glb',     pos: [113, -99] },
+  { id: 'skullbone',   name: 'Skullbone Bay',    file: 'island-skullbone-bay.glb',    pos: [143, 11] },
+  { id: 'lava',        name: 'Lava Lump',        file: 'island-lava-lump.glb',        pos: [102, 110] },
 ];
 const ISLAND_W = 27;      // island width in world units
 const DOCK_DIST = 24.5;
@@ -1033,7 +1083,7 @@ async function build() {
 
   // sharks circling open water
   const sharks = [];
-  [[0, 0, 25, 0.055, 0], [72, -58, 19, -0.07, 2.4]].forEach(([cx, cz, r, sp, a0]) => {
+  [[0, 0, 66, 0.022, 0], [198, -160, 50, -0.03, 2.4]].forEach(([cx, cz, r, sp, a0]) => {
     const s = makeCreature('shark', 4.5);
     s.cx = cx; s.cz = cz; s.radius = r; s.speed = sp; s.angle = a0;
     scene.add(s.holder); sharks.push(s);
@@ -1274,8 +1324,8 @@ async function build() {
     }
     // whale
     {
-      whale.angle += dt * 0.03;
-      const R = 62;
+      whale.angle += dt * 0.018;
+      const R = 170;
       const x = Math.cos(whale.angle) * R, z = Math.sin(whale.angle) * R;
       if (whale.forceBreach > 0) whale.forceBreach -= dt;
       const breachCyc = whale.forceBreach > 0 ? 0.78 + (1 - whale.forceBreach / 2.4) * 0.22 : (t % 28) / 28;
@@ -1284,8 +1334,8 @@ async function build() {
       const dive = breaching && breachCyc > 0.93 ? (breachCyc - 0.93) / 0.07 : 0;
       // breach near the boat every other cycle: ease the circuit centre toward it
       const nearBoat = Math.floor(t / 28) % 2 === 0 || whale.forceBreach > 0;
-      const cx = nearBoat ? boat.position.x + Math.cos(whale.angle) * 30 : x;
-      const cz = nearBoat ? boat.position.z + Math.sin(whale.angle) * 30 : z;
+      const cx = nearBoat ? boat.position.x + Math.cos(whale.angle) * 38 : x;
+      const cz = nearBoat ? boat.position.z + Math.sin(whale.angle) * 38 : z;
       const wx = breaching || whale.blend > 0 ? cx : x, wz = breaching || whale.blend > 0 ? cz : z;
       whale.blend = THREE.MathUtils.clamp((whale.blend || 0) + (breaching ? dt * 0.25 : -dt * 0.08), 0, 1);
       const px = x + (wx - x) * whale.blend, pz = z + (wz - z) * whale.blend;
@@ -1458,7 +1508,7 @@ function sailTo(island) {
   const midB = baseMid.clone().sub(perp.clone().multiplyScalar(from.distanceTo(to) * 0.2));
   const mid = clearance(midA) >= clearance(midB) ? midA : midB;
   const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
-  sailing = { island, curve, t: 0, dur: THREE.MathUtils.clamp(from.distanceTo(to) / 7.5, 4.5, 9) };
+  sailing = { island, curve, t: 0, dur: THREE.MathUtils.clamp(from.distanceTo(to) / 17, 6.5, 14) };
   crew.kyle.play('walk'); crew.vickie.play('idle'); crew.rochelle.play('wave');
   dispatchEvent(new CustomEvent('wb:sail',{detail:{island:island.id}}));
 }
@@ -1533,7 +1583,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.1);
   elapsed += dt;
 
-  waterUniforms.uTime.value = elapsed * (0.8 + wCur.amp*0.25);
+  waterUniforms.uTime.value = elapsed;
   updateWeather(dt);
   skyDome.position.copy(camera.position);
   // floating islands: gentle independent bob + slow sway; labels ride along
@@ -1553,7 +1603,7 @@ function animate() {
   for (const cloud of clouds.children) {
     cloud.visible = cloud.position.distanceTo(camera.position) > 62; // never block the view
     cloud.position.x += cloud.userData.speed * wCur.cloudSpeed * dt;
-    if (cloud.position.x > 250) cloud.position.x = -250;
+    if (cloud.position.x > 780) cloud.position.x = -780;
   }
 
   if (boat) {
@@ -1574,10 +1624,18 @@ function animate() {
         arrive(sailing.island);
       }
     }
-    // bobbing
-    boat.position.y = Math.sin(elapsed * 1.4) * 0.18;
-    boat.rotation.z = Math.sin(elapsed * 1.1) * 0.025 * wCur.wind + (window.__wbBoatRock||0);
-    boat.rotation.x = Math.cos(elapsed * 0.9) * 0.018 * wCur.wind;
+    // bobbing synced approx to the shader swell components
+    const swellH = (x, z) => {
+      const c1 = Math.sqrt(9.8 / (6.28318 / 58.0)), c2 = Math.sqrt(9.8 / (6.28318 / 37.7));
+      return 0.51 * Math.sin((6.28318/58.0) * ((0.94*x + 0.34*z) - c1 * elapsed))
+           + 0.27 * Math.sin((6.28318/37.7) * ((-0.57*x + 0.82*z) - c2 * elapsed));
+    };
+    const bh = swellH(boat.position.x, boat.position.z);
+    const bhF = swellH(boat.position.x + Math.sin(boat.rotation.y)*4, boat.position.z + Math.cos(boat.rotation.y)*4);
+    const bhS = swellH(boat.position.x + Math.cos(boat.rotation.y)*3, boat.position.z - Math.sin(boat.rotation.y)*3);
+    boat.position.y = bh * 0.42 * wCur.amp + Math.sin(elapsed * 1.4) * 0.07;
+    boat.rotation.z = Math.sin(elapsed * 1.1) * 0.02 * wCur.wind + (bhS - bh) * 0.05 * wCur.amp + (window.__wbBoatRock||0);
+    boat.rotation.x = Math.cos(elapsed * 0.9) * 0.014 * wCur.wind + (bh - bhF) * 0.045 * wCur.amp;
     // cinematic chase camera while sailing: low side angle, island ahead
     if (sailing) {
       const u2 = Math.min(sailing.t / sailing.dur, 1);
@@ -1614,7 +1672,7 @@ function animate() {
     } else if (idleBlend > 0.02 && !sailing) {
       const a = innerWidth / innerHeight;
       const camDist = camera.position.distanceTo(controls.target);
-      const overview = camDist > 62;
+      const overview = camDist > 110;
       const wantTarget = overview ? new THREE.Vector3(0, 7, 0)
         : new THREE.Vector3(currentIsland.pos[0], 5, currentIsland.pos[1])
             .lerp(boat.position.clone().setY(5), 0.35);
@@ -1625,8 +1683,8 @@ function animate() {
       const cos = Math.cos(ang), sin = Math.sin(ang);
       const nx = off.x * cos - off.z * sin, nz = off.x * sin + off.z * cos;
       off.x = nx; off.z = nz;
-      const wantR = overview ? (a < 0.8 ? 274 : a < 1.2 ? 158 : 130) : 50;
-      const wantH = overview ? (a < 0.8 ? 198 : a < 1.2 ? 70 : 56 + Math.sin(elapsed*0.07)*5)
+      const wantR = overview ? (a < 0.8 ? 715 : a < 1.2 ? 413 : 341) : 50;
+      const wantH = overview ? (a < 0.8 ? 517 : a < 1.2 ? 183 : 147 + Math.sin(elapsed*0.07)*9)
                              : 23 + Math.sin(elapsed*0.11)*2.5;
       const horiz = Math.hypot(off.x, off.z) || 1;
       const wantHoriz = Math.sqrt(Math.max(wantR*wantR - Math.pow(wantH - controls.target.y, 2), 100));
@@ -1648,16 +1706,16 @@ function animate() {
       .sort((x, y) => x.dist - y.dist);
     for (const { isl, dist } of byDist) {
       const portrait = innerWidth / innerHeight < 0.8;
-      const h = THREE.MathUtils.clamp(dist * (portrait ? 0.042 : 0.023), 0.3, portrait ? 7.6 : 2.7) * labelScale;
+      const h = THREE.MathUtils.clamp(dist * (portrait ? 0.045 : 0.027), 0.3, portrait ? 17 : 7.4) * labelScale;
       isl.label.scale.set(h * isl.label.userData.aspect, h, 1);
       let op = THREE.MathUtils.clamp((dist - 12) / 18, 0, 1) * (1 - idleBlend * 0.4)
-        * THREE.MathUtils.clamp(1.35 - dist / 190, 0.25, 1);
+        * THREE.MathUtils.clamp(1.6 - dist / 520, 0.7, 1);
       // declutter: fade a label that would overlap a nearer one on screen
       const v = isl.label.position.clone().project(camera);
       const px = (v.x * 0.5 + 0.5) * innerWidth, py = (-v.y * 0.5 + 0.5) * innerHeight;
       const wPx = h * isl.label.userData.aspect / Math.max(dist, 1) *
         (innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)));
-      if (px < wPx/2 + 96 || px > innerWidth - wPx/2 - 84 || py < 92 || py > innerHeight - 64) {
+      if (px < wPx/2 + 6 || px > innerWidth - wPx/2 - 6 || py < 76 || py > innerHeight - 56) {
         op = 0; // label would clip the screen edge / HUD
       } else if (v.z < 1 && placed.some(q => Math.abs(q.x - px) < (q.w + wPx) * 0.56 && Math.abs(q.y - py) < 42)) {
         op = 0;
