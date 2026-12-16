@@ -353,7 +353,7 @@ async function buildCharacter(){
 async function playCandidate(){
   if(!current)return;
   const id=state.cand[state.cat];
-  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;current.active=current.actions.__idle;updateNow();return;}
+  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;if(current.actions.__idle)current.actions.__idle.fadeIn(.15).play();current.active=current.actions.__idle;updateNow();return;}
   let action=current.actions[id];
   if(!action){
     const entry=await loadClip(id);
@@ -363,6 +363,7 @@ async function playCandidate(){
   if(!action)return;
   action.reset();applyTrim(action,state.cat+':'+id);
   action.fadeIn(.15).play();
+  if(current.actions.__idle&&current.actions.__idle!==action)current.actions.__idle.fadeOut(.15); // idle head-look must not bleed into clips
   if(current.oneShot&&current.oneShot!==action)current.oneShot.fadeOut(.15);
   current.oneShot=action;current.active=action;
   updateNow();

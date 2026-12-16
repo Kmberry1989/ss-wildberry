@@ -786,6 +786,7 @@ async function playId(id,loop=false,trimKey=null){
   if(trimKey)applyTrim(action,trimKey);
   else{action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;}
   action.fadeIn(.12).play();
+  if(current.actions.__idle&&current.actions.__idle!==action)current.actions.__idle.fadeOut(.12); // idle head-look must not bleed into clips
   if(current.oneShot&&current.oneShot!==action)current.oneShot.fadeOut(.12);
   current.oneShot=action;current.active=action;
   return action;
@@ -794,7 +795,7 @@ async function playCandidate(){
   comboToken++;
   if(!current)return;
   const id=state.cand[state.cat];
-  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;current.active=current.actions.__idle;updateNow();return;}
+  if(!id){if(current.oneShot)current.oneShot.fadeOut(.15);current.oneShot=null;if(current.actions.__idle)current.actions.__idle.fadeIn(.15).play();current.active=current.actions.__idle;updateNow();return;}
   const candDef=CATS[state.cat].cands.find(c=>c.id===id);
   const loop=document.getElementById('loop').checked||(candDef&&candDef.loop);
   await playId(id,loop,state.cat+':'+id);
@@ -818,7 +819,7 @@ async function playCombo(){
     const _t=trimOf(state.cat+':'+id);const waitMs=Math.max(280,action.getClip().duration*(_t.e-_t.s)/100/speed*0.92*1000);
     await new Promise(r=>setTimeout(r,waitMs));
   }
-  if(token===comboToken&&current.oneShot)current.oneShot.fadeOut(.25);
+  if(token===comboToken&&current.oneShot){current.oneShot.fadeOut(.25);if(current.actions.__idle)current.actions.__idle.fadeIn(.25).play();current.active=current.actions.__idle;}
 }
 function updateNow(){
   const cand=CATS[state.cat].cands.find(c=>c.id===state.cand[state.cat]);
