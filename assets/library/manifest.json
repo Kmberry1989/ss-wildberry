@@ -1,6 +1,6 @@
 {
   "count": 159,
-  "totalBytes": 14828988,
+  "totalBytes": 14936812,
   "categories": {
     "boats": 41,
     "characters": 13,
@@ -190,7 +190,7 @@
     },
     {
       "path": "assets/library/characters/npc/pirate_4.glb",
-      "bytes": 275084
+      "bytes": 279396
     },
     {
       "path": "assets/library/characters/npc/skeleton_edward.glb",
@@ -218,11 +218,11 @@
     },
     {
       "path": "assets/library/characters/players/skeleton_kyle.glb",
-      "bytes": 193852
+      "bytes": 240308
     },
     {
       "path": "assets/library/characters/players/skeleton_rochelle.glb",
-      "bytes": 176432
+      "bytes": 233488
     },
     {
       "path": "assets/library/characters/players/skeleton_vickie.glb",
