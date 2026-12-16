@@ -35,7 +35,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="stage">
- <div class="chip" id="title">Boardwalk Runner<small>Swipe up to dive · swipe down to roll · swipe sideways for lanes</small></div>
+ <div class="chip" id="title">Boardwalk Runner<small>Swipe up to jump · swipe down to roll · swipe sideways for lanes</small></div>
  <div id="crew">
   <span class="tab" data-crew="0">Mom</span>
   <span class="tab on" data-crew="1">Son</span>
@@ -49,7 +49,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
   <div class="row"><span class="tab" id="again">Run again</span></div>
  </div></div>
  <span class="tab" id="mute">Sound on</span>
- <div id="hint">Swipe up dive · down roll · sideways lanes</div>
+ <div id="hint">Swipe up jump · down roll · sideways lanes</div>
  <div id="loading">Loading the crew</div>
 </div>
 <script type="module">
@@ -60,11 +60,11 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // Kyle Runner Lab picks Dec 16, played as-is (no rig overlays;
 // arms pump naturally with the corrected retarget delta below):
-// Run run_standard, Jump/Dive run_to_dive, Roll run_to_roll,
+// Run run_standard, Jump/Dive library/double-agent/jump_over, Roll roll,
 // Stumble stumble_back, Celebrate Butterfly Twirl.
 const CELEBRATE='library/double-agent/butterfly_twirl';
-const CLIPS=['idle','run_standard','run_to_dive',
- 'run_to_roll','slide_start','slide_loop','slide_exit',
+const CLIPS=['idle','run_standard','library/double-agent/jump_over',
+ 'roll','slide_start','slide_loop','slide_exit',
  'crouch_run','stumble_back','cheering','happy',CELEBRATE];
 const CREW=[
  {name:'Mom',file:'./assets/player_vickie.glb',height:1.62},
@@ -747,7 +747,7 @@ function startRun(){
   document.getElementById('card').style.display='none';
   playLoop(actor,runClip(),runRate(),true);
   updateScore();
-  showMsg('Go! Swipe up to dive, down to roll',1800);
+  showMsg('Go! Swipe up to jump, down to roll',1800);
 }
 function celebrate(milestone){
   // Butterfly Twirl from the front, zoomed in: camera arcs smoothly
@@ -767,11 +767,11 @@ function endRun(){
     Math.floor(distance)+' m · '+coinCount+' coins. The crew cheers you on — go again?';
   setTimeout(()=>{if(state==='over')document.getElementById('card').style.display='flex';},2600);
 }
-function doDive(){
+function doJump(){
   if(state==='ready'){startRun();return;}
   if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   airT=0;airDur=.95;airH=1.5;
-  playOnceFit(actor,'run_to_dive',airDur+.25);
+  playOnceFit(actor,'library/double-agent/jump_over',airDur+.25);
   sfx('jump');
 }
 function startLow(){
@@ -789,7 +789,7 @@ function endLow(){
 function doRoll(){
   if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   lowMode='roll';lowUntil=perf+820;
-  playOnceFit(actor,'run_to_roll',.85);
+  playOnceFit(actor,'roll',.85);
 }
 function switchLane(dir){
   if(state!=='run')return;
@@ -804,11 +804,11 @@ function stumble(kind){
   sfx('hit');
   updateScore();
   if(stumbles>=3){setTimeout(endRun,900);}
-  else showMsg(kind==='low'?'Oof! Swipe up to dive over those':'Bonk! Swipe down to roll under those',1500);
+  else showMsg(kind==='low'?'Oof! Swipe up to jump over those':'Bonk! Swipe down to roll under those',1500);
 }
 // ---------- input: full swipe (Kyle Dec 16) ----------
-// swipe left/right = lane, swipe up = dive, swipe down = roll.
-// Tap stays only as a start/dive fallback; no hold controls.
+// swipe left/right = lane, swipe up = jump, swipe down = roll.
+// Tap stays only as a start/jump fallback; no hold controls.
 const pointers=new Map();
 let downX=0,downY=0,downT=0,swiped=false;
 stage.addEventListener('pointerdown',e=>{
@@ -826,7 +826,7 @@ stage.addEventListener('pointermove',e=>{
     downX=e.clientX;downY=e.clientY; // allow chained lane swipes
   }else if(ay>36&&ay>ax){
     swiped=true;
-    if(dy<0)doDive();else doRoll();
+    if(dy<0)doJump();else doRoll();
     downX=e.clientX;downY=e.clientY;
   }
 });
@@ -835,7 +835,7 @@ function pointerUp(e){
   pointers.delete(e.pointerId);
   if(!swiped&&performance.now()-downT<350){
     if(state==='ready')startRun();
-    else if(state==='run')doDive();
+    else if(state==='run')doJump();
   }
 }
 stage.addEventListener('pointerup',pointerUp);
@@ -848,7 +848,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='ArrowDown'||e.code==='KeyS')doRoll();
   else if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
     e.preventDefault();
-    if(state==='ready')startRun();else doDive();
+    if(state==='ready')startRun();else doJump();
   }
   else if(e.code==='Enter'&&state!=='run')startRun();
 });
@@ -950,7 +950,7 @@ window.__runner={
   get clip(){return actor&&actor.current?actor.current.getClip().name:null;},
   get chatterVisible(){return !!(chatter&&chatter.visible);},
   get gullWingSides(){return gulls.length?gulls[0].userData.wings.map(w=>w.side):[];},
-  start:startRun,dive:doDive,roll:doRoll,slide:startLow,endSlide:endLow,
+  start:startRun,jump:doJump,dive:doJump,roll:doRoll,slide:startLow,endSlide:endLow,
   laneTo:n=>{lane=Math.min(2,Math.max(0,n));},
   spawnAhead:(kind,lanePick)=>{
     const group=kind==='high'?makeBoom():makeCrate(1);
