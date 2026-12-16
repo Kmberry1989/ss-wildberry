@@ -59,7 +59,8 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // Standard real clips from Kyle's library, played as-is (Kyle Dec 16:
-// no arm-tuck or other rig overlays in the runner):
+// no arm-tuck or other rig overlays in the runner; arms pump naturally
+// with the corrected retarget delta below):
 // run_standard (Standard_Run), run_to_dive (Run_To_Dive),
 // run_to_roll (Run_To_Rolling),
 // slide_start/loop/exit (ActionForge slide set), crouch_run (Crouch_Walk),
@@ -189,8 +190,10 @@ function retargetClip(model, restPose, entry) {
     for (const p of pairs) {
       const srcBone = srcBones.get(p.srcNorm);
       const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
-      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
-      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      // delta in the source rest frame, applied on the target rest pose.
+      // (World-frame delta raised the arms: run clips pumped at face height.)
+      const delta = srcRest.get(p.srcNorm).worldQ.clone().invert().multiply(srcWQ);
+      const desiredWorldQ = p.rest.worldQ.clone().multiply(delta);
       tgtWorldQ.set(p.norm, desiredWorldQ);
       const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
         ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
@@ -275,9 +278,8 @@ for(let i=0;i<SEG_N;i++){
       new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:1}));
     rope.position.set(sx>0?4.05:-4.05,.58,0);g.add(rope);
   }
-  // lantern post alternating sides every other segment
-  if(i%2===0){
-    const sx=(i%4===0?-1:1)*4.05;
+  // lantern posts in pairs, both sides, every other segment
+  if(i%2===0)for(const sx of[-4.05,4.05]){
     const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.1,8),woodDark);
     post.position.set(sx,1.05,-SEG/2+.4);post.castShadow=true;g.add(post);
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(.21,14,10),
@@ -287,33 +289,15 @@ for(let i=0;i<SEG_N;i++){
       new THREE.MeshStandardMaterial({color:0x1f7a8c,roughness:.7,flatShading:true}));
     cap.position.set(sx,2.46,-SEG/2+.4);cap.castShadow=true;g.add(cap);
   }
-  // bunting flags along one rail
-  if(i%3===1){
-    const sx=(i%2?1:-1)*4.05,cols=[0xd63a4e,0xe8a81c,0x1f8fa8,0x4da653];
+  // bunting flags along both rails, repeating pattern
+  if(i%3===1)for(const sx of[-4.05,4.05]){
+    const cols=[0xd63a4e,0xe8a81c,0x1f8fa8,0x4da653];
     for(let f=0;f<5;f++){
       const flag=new THREE.Mesh(new THREE.ConeGeometry(.16,.4,4),
         new THREE.MeshStandardMaterial({color:cols[f%4],roughness:.75,flatShading:true}));
       flag.position.set(sx,.78,-SEG/2+.7+f*1.15);
       flag.rotation.x=Math.PI;flag.scale.x=.35;g.add(flag);
     }
-  }
-  // blank wooden sign board occasionally
-  if(i%4===2){
-    const sx=(i%8===2?-1:1)*4.05;
-    const board=new THREE.Mesh(new THREE.BoxGeometry(.08,.62,1.15),
-      new THREE.MeshStandardMaterial({color:0xb07a45,roughness:.85}));
-    board.position.set(sx,1.28,0);board.castShadow=true;g.add(board);
-    const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.14,1.15),
-      new THREE.MeshStandardMaterial({color:0xd63a4e,roughness:.7}));
-    band.position.set(sx,1.42,0);g.add(band);
-  }
-  // side platform for props, alternating
-  if(i%2===1){
-    const sx=(i%4===1?-1:1)*5.45;
-    const pad=new THREE.Mesh(new THREE.BoxGeometry(2.1,.3,3.4),woodMat);
-    pad.position.set(sx,-.15,0);pad.receiveShadow=true;g.add(pad);
-    const pile=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,1.5,8),woodDark);
-    pile.position.set(sx,-.85,1.2);g.add(pile);
   }
   g.position.z=8-i*SEG;
   scene.add(g);segments.push(g);
@@ -534,7 +518,7 @@ let state='ready';
 let lane=1,laneX=0,playerY=0,airT=-1,airDur=.95,airH=1.45;
 let lowMode=null,lowUntil=0;
 let speed=BASE_SPEED,distance=0,coinCount=0,stumbles=0,invulnUntil=0,stumbleUntil=0;
-let spawnZ=-38,perf=0,speedOverride=0,chatterT=14,runTime=0;
+let spawnZ=-38,perf=0,speedOverride=0,chatterT=2,runTime=0;
 const scoreEl=document.getElementById('score');
 const msgEl=document.getElementById('msg');
 let msgTimer=0;
@@ -757,27 +741,19 @@ addEventListener('resize',resize);resize();
       if(o.isBone&&/wing/i.test(o.name))chatterWings.push({bone:o,base:o.quaternion.clone()});
     });
   }
-  const tikiProto=await loadProp('./assets/library/items/tiki_head.glb',1.6,true);
-  const chestProto=await loadProp('./assets/chest.glb',1.15,true);
-  const flagProto=await loadProp('./assets/flag_a.glb',2.6,true);
-  const wheelProto=await loadProp('./assets/wheel.glb',1.35,true);
-  const propMakers=[
-    ()=>tikiProto?tikiProto.clone():makePalm(),
-    ()=>makePalm(),
-    ()=>chestProto?chestProto.clone():makeCrate(1),
-    ()=>makeBarrel(),
-    ()=>flagProto?flagProto.clone():makePalm(),
-    ()=>makeCrate(1.15),
-    ()=>wheelProto?wheelProto.clone():makeBarrel(),
-    ()=>makeCannonballs()];
-  for(let i=0;i<16;i++){
-    const side=i%2?1:-1;
-    const prop=propMakers[i%propMakers.length]();
-    prop.position.x=side*5.45;
-    prop.position.y=0;
-    prop.position.z=-i*7-5;
-    prop.rotation.y=side>0?-.5:.5;
-    scene.add(prop);sideProps.push(prop);
+  // Coherent repeated dressing only (Kyle Dec 16: no random side
+  // scatter) — palm pairs on the side platforms, evenly spaced.
+  for(let i=0;i<8;i++)for(const side of[-1,1]){
+    const group=new THREE.Group();
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(2.1,.3,3.4),woodMat);
+    pad.position.y=-.15;pad.receiveShadow=true;group.add(pad);
+    for(const pz of[-1.2,1.2]){
+      const pile=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,1.5,8),woodDark);
+      pile.position.set(0,-.85,pz);group.add(pile);
+    }
+    const palm=makePalm();palm.rotation.y=side>0?-.35:.35;group.add(palm);
+    group.position.set(side*5.45,0,-i*14-7);
+    scene.add(group);sideProps.push(group);
   }
   const gullProto=await loadProp('./assets/seagull.glb',1.15,true);
   if(gullProto){
@@ -798,6 +774,8 @@ window.__runner={
   get lowMode(){return lowMode;},get speed(){return speed;},
   get obstacles(){return obstacles.length;},
   get ready(){return !!actor;},
+  get clip(){return actor&&actor.current?actor.current.getClip().name:null;},
+  get chatterVisible(){return !!(chatter&&chatter.visible);},
   start:startRun,dive:doDive,roll:doRoll,slide:startLow,endSlide:endLow,
   laneTo:n=>{lane=Math.min(2,Math.max(0,n));},
   spawnAhead:(kind,lanePick)=>{
@@ -909,7 +887,7 @@ function frame(now){
     if(chatter.visible){
       const t=now*.001;
       chatter.position.set(laneX-2.6+Math.sin(t*1.7)*.5,2.5+Math.sin(t*3.1)*.3,-2.5+Math.cos(t*.9)*1.2);
-      chatter.rotation.y=Math.PI+Math.sin(t*1.7)*.4;
+      chatter.rotation.y=Math.sin(t*1.7)*.35; // face the camera
       for(const w of chatterWings){
         w.bone.quaternion.copy(w.base);
         _q.setFromAxisAngle(_z,Math.sin(t*16)*.7);
