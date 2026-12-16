@@ -26,6 +26,10 @@ input[type=range]{flex:1;accent-color:#e0a83c}
 #copy{width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff}
 #copied{text-align:center;font-size:12.5px;min-height:16px;opacity:.9}
 @media(max-width:720px){#app{flex-direction:column}#stage{flex:none;height:48%}#panel{width:auto;flex:1}}
+.charGroup{width:100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin-top:2px}
+#chars{max-height:196px;overflow-y:auto;padding-right:2px}
+#stage canvas{touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
@@ -39,7 +43,7 @@ input[type=range]{flex:1;accent-color:#e0a83c}
   <div><h2 id="candTitle">Attack candidates</h2><div class="cands" id="cands"></div></div>
   <div class="row"><button id="replay">Replay</button></div>
   <div><h2>View</h2><div class="row" id="cams">
-    <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div></div>
+    <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
   <div><h2>Options</h2>
     <label><input type="checkbox" id="loop"> Loop</label>
     <label><input type="checkbox" id="dummy"> Target dummy</label>
@@ -53,6 +57,7 @@ input[type=range]{flex:1;accent-color:#e0a83c}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const CATS={
  attack:{name:'Attack',cands:[
@@ -78,11 +83,19 @@ const CATS={
   {id:'pistol_shoot',name:'Pistol Shoot',sub:'fire'}]}
 };
 const CHARS=[
- {id:'vickie',name:'Mom',file:'assets/player_vickie.glb'},
- {id:'kyle',name:'Son',file:'assets/player_kyle.glb'},
- {id:'rochelle',name:'Bonus Daughter',file:'assets/player_rochelle.glb'},
- {id:'pirate1',name:'Pirate 1',file:'assets/library/characters/npc/pirate_1.glb'},
- {id:'edward',name:'Skeleton Edward',file:'assets/skeleton_edward.glb'}];
+ {id:'vickie',name:'Mom',group:'Crew',file:'assets/library/characters/players/player_vickie.glb'},
+ {id:'kyle',name:'Son',group:'Crew',file:'assets/library/characters/players/player_kyle.glb'},
+ {id:'rochelle',name:'Bonus Daughter',group:'Crew',file:'assets/library/characters/players/player_rochelle.glb'},
+ {id:'sk-vickie',name:'Skeleton Mom',group:'Skeletons',file:'assets/library/characters/players/skeleton_vickie.glb'},
+ {id:'sk-kyle',name:'Skeleton Son',group:'Skeletons',file:'assets/library/characters/players/skeleton_kyle.glb'},
+ {id:'sk-rochelle',name:'Skeleton Bonus Daughter',group:'Skeletons',file:'assets/library/characters/players/skeleton_rochelle.glb'},
+ {id:'pirate1',name:'Pirate 1',group:'Pirates',file:'assets/library/characters/npc/pirate_1.glb'},
+ {id:'pirate2',name:'Pirate 2',group:'Pirates',file:'assets/library/characters/npc/pirate_2.glb'},
+ {id:'pirate3',name:'Pirate 3',group:'Pirates',file:'assets/library/characters/npc/pirate_3.glb'},
+ {id:'pirate4',name:'Pirate 4',group:'Pirates',file:'assets/library/characters/npc/pirate_4.glb'},
+ {id:'edward',name:'Skeleton Edward',group:'Pirates',file:'assets/library/characters/npc/skeleton_edward.glb'},
+ {id:'sk-pirate',name:'Skeleton Pirate',group:'Pirates',file:'assets/library/characters/npc/skeleton_pirate_1.glb'},
+ {id:'tribal',name:'Tribal 1',group:'Pirates',file:'assets/library/characters/npc/tribal_1.glb'}];
 const WEAPONS=[
  {id:'rapier',name:'Rapier',file:'assets/library/weapons/rapier.glb',fallback:'assets/library/items/item_scimitar.glb'},
  {id:'fencing',name:'Fencing',file:'assets/library/weapons/fencing.glb',fallback:'assets/library/items/item_dagger.glb'},
@@ -99,6 +112,12 @@ stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4e6);
 scene.fog=new THREE.Fog(0x9fd4e6,18,60);
 const camera=new THREE.PerspectiveCamera(45,1,.1,200);
+camera.position.set(0,1.3,3.9);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,.92,0);controls.enableDamping=true;controls.dampingFactor=.08;
+controls.minDistance=1.4;controls.maxDistance=9;controls.maxPolarAngle=1.54;controls.autoRotateSpeed=1.6;
+const CAM_PRESETS={side:[0,1.3,3.9],front:[3.9,1.3,0],three:[2.6,1.9,3.1]};
+function setCam(name){const p=CAM_PRESETS[name];if(!p)return;camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.92,0);controls.update();}
 scene.add(new THREE.HemisphereLight(0xeaf6ff,0x4a7a5a,1.6));
 const sun=new THREE.DirectionalLight(0xfff0d0,2.5);sun.position.set(6,9,5);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-6;sun.shadow.camera.right=6;sun.shadow.camera.top=6;sun.shadow.camera.bottom=-3;
@@ -296,7 +315,7 @@ async function buildCharacter(){
   if(!built){
     const gltf=await loader.loadAsync('./'+ch.file);
     const model=gltf.scene;forceOpaque(model);
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;if(/sword|blade|weapon/i.test(o.name)||(state.char==='pirate1'&&o.name==='geometry_0'))o.visible=false;}});
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;if(/sword|blade|weapon/i.test(o.name)||((state.char==='pirate1'||state.char==='pirate2')&&o.name==='geometry_0'))o.visible=false;}});
     const wrap=normalize(model,1.75);wrap.visible=false;
     const mixer=new THREE.AnimationMixer(model);
     const rest=snapshotRest(model);
@@ -346,7 +365,10 @@ function updateNow(){
 }
 function renderChars(){
   const el=document.getElementById('chars');el.innerHTML='';
-  for(const c of CHARS){const b=document.createElement('button');b.textContent=c.name;
+  let group=null;
+  for(const c of CHARS){
+    if(c.group!==group){group=c.group;const h=document.createElement('div');h.className='charGroup';h.textContent=group;el.appendChild(h);}
+    const b=document.createElement('button');b.textContent=c.name;
     b.className=c.id===state.char?'on':'';b.onclick=async()=>{state.char=c.id;renderChars();await buildCharacter();await playCandidate();};el.appendChild(b);}
 }
 function renderWeapons(){
@@ -373,9 +395,10 @@ function updatePicks(){
     const p=state.picks[id];return cat.name+' pick: <b>'+(p?cat.cands.find(c=>c.id===p).name:'none yet')+'</b>';}).join('<br>');
 }
 document.querySelectorAll('#cams button').forEach(b=>b.onclick=()=>{
-  state.cam=b.dataset.cam;
+  state.cam=b.dataset.cam;setCam(state.cam);
   document.querySelectorAll('#cams button').forEach(x=>x.classList.toggle('on',x===b));
 });
+document.getElementById('autorotate').onchange=e=>{controls.autoRotate=e.target.checked;};
 document.getElementById('replay').onclick=()=>playCandidate();
 document.getElementById('loop').onchange=()=>playCandidate();
 document.getElementById('speed').oninput=e=>{document.getElementById('speedVal').textContent=(+e.target.value).toFixed(2).replace(/0$/,'')+'x';};
@@ -419,17 +442,14 @@ function frame(){
       const a=(f.right?GRIP:REST)[f.joint-1]*(f.thumb?.55:1);
       _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
     }
-    current.wrap.rotation.y = state.cam==='front' ? 0.35 : Math.PI/2;
+    current.wrap.rotation.y = Math.PI/2;
     current.wrap.position.x = document.getElementById('dummy').checked ? -0.75 : 0;
   }
   if(dummy&&dummy.wrap.visible)dummy.mixer.update(dt);
-  if(state.cam==='side')camera.position.set(0,1.3,3.9);
-  else if(state.cam==='front')camera.position.set(0,1.3,3.9);
-  else camera.position.set(2.6,1.9,3.1);
-  camera.lookAt(0,.95,0);
+  controls.update();
   renderer.render(scene,camera);
 }
-window.__combatlab={state,playCandidate,buildCharacter,attachWeapon,get current(){return current;}};
+window.__combatlab={state,playCandidate,buildCharacter,attachWeapon,controls,camera,setCam,get current(){return current;}};
 renderChars();renderWeapons();renderCats();renderCands();updatePicks();
 buildCharacter().then(async()=>{await playCandidate();frame();}).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>
