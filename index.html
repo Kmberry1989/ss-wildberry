@@ -13,7 +13,8 @@
   #stage canvas { display: block; }
   .chip { position: fixed; z-index: 10; background: rgba(16,42,58,.82); color: #f4ecd8;
     border: 1px solid rgba(244,236,216,.35); border-radius: 12px; padding: 8px 12px; }
-  #title { top: calc(10px + env(safe-area-inset-top)); left: 10px; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+  #title { top: calc(10px + env(safe-area-inset-top)); left: 10px; padding:4px 8px; }
+  #title img { display:block; height:34px; width:auto; }
   #banner { top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     font-size: 17px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
   #banner.show { opacity: 1; }
@@ -32,7 +33,7 @@
   #loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
     background: #7fc4d8; color: #10303f; font-size: 17px; font-weight: 700; }
   @media (max-width: 560px) {
-    #title { font-size: 13px; padding: 7px 9px; }
+    #title img { height:26px; }
     #banner { top: calc(52px + env(safe-area-inset-top)); font-size: 15px; }
     #assetsBtn { font-size: 12px; padding: 7px 9px; }
   }
@@ -105,7 +106,7 @@
 </head>
 <body>
 <div id="stage"></div>
-<div id="title" class="chip">S.S. Wildberry</div>
+<div id="title" class="chip"><img src="./assets/hub/wordmark-v1.webp" alt="S.S. Wildberry"></div>
 <div id="banner" class="chip"></div>
 <button id="assetsBtn" class="chip">Assets</button>
 <div id="assets" class="chip"></div>
@@ -116,7 +117,6 @@
 </div>
 <div id="loading">Loading</div>
 <div id="hud2" class="chip">
-  <button id="roleChip">Role</button>
   <button id="roomChip">Room</button>
   <span id="coins">0 coins</span>
 </div>
@@ -144,13 +144,8 @@
   <button class="bigbtn" id="closeAlbum">Close</button>
 </div>
 <div id="picker" class="card">
-  <h2>S.S. Wildberry</h2>
-  <div class="sub" id="pickerSub">Who is sailing?</div>
-  <div class="rowbtns" id="roleBtns">
-    <button data-role="mom">Mom</button>
-    <button data-role="son">Son</button>
-    <button data-role="bonus">Bonus Daughter</button>
-  </div>
+  <h2><img src="./assets/hub/wordmark-v1.webp" alt="S.S. Wildberry" style="display:block;margin:0 auto;width:min(320px,80vw);height:auto"></h2>
+  <div class="sub" id="pickerSub">You control Mom, Son and Bonus Daughter together.</div>
   <input id="roomInput" maxlength="6" placeholder="ROOM CODE" autocomplete="off">
   <div class="rowbtns">
     <button id="createRoom">Create room</button>
@@ -1744,7 +1739,7 @@ build().catch(err => {
 <script>
 // ---------- Phase 2: core loop state ----------
 (function(){
-const ROLES={mom:{label:'Mom',color:'#e88ca0'},son:{label:'Son',color:'#7fc4d8'},bonus:{label:'Bonus Daughter',color:'#ffd97a'}};
+const ROLES={crew:{label:'Crew',color:'#ffd97a'},mom:{label:'Mom',color:'#e88ca0'},son:{label:'Son',color:'#7fc4d8'},bonus:{label:'Bonus Daughter',color:'#ffd97a'}};
 const WORDS={castleberry:'COVE',sandy:'SHELL',bigleaf:'LEAF',gemshine:'CRYSTAL',snowcap:'COCOA',skullbone:'BONES',lava:'EMBER'};
 const NAMES={castleberry:'Castleberry Cove',sandy:'Sandy Steps Isle',bigleaf:'Bigleaf Bluff',gemshine:'Gemshine Cay',snowcap:'Snowcap Nook',skullbone:'Skullbone Bay',lava:'Lava Lump'};
 const QUESTIONS=[
@@ -1763,7 +1758,7 @@ const QUESTIONS=[
 ];
 const $=id=>document.getElementById(id);
 const FB=(window.WILDBERRY_FIREBASE_CONFIG&&window.WILDBERRY_FIREBASE_CONFIG.databaseURL)||null;
-let role=localStorage.getItem('wb-role')||null;
+const role='crew'; // player controls all three characters; no identity pick
 let room=localStorage.getItem('wb-room')||null;
 let state=null, saveTimer=null, lastSeen=+(localStorage.getItem('wb-lastSeen')||0);
 const STARTERS=['hull:a','sail:pirate','flag:a','wheel:wooden','seat:pirate'];
@@ -1790,7 +1785,7 @@ async function pushState(){
   else{const rooms=localRooms();rooms[room]=state;localStorage.setItem('wb-rooms',JSON.stringify(rooms));}
 }
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>pushState().catch(()=>{}),250);render();}
-function act(text){if(role)state.activity[role]={text,at:Date.now()};}
+function act(text){state.activity=state.activity||{};state.activity.crew={text,at:Date.now()};}
 function scramble(word,seed){const a=word.split('');let s=seed;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
   for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
   if(a.join('')===word)a.push(a.shift());return a;}
@@ -1807,7 +1802,7 @@ function renderPuzzle(){
   const used=new Set(p.placed.map(x=>x.tile));
   $('slots').innerHTML=p.word.split('').map((_,i)=>{
     const pl=p.placed[i];
-    return '<div class="slot"><div class="box">'+(pl?pl.letter:'')+'</div><div class="who" style="color:'+(pl?ROLES[pl.role].color:'transparent')+'">'+(pl?ROLES[pl.role].label:'-')+'</div></div>';
+    return '<div class="slot"><div class="box">'+(pl?pl.letter:'')+'</div><div class="who" style="color:'+(pl?(ROLES[pl.role]||ROLES.crew).color:'transparent')+'">'+(pl?(ROLES[pl.role]||ROLES.crew).label:'-')+'</div></div>';
   }).join('');
   $('tiles').innerHTML=p.tiles.map((L,i)=>'<button class="tile'+(used.has(i)?' used':'')+'" data-tile="'+i+'">'+L+'</button>').join('');
   document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>placeTile(+b.dataset.tile));
@@ -1816,7 +1811,7 @@ function placeTile(i){
   const p=state.puzzle;if(!p||p.placed.some(x=>x.tile===i))return;
   p.placed.push({tile:i,letter:p.tiles[i],role});
   if(window.WildberrySFX)WildberrySFX.play('puzzlePlace');
-  act(ROLES[role].label+' placed a stone at '+NAMES[p.island]);
+  act('Crew'+' placed a stone at '+NAMES[p.island]);
   if(p.placed.length===p.word.length){
     if(p.placed.map(x=>x.letter).join('')===p.word){solvePuzzle();return;}
     renderPuzzle();
@@ -1830,7 +1825,7 @@ function solvePuzzle(){
   if(window.WildberrySFX){WildberrySFX.play('solveFanfare');setTimeout(()=>WildberrySFX.play('coin'),350);setTimeout(()=>WildberrySFX.play('chestOpen'),650);}
   const p=state.puzzle;
   state.coins+=25;state.solved[p.island]=true;state.solvedCount++;
-  act(ROLES[role].label+' solved '+NAMES[p.island]);
+  act('Crew'+' solved '+NAMES[p.island]);
   const qi=(state.solvedCount-1)%QUESTIONS.length;
   state.chatter={qIndex:qi,answers:{},island:p.island,at:Date.now(),logged:false};
   state.puzzle=null;
@@ -1849,33 +1844,33 @@ function renderChatter(){
   const c=state.chatter;if(!c)return;
   const Q=QUESTIONS[c.qIndex];
   $('chatterQ').textContent=Q.q;
-  const mine=c.answers[role];
-  const all=Object.keys(ROLES).every(r=>c.answers[r]!==undefined);
-  $('chatterBtns').innerHTML=all||mine!==undefined?'':Q.a.map((a,i)=>'<button data-a="'+i+'">'+a+'</button>').join('');
+  const legacy=['mom','son','bonus'].filter(r=>c.answers[r]!==undefined);
+  const answered=c.answers.crew!==undefined||legacy.length===3;
+  $('chatterBtns').innerHTML=answered?'':Q.a.map((a,i)=>'<button data-a="'+i+'">'+a+'</button>').join('');
   document.querySelectorAll('#chatterBtns button').forEach(b=>b.onclick=()=>{
-    c.answers[role]=+b.dataset.a;act(ROLES[role].label+' answered Captain Chatter');
-    if(Object.keys(ROLES).every(r=>c.answers[r]!==undefined)&&!c.logged){
+    c.answers.crew=+b.dataset.a;act('Crew answered Captain Chatter');
+    if(!c.logged){
       c.logged=true;
-      state.log.push({q:Q.q,answers:Object.fromEntries(Object.entries(c.answers).map(([r,i])=>[r,Q.a[i]])),at:Date.now(),island:c.island});
+      const ans={};legacy.forEach(r=>ans[r]=Q.a[c.answers[r]]);ans.crew=Q.a[c.answers.crew];
+      state.log.push({q:Q.q,answers:ans,at:Date.now(),island:c.island});
     }
     save();renderChatter();
   });
-  $('chatterReveal').innerHTML=all
-    ?Object.entries(ROLES).map(([r,R])=>'<div><b style="color:'+R.color+'">'+R.label+':</b> '+Q.a[c.answers[r]]+'</div>').join('')
-    :(mine!==undefined?'<div>Waiting for '+Object.keys(ROLES).filter(r=>c.answers[r]===undefined).map(r=>ROLES[r].label).join(' and ')+'.</div>':'');
-  $('chatterDone').style.display=all?'block':'none';
-  $('chatterLater').style.display=all?'none':'block';
+  $('chatterReveal').innerHTML=answered
+    ?Object.entries(c.answers).filter(([r])=>ROLES[r]).map(([r,i])=>'<div><b style="color:'+ROLES[r].color+'">'+ROLES[r].label+':</b> '+Q.a[i]+'</div>').join('')
+    :'';
+  $('chatterDone').style.display=answered?'block':'none';
+  $('chatterLater').style.display=answered?'none':'block';
 }
 function renderLog(){
   const list=[...(state?state.log:[])].reverse();
   $('logList').innerHTML=list.length?list.map(e=>'<div class="logentry"><b>'+e.q+'</b><br>'+
-    Object.entries(ROLES).map(([r,R])=>'<span style="color:'+R.color+'"><b>'+R.label+':</b></span> '+(e.answers[r]||'')).join('<br>')+
+    Object.entries(e.answers||{}).filter(([r])=>ROLES[r]).map(([r,v])=>'<span style="color:'+ROLES[r].color+'"><b>'+ROLES[r].label+':</b></span> '+v).join('<br>')+
     '<br><span style="color:#9fc3d4">'+new Date(e.at).toLocaleDateString()+'</span></div>').join('')
     :'<div class="logentry">No entries yet. Solve a puzzle and Captain Chatter will ask the first question.</div>';
 }
 function render(){
   if(!state)return;
-  $('roleChip').textContent=role?ROLES[role].label:'Role';
   $('roomChip').textContent=(FB?'Room ':'Local ')+(room||'');
   $('coins').textContent=state.coins+' coins';
   $('puzzleBtn').style.display=state.puzzle||!WORDS[state.island]?'none':'block';
@@ -1885,16 +1880,16 @@ function render(){
 }
 function recap(){
   if(!state||!lastSeen)return;
-  const news=Object.entries(state.activity||{}).filter(([r,a])=>r!==role&&a.at>lastSeen).map(([,a])=>a.text);
+  const news=Object.entries(state.activity||{}).filter(([r,a])=>r!=='crew'&&a.at>lastSeen).map(([,a])=>a.text);
   if(news.length){$('recap').textContent='While you were away: '+news.join('. ')+'.';$('recap').style.display='block';
     setTimeout(()=>$('recap').style.display='none',9000);}
 }
 async function enterRoom(code,create){
-  room=code;localStorage.setItem('wb-room',room);localStorage.setItem('wb-role',role);
+  room=code;localStorage.setItem('wb-room',room);localStorage.removeItem('wb-role');
   let remote=null;try{remote=await fetchState();}catch(e){}
   state=migrate(remote||blank());
   if(!remote)await pushState().catch(()=>{});
-  state.crew[role]=Date.now();act(ROLES[role].label+' came aboard');save();
+  state.crew=state.crew||{};state.crew.crew=Date.now();act('Crew came aboard');save();
   $('picker').classList.remove('open');
   recap();localStorage.setItem('wb-lastSeen',Date.now());
   render();
@@ -1912,18 +1907,14 @@ async function enterRoom(code,create){
 function showPicker(){
   ['puzzleCard','chatterCard','logCard'].forEach(id=>$(id).classList.remove('open'));
   $('picker').classList.add('open');
-  document.querySelectorAll('#roleBtns button').forEach(b=>b.classList.toggle('on',b.dataset.role===role));
   if(room)$('roomInput').value=room;
   $('syncNote').textContent=FB?'Shared room. Everyone uses the same code.':'Local room on this device.';
 }
-document.querySelectorAll('#roleBtns button').forEach(b=>b.onclick=()=>{role=b.dataset.role;
-  document.querySelectorAll('#roleBtns button').forEach(x=>x.classList.toggle('on',x===b));});
-$('createRoom').onclick=()=>{if(!role)return;const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+$('createRoom').onclick=()=>{const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
   $('roomInput').value=code;enterRoom(code,true);};
-$('joinRoom').onclick=()=>{if(!role)return;const code=$('roomInput').value.trim().toUpperCase();
+$('joinRoom').onclick=()=>{const code=$('roomInput').value.trim().toUpperCase();
   if(code.length===6)enterRoom(code,false);};
-$('roleChip').onclick=showPicker;
 $('roomChip').onclick=showPicker;
 $('puzzleBtn').onclick=openPuzzle;
 $('closePuzzle').onclick=()=>{$('puzzleCard').classList.remove('open');render();};
@@ -1933,7 +1924,7 @@ $('chatterLater').onclick=()=>$('chatterCard').classList.remove('open');
 $('logBtn').onclick=()=>{renderLog();$('logCard').classList.toggle('open');};
 $('closeLog').onclick=()=>$('logCard').classList.remove('open');
 addEventListener('wb:arrive',e=>{if(!state)return;state.island=e.detail.island;
-  act(ROLES[role].label+' sailed to '+NAMES[state.island]);save();
+  act('Crew'+' sailed to '+NAMES[state.island]);save();
   setTimeout(()=>{if(!state.chatter||state.chatter.logged)openPuzzle();},700);});
 addEventListener('wb:part',e=>{if(!state)return;migrate(state);
   if(state.boat[e.detail.cat]===e.detail.id)return;
@@ -1959,10 +1950,10 @@ function tapPart(cat,id,el){
   if(!state.owned.includes(key)){
     if(state.coins<p.price){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return;}
     state.coins-=p.price;state.owned.push(key);
-    act(ROLES[role].label+' bought '+p.name);
+    act('Crew'+' bought '+p.name);
   }
   state.boat[cat]=id;state.hull=state.boat.hull;
-  act(ROLES[role].label+' equipped '+p.name);
+  act('Crew'+' equipped '+p.name);
   if(window.__wildberry)window.__wildberry.setPart(cat,id);
   save();renderStudio();
 }
@@ -1978,7 +1969,7 @@ function renderAlbum(){
 $('weatherBtn').onclick=()=>{if(!state)return;migrate(state);
   const order=['clear','cloudy','rain','storm'];
   state.weather=order[(order.indexOf(state.weather||'clear')+1)%order.length];
-  act(ROLES[role].label+' set weather to '+state.weather);
+  act('Crew'+' set weather to '+state.weather);
   applyWeather();save();};
 $('boatBtn').onclick=()=>{if(!state)return;
   ['puzzleCard','chatterCard','logCard','picker','albumCard'].forEach(id=>$(id).classList.remove('open'));
@@ -1989,14 +1980,14 @@ $('albumBtn').onclick=()=>{renderAlbum();$('studioCard').classList.remove('open'
 $('closeAlbum').onclick=()=>$('albumCard').classList.remove('open');
 $('photoBtn').onclick=()=>{if(!state||!window.__wildberry)return;migrate(state);
   const img=window.__wildberry.capturePhoto();
-  const caption=Object.entries(state.boat).map(([c,id])=>partName(c,id)).join(' / ')+' — '+ROLES[role].label+', '+new Date().toLocaleDateString();
+  const caption=Object.entries(state.boat).map(([c,id])=>partName(c,id)).join(' / ')+' — '+'Crew'+', '+new Date().toLocaleDateString();
   state.album.push({img,caption,role,at:Date.now()});
   if(state.album.length>12)state.album=state.album.slice(-12);
-  act(ROLES[role].label+' took a boat photo');
+  act('Crew'+' took a boat photo');
   save();renderAlbum();$('studioCard').classList.remove('open');$('albumCard').classList.add('open');};
 window.__wb3={renderStudio,renderAlbum,tapPart,get tab(){return studioTab},set tab(v){studioTab=v}};
 window.__wb2={get state(){return state},get role(){return role},get room(){return room},QUESTIONS,WORDS,openPuzzle,openChatter};
-if(role&&room){const iv=setInterval(()=>{if(window.__wildberry){clearInterval(iv);enterRoom(room,false);}},300);
+if(room){const iv=setInterval(()=>{if(window.__wildberry){clearInterval(iv);enterRoom(room,false);}},300);
   setTimeout(()=>{clearInterval(iv);if(!state)enterRoom(room,false);},6000);}
 else showPicker();
 })();
