@@ -317,7 +317,7 @@ async function buildActor(file,height,clipIds){
   let head=null;
   model.traverse(o=>{if(o.isBone&&/(^|[:_])head$/i.test(o.name))head=o;});
   const actor={wrap,model,mixer,actions,fingers,head,current:null,openHands:0,openTarget:0,
-    homeClip:'idle',idlePool:[],nextGesture:0,busyUntil:0,playToken:0,hopStart:0,hopDur:0,
+    homeClip:'idle',idlePool:[],nextGesture:0,busyUntil:0,playToken:0,hopStart:0,hopDur:0,currentId:'idle',
     baseX:0,baseRotY:0,phase:Math.random()*6.28,celebrating:false};
   if(actions.idle){actions.idle.setLoop(THREE.LoopRepeat,Infinity).play();actor.current=actions.idle;}
   mixer.update(.016);
@@ -333,11 +333,11 @@ function playOnce(actor,id,backTo){
   if(['wave','cheering','happy','dance','clap','laugh'].includes(id))actor.openTarget=1;
   a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.12).play();
   if(actor.current&&actor.current!==a)actor.current.fadeOut(.12);
-  actor.current=a;
+  actor.current=a;actor.currentId=id;
   const onDone=e=>{if(e.action!==a||actor.playToken!==token)return;actor.mixer.removeEventListener('finished',onDone);
     actor.openTarget=0;
     const back=actor.actions[backTo||actor.homeClip||'idle'];
-    if(back&&!actor.celebrating){back.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.18).play();a.fadeOut(.18);actor.current=back;}};
+    if(back&&!actor.celebrating){back.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.18).play();a.fadeOut(.18);actor.current=back;actor.currentId=backTo||actor.homeClip||'idle';}};
   actor.mixer.addEventListener('finished',onDone);
   return dur;
 }
@@ -346,13 +346,14 @@ function playLoop(actor,id){
   actor.playToken++;actor.busyUntil=0;
   a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.18).play();
   if(actor.current)actor.current.fadeOut(.18);
-  actor.current=a;
+  actor.current=a;actor.currentId=id;
 }
 function updateActor(actor,dt,phase){
   if(!actor)return;
   // idle life: nobody stands frozen — staggered talking/gesture clips
   if(actor.idlePool.length&&perf>actor.nextGesture&&perf>actor.busyUntil&&!actor.celebrating){
-    const pool=actor.idlePool.filter(id=>actor.actions[id]);
+    const taken=new Set([mom,bonus,son].filter(o=>o&&o!==actor).map(o=>o.currentId));
+    const pool=actor.idlePool.filter(id=>actor.actions[id]&&!taken.has(id)&&id!==actor.currentId);
     if(pool.length){
       const id=pool[Math.floor(Math.random()*pool.length)];
       const dur=playOnce(actor,id);
@@ -391,10 +392,11 @@ function hop(actor,delay=0){
 let chatterFlutterUntil=0,celebrateToken=0;
 function celebrate(big=false){
   const token=++celebrateToken;
-  const picks=big?['dance','cheering','happy']:['cheering','happy','clap'];
+  const picks=(big?['dance','cheering','happy']:['cheering','happy','clap']).slice();
+  for(let i=picks.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[picks[i],picks[j]]=[picks[j],picks[i]];}
   [mom,bonus,son].forEach((actor,i)=>{
     if(!actor)return;
-    const id=picks[(i+(big?0:Math.floor(Math.random()*picks.length)))%picks.length];
+    const id=picks[i%picks.length]; // each crew member a different clip
     setTimeout(()=>{if(token!==celebrateToken||actor.celebrating)return;playOnce(actor,id);hop(actor);if(big)setTimeout(()=>hop(actor),560);},i*140);
     actor.nextGesture=perf+3200+i*500;
   });
@@ -506,38 +508,38 @@ async function buildScene(){
   cannonPivot=new THREE.Group();cannonPivot.position.set(0,DECK_Y+1.0,.35);
   cannonWrap.position.set(0,-.8,0);cannonPivot.add(cannonWrap);scene.add(cannonPivot);
   loadedBall=makeBubble(0);loadedBall.scale.setScalar(.92);
-  loadedBall.position.set(0,1.0,0);cannonPivot.add(loadedBall);
+  loadedBall.position.set(0,.98,0);cannonPivot.add(loadedBall);
   // cannonball pile by Son
   const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
   pileGroup=new THREE.Group();scene.add(pileGroup);
-  for(const[px,py,pz]of[[-3.55,.32,.95],[-2.95,.32,1.0],[-3.25,.32,.4],[-3.25,.85,.68]]){
+  for(const[px,py,pz]of[[-3.2,.32,.95],[-2.62,.32,1.0],[-2.92,.32,.4],[-2.92,.85,.68]]){
     const b=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),pileMat);
     b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);
   }
   // chest for the win
   const chg=await loader.loadAsync('./assets/chest.glb');
   chest=normalize(chg.scene,1.15);forceOpaque(chest);
-  chest.position.set(3.6,DECK_Y,.7);chest.visible=false;scene.add(chest);
+  chest.position.set(3.15,DECK_Y,.7);chest.visible=false;scene.add(chest);
   // crew: Mom aims (left of cannon, sight/point), Bonus Daughter fires (right), Son loads (far left)
   // Mom right beside the cannon aiming, Bonus Daughter firing side, Son loading
-  mom=await buildActor('./assets/player_vickie.glb',1.62,['idle','pistol_aim','point','wave','cheering','happy','talking','laugh','clap','dance','surprised']);
-  mom.homeClip='pistol_aim';mom.idlePool=['point','talking','wave','laugh','clap'];
-  mom.wrap.position.set(-1.12,DECK_Y,.95);mom.baseY=DECK_Y;mom.baseX=-1.12;mom.wrap.rotation.y=.3;
+  mom=await buildActor('./assets/player_vickie.glb',1.95,['idle','pistol_aim','point','wave','cheering','happy','talking','laugh','clap','dance','surprised']);
+  mom.homeClip='pistol_aim';mom.idlePool=['point','wave','laugh','clap'];
+  mom.wrap.position.set(-.95,DECK_Y,.95);mom.baseY=DECK_Y;mom.baseX=-.95;mom.wrap.rotation.y=.3;
   playLoop(mom,'pistol_aim');mom.nextGesture=perf+2600;
-  bonus=await buildActor('./assets/player_rochelle.glb',1.62,['idle','interact','wave','cheering','happy','talking','laugh','clap','dance','point']);
+  bonus=await buildActor('./assets/player_rochelle.glb',1.95,['idle','interact','wave','cheering','happy','talking','laugh','clap','dance','point']);
   bonus.homeClip='talking';bonus.idlePool=['talking','laugh','clap','wave','point','happy'];
-  bonus.wrap.position.set(1.42,DECK_Y,.9);bonus.baseY=DECK_Y;bonus.baseX=1.42;bonus.wrap.rotation.y=-.3;
+  bonus.wrap.position.set(1.22,DECK_Y,.9);bonus.baseY=DECK_Y;bonus.baseX=1.22;bonus.wrap.rotation.y=-.3;
   playLoop(bonus,'talking');bonus.nextGesture=perf+1500;
-  son=await buildActor('./assets/player_kyle.glb',1.72,['idle','pickup','interact','wave','cheering','happy','idle_foldarms','talking','laugh','clap','dance','point','carry_heavy']);
-  son.homeClip='idle_foldarms';son.idlePool=['talking','point','laugh','clap','wave'];
-  son.wrap.position.set(-2.62,DECK_Y,.95);son.baseY=DECK_Y;son.baseX=-2.62;son.wrap.rotation.y=.5;
+  son=await buildActor('./assets/player_kyle.glb',2.05,['idle','pickup','interact','wave','cheering','happy','idle_foldarms','talking','laugh','clap','dance','point','carry_heavy']);
+  son.homeClip='idle_foldarms';son.idlePool=['point','laugh','clap','wave'];
+  son.wrap.position.set(-2.15,DECK_Y,.95);son.baseY=DECK_Y;son.baseX=-2.15;son.wrap.rotation.y=.5;
   playLoop(son,'idle_foldarms');son.nextGesture=perf+2000;
   // Captain Chatter on a post
   chatterPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,1.5,8),ropeMat);
-  chatterPost.position.set(3.35,DECK_Y+.75,-.6);scene.add(chatterPost);
+  chatterPost.position.set(2.95,DECK_Y+.75,-.6);scene.add(chatterPost);
   const chg2=await loader.loadAsync('./assets/captain_chatter.glb');
   chatter=normalize(chg2.scene,.85);forceOpaque(chatter);
-  chatter.position.set(3.35,DECK_Y+1.5,-.6);chatter.rotation.y=-.5;scene.add(chatter);
+  chatter.position.set(2.95,DECK_Y+1.5,-.6);chatter.rotation.y=-.5;scene.add(chatter);
   // Edward in his balloon
   edward=await buildActor('./assets/skeleton_edward.glb',1.55,['idle','drunk_idle','hit_chest','drunk_walk','wave','talking','surprised','laugh','point']);
   edward.idlePool=['talking','wave','laugh','point'];edward.nextGesture=perf+3400;
@@ -560,7 +562,8 @@ async function buildScene(){
   balloon.position.copy(edwardHome).y-= .1;
   scene.add(balloon);edward.balloon=balloon;
   {const d=edwardDistant();edward.wrap.scale.setScalar(d.scale);edward.wrap.position.set(d.x,d.y,d.z);edward.baseY=d.y;
-   balloon.scale.setScalar(d.scale);balloon.position.set(d.x+.55*d.scale,d.y-.72*d.scale,d.z);}
+   balloon.scale.setScalar(d.scale);balloon.position.set(d.x+.55*d.scale,d.y-.72*d.scale,d.z);
+   edward.wrap.visible=false;balloon.visible=false;} // not shown at all during play
 }
 async function setIsland(path){
   if(path===islandPath&&islandObj)return;
@@ -569,14 +572,20 @@ async function setIsland(path){
   try{
     const g=await loader.loadAsync('./'+path);
     islandObj=normalize(g.scene,5.2);forceOpaque(islandObj);
-    islandObj.position.set(-6.9-spreadT*2.4,SEA_Y-.05,-5.5-spreadT*2);islandObj.rotation.y=.5;islandObj.scale.setScalar(1+spreadT*.15);
+    islandObj.position.set(0,SEA_Y-.1,-10.5-spreadT*1.2);islandObj.rotation.y=.5;islandObj.scale.setScalar(1.05+spreadT*.15);
     scene.add(islandObj);
   }catch(e){/* backdrop optional */}
 }
 
 // ---------- level / grid ----------
 function loadLevel(idx){
-  state.level=idx;state.over=false;state.flying=null;state.shots=0;state.popped=0;
+  // clear any in-flight/falling/particle meshes so no orphan ball
+  // is left stacked at the muzzle after a level switch mid-shot
+  if(state.flying){scene.remove(state.flying.mesh);state.flying=null;}
+  for(const f of fallers)gridGroup.remove(f.mesh);fallers.length=0;
+  for(const pt of particles)scene.remove(pt.mesh);particles.length=0;
+  for(const r of rings)scene.remove(r.mesh);rings.length=0;
+  state.level=idx;state.over=false;state.shots=0;state.popped=0;
   edwardRetreat=0;edwardWin=false;
   celebrateToken++;
   if(edward){edward.baseX=undefined;edward.celebrating=false;edwardRevealStart=0;
@@ -584,7 +593,7 @@ function loadLevel(idx){
     edward.wrap.scale.setScalar(d.scale);edward.wrap.position.set(d.x,d.y,d.z);edward.baseY=d.y;
     edward.balloon.scale.setScalar(d.scale);
     edward.balloon.position.set(d.x+.55*d.scale,d.y-.72*d.scale,d.z);
-    edward.balloon.visible=true;playLoop(edward,'drunk_idle');}
+    edward.wrap.visible=false;edward.balloon.visible=false;playLoop(edward,'drunk_idle');}
   if(chest)chest.visible=false;
   for(const actor of[mom,bonus,son])if(actor){
     actor.celebrating=false;actor.openTarget=0;actor.hopDur=0;
@@ -659,8 +668,6 @@ function afterShot(popped){
   if(popped>0&&window.WildberrySFX){WildberrySFX.play('bubblePop');if(popped>=6)setTimeout(()=>WildberrySFX.play('clusterSplash'),180);}
   if(popped>0){
     state.coins+=popped*5;
-    edwardShakeUntil=perf+700;
-    playOnce(edward,'surprised','drunk_idle');
     celebrate(popped>=6);
     showMsg(popped>=6?'Big pop! +'+(popped*5)+' coins':'Pop! +'+(popped*5)+' coins');
   }
@@ -688,12 +695,12 @@ function winLevel(){
   state.coins+=50;
   if(chest){chest.visible=true;chest.scale.setScalar(.2);}
   for(const actor of[mom,bonus,son])if(actor){actor.celebrating=true;actor.openTarget=1;}
-  playLoop(mom,'dance');playLoop(bonus,'dance');playLoop(son,'cheering');
+  playLoop(mom,'dance');playLoop(bonus,'happy');playLoop(son,'cheering');
   hop(mom);hop(bonus,180);hop(son,360);
   setTimeout(()=>{hop(mom);hop(bonus,180);hop(son,360);},700);
   setTimeout(()=>{hop(mom);hop(bonus,180);hop(son,360);},1400);
   chatterFlutterUntil=perf+5200;
-  if(edward){edward.celebrating=true;playOnce(edward,'surprised','drunk_idle');
+  if(edward){edward.wrap.visible=true;edward.balloon.visible=true;edward.celebrating=true;playOnce(edward,'surprised','drunk_idle');
     setTimeout(()=>{if(state.over)playLoop(edward,'drunk_walk');},3100);}
   burst(new THREE.Vector3(0,TOPY-2.1,1),0,26);burst(new THREE.Vector3(-2,TOPY-1.6,1),2,22);burst(new THREE.Vector3(2,TOPY-1.6,1),3,22);
   document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins';
@@ -737,6 +744,7 @@ function setAim(angle){
 function fire(){
   if(state.flying||state.over)return false;
   if(window.WildberrySFX)WildberrySFX.play('cannonFire');
+  if(loadedBall)loadedBall.visible=false;
   const mesh=makeBubble(state.current);
   mesh.position.copy(muzzle());scene.add(mesh);
   const speed=13.5;
@@ -853,11 +861,11 @@ function layout(){
   // spreadT: 0 desktop, 1 phone portrait. Portrait stretches the scene
   // vertically (grid up, deck down, taller row spacing) so it fills the
   // screen; desktop keeps the original tight framing.
-  DECK_Y=-4.2-spreadT*1.5;
+  DECK_Y=-4.2-spreadT*1.0;
   SEA_Y=DECK_Y-.65;
-  TOPY=4.6+spreadT*2.1;
-  DY=.8+spreadT*.18;
-  edwardHome.x=5.15-spreadT*.5;
+  TOPY=4.6+spreadT*1.4;
+  DY=.8+spreadT*.14;
+  edwardHome.x=4.2-spreadT*.8;
   edwardHome.y=2.55+spreadT*1.5;
   deckGroup.position.y=DECK_Y;
   hullGroup.position.y=DECK_Y;
@@ -876,8 +884,8 @@ function layout(){
   if(chatter)chatter.position.y=DECK_Y+1.5;
   for(const actor of[mom,bonus,son])if(actor){actor.baseY=DECK_Y;actor.wrap.position.y=DECK_Y;}
   if(islandObj){
-    islandObj.position.set(-6.9-spreadT*2.4,SEA_Y-.05,-5.5-spreadT*2);
-    islandObj.scale.setScalar(1+spreadT*.15);
+    islandObj.position.set(0,SEA_Y-.1,-10.5-spreadT*1.2);
+    islandObj.scale.setScalar(1.05+spreadT*.15);
   }
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     const cell=state.grid[r]&&state.grid[r][c];
@@ -891,8 +899,8 @@ function resize(){
   spreadT=THREE.MathUtils.clamp((1.05-camera.aspect)/.55,0,1);
   layout();
   const tan=Math.tan(THREE.MathUtils.degToRad(25));
-  const needH=(TOPY+.85)-(SEA_Y-.25);
-  const needW=9.7+(1-spreadT)*3.6;
+  const needH=((TOPY+.85)-(SEA_Y-.25))*(.96-spreadT*.08);
+  const needW=8.85+(1-spreadT)*3.6;
   const lookY=((TOPY+.85)+(SEA_Y-.25))/2;
   camera.userData.lookY=lookY;
   camera.position.set(0,lookY,Math.max(needH/(2*tan),needW/(camera.aspect*2*tan)));
@@ -937,7 +945,8 @@ function frame(){
       edward.balloon.position.set(x+.55*sc,y-.72*sc,z-.05);
       edward.balloon.rotation.z=Math.sin(perf*.002)*.08;
     }else{
-      // normal play: tiny distant background silhouette only
+      // normal play: Edward is not shown at all
+      edward.wrap.visible=false;edward.balloon.visible=false;
       const bobY=d.y+Math.sin(perf*.0014)*.16;
       edward.wrap.scale.setScalar(d.scale);
       edward.wrap.position.set(d.x+shake,bobY,d.z);edward.baseY=bobY;
