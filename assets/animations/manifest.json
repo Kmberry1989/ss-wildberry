@@ -1,13 +1,13 @@
 {
- "count": 756,
- "libraryCount": 691,
+ "count": 773,
+ "libraryCount": 708,
  "curatedCount": 65,
- "sourceTotal": 692,
+ "sourceTotal": 709,
  "failed": [
   "sword-and-shield/sword and shield attack (2).fbx",
   "sword-and-shield/sword and shield slash (3).fbx"
  ],
- "totalBytes": 43724828,
+ "totalBytes": 44382960,
  "clips": [
   {
    "name": "backpedal",
@@ -6747,6 +6747,159 @@
    "bytes": 40256,
    "duration": 3.333333,
    "source": "repo-finds/swim_idle_loop_mixamo_fit_inplace_anim_only.fbx"
+  },
+  {
+   "name": "mixamo-new/falling_to_landing",
+   "display": "Falling To Landing",
+   "category": "Climbing, jumping & traversal",
+   "file": "library/mixamo-new/falling_to_landing.glb",
+   "bytes": 32636,
+   "duration": 1.066667,
+   "source": "mixamo-new/Falling_To_Landing.fbx"
+  },
+  {
+   "name": "mixamo-new/salute",
+   "display": "Salute",
+   "category": "Talking & social",
+   "file": "library/mixamo-new/salute.glb",
+   "bytes": 32364,
+   "duration": 2.833333,
+   "source": "mixamo-new/Salute.fbx"
+  },
+  {
+   "name": "mixamo-new/shaking_hands_2",
+   "display": "Shaking Hands 2",
+   "category": "Talking & social",
+   "file": "library/mixamo-new/shaking_hands_2.glb",
+   "bytes": 48388,
+   "duration": 4.366667,
+   "source": "mixamo-new/Shaking_Hands_2.fbx"
+  },
+  {
+   "name": "mixamo-new/shaking_hands_1",
+   "display": "Shaking Hands 1",
+   "category": "Talking & social",
+   "file": "library/mixamo-new/shaking_hands_1.glb",
+   "bytes": 49228,
+   "duration": 4.366667,
+   "source": "mixamo-new/Shaking_Hands_1.fbx"
+  },
+  {
+   "name": "mixamo-new/quick_informal_bow",
+   "display": "Quick Informal Bow",
+   "category": "Talking & social",
+   "file": "library/mixamo-new/quick_informal_bow.glb",
+   "bytes": 30812,
+   "duration": 2.733333,
+   "source": "mixamo-new/Quick_Informal_Bow.fbx"
+  },
+  {
+   "name": "mixamo-new/swimming",
+   "display": "Swimming",
+   "category": "Boat, water & vehicles",
+   "file": "library/mixamo-new/swimming.glb",
+   "bytes": 51856,
+   "duration": 4.533333,
+   "source": "mixamo-new/Swimming.fbx"
+  },
+  {
+   "name": "mixamo-new/treading_water",
+   "display": "Treading Water",
+   "category": "Boat, water & vehicles",
+   "file": "library/mixamo-new/treading_water.glb",
+   "bytes": 31100,
+   "duration": 3,
+   "source": "mixamo-new/Treading_Water.fbx"
+  },
+  {
+   "name": "mixamo-new/looking",
+   "display": "Looking",
+   "category": "Idle & standing",
+   "file": "library/mixamo-new/looking.glb",
+   "bytes": 35260,
+   "duration": 4.766667,
+   "source": "mixamo-new/Looking.fbx"
+  },
+  {
+   "name": "mixamo-new/looking_down",
+   "display": "Looking Down",
+   "category": "Idle & standing",
+   "file": "library/mixamo-new/looking_down.glb",
+   "bytes": 37956,
+   "duration": 4.766667,
+   "source": "mixamo-new/Looking_Down.fbx"
+  },
+  {
+   "name": "mixamo-new/falling_idle",
+   "display": "Falling Idle",
+   "category": "Hit, death & falls",
+   "file": "library/mixamo-new/falling_idle.glb",
+   "bytes": 24060,
+   "duration": 0.7,
+   "source": "mixamo-new/Falling_Idle.fbx"
+  },
+  {
+   "name": "mixamo-new/standing_dodge_right",
+   "display": "Standing Dodge Right",
+   "category": "Combat & weapons",
+   "file": "library/mixamo-new/standing_dodge_right.glb",
+   "bytes": 32704,
+   "duration": 0.966667,
+   "source": "mixamo-new/Standing_Dodge_Right.fbx"
+  },
+  {
+   "name": "mixamo-new/dodging_back",
+   "display": "Dodging Back",
+   "category": "Combat & weapons",
+   "file": "library/mixamo-new/dodging_back.glb",
+   "bytes": 51576,
+   "duration": 2.666667,
+   "source": "mixamo-new/Dodging_Back.fbx"
+  },
+  {
+   "name": "mixamo-new/standing_react_small_from_front",
+   "display": "Standing React Small From Front",
+   "category": "Hit, death & falls",
+   "file": "library/mixamo-new/standing_react_small_from_front.glb",
+   "bytes": 30128,
+   "duration": 1.2,
+   "source": "mixamo-new/Standing_React_Small_From_Front.fbx"
+  },
+  {
+   "name": "mixamo-new/clapping",
+   "display": "Clapping",
+   "category": "Dance & celebration",
+   "file": "library/mixamo-new/clapping.glb",
+   "bytes": 26460,
+   "duration": 1.166667,
+   "source": "mixamo-new/Clapping.fbx"
+  },
+  {
+   "name": "mixamo-new/digging",
+   "display": "Digging",
+   "category": "Interact & objects",
+   "file": "library/mixamo-new/digging.glb",
+   "bytes": 48384,
+   "duration": 4.833333,
+   "source": "mixamo-new/Digging.fbx"
+  },
+  {
+   "name": "mixamo-new/kneeling_inspecting",
+   "display": "Kneeling Inspecting",
+   "category": "Interact & objects",
+   "file": "library/mixamo-new/kneeling_inspecting.glb",
+   "bytes": 40228,
+   "duration": 4.933333,
+   "source": "mixamo-new/Kneeling_Inspecting.fbx"
+  },
+  {
+   "name": "mixamo-new/standing_thumbs_up",
+   "display": "Standing Thumbs Up",
+   "category": "Emotions & reactions",
+   "file": "library/mixamo-new/standing_thumbs_up.glb",
+   "bytes": 54992,
+   "duration": 4.166667,
+   "source": "mixamo-new/Standing_Thumbs_Up.fbx"
   }
  ]
 }
