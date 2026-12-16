@@ -275,22 +275,31 @@ const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x182635);
-scene.fog = new THREE.Fog(0x182635, 8, 30);
+scene.background = new THREE.Color(0xa9def2);
+scene.fog = new THREE.Fog(0xa9def2, 10, 34);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
 camera.position.set(1.6, 1.1, 2.6);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 0.55, 0);
 controls.enableDamping = true;
 
-scene.add(new THREE.HemisphereLight(0xdfeaf5, 0x33404d, 1.15));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-sun.position.set(2.5, 4, 2); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xbcd6ee, 0.7);
-fill.position.set(-3, 1.5, -2); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x8a6f4d, 2.15));
+scene.add(new THREE.AmbientLight(0xfff4e0, 0.5));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.7);
+sun.position.set(3, 5, 2.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0005;
+sun.shadow.camera.left = -3; sun.shadow.camera.right = 3; sun.shadow.camera.top = 4; sun.shadow.camera.bottom = -2;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xbcd6ee, 1.15);
+fill.position.set(-3.5, 2.5, -2.5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffe0b3, 0.9);
+rim.position.set(-1.5, 3.5, 4); scene.add(rim);
 
 // Movable light source: warm point light with a visible bulb, orbited
 // around the model with the Angle slider.
@@ -313,9 +322,9 @@ document.getElementById('lightBtn').addEventListener('click', e => {
 placeLamp();
 
 const ground = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48),
-  new THREE.MeshStandardMaterial({ color:0x22384c, roughness:1 }));
-ground.rotation.x = -Math.PI/2; scene.add(ground);
-const grid = new THREE.GridHelper(4.4, 22, 0x3f6a92, 0x2a4258);
+  new THREE.MeshStandardMaterial({ color:0xb07f52, roughness:0.95 }));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(4.4, 22, 0x8f653f, 0xc49a6b);
 grid.position.y = 0.001; scene.add(grid);
 
 function resize() {
@@ -466,7 +475,7 @@ async function showModel(name, buffer) {
   currentModel = obj; currentName = name;
   captureRestPose(obj);
   collectFingerOverlay(obj);
-  obj.traverse(o => { if (o.isMesh) { o.frustumCulled = false;
+  obj.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true;
     // Tripo exports mark materials alphaMode BLEND even though the texture
     // alpha is fully opaque; three.js then renders them in the transparent
     // pass without depth writes, so back faces show through the front.
@@ -474,6 +483,8 @@ async function showModel(name, buffer) {
     for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
       if (!m) continue;
       m.transparent = false; m.opacity = 1; m.depthWrite = true; m.alphaTest = 0;
+      if ('metalness' in m) m.metalness = 0.04;
+      if ('roughness' in m) m.roughness = Math.min(0.95, Math.max(0.55, m.roughness ?? 0.8));
     }
   } });
   scene.add(obj);

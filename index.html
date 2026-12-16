@@ -183,12 +183,12 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.32;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fd4e6);
-scene.fog = new THREE.Fog(0x9fd4e6, 700, 1700);
+scene.background = new THREE.Color(0xb5e3f2);
+scene.fog = new THREE.Fog(0xb5e3f2, 700, 1700);
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 4200);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -223,20 +223,24 @@ addEventListener('wheel', markInteract, { passive: true });
 addEventListener('touchstart', markInteract, { passive: true });
 frameCamera();
 
-const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x5d8a96, 1.5); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2d8, 2.4);
+const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x7a9a8a, 2.2); scene.add(hemi);
+scene.add(new THREE.AmbientLight(0xfff4e0, 0.45));
+const sun = new THREE.DirectionalLight(0xfff2d8, 3.0);
 sun.position.set(30, 45, 20);
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0xd6e8f7, 0.95);
+const fill = new THREE.DirectionalLight(0xd6e8f7, 1.4);
 fill.position.set(-25, 18, -20);
 scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffe0b3, 1.0);
+rim.position.set(-15, 30, 35);
+scene.add(rim);
 
 // ---------- sky dome + clouds ----------
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { sunDir: { value: new THREE.Vector3(30,45,20).normalize() },
-    uHorizon:{value:new THREE.Color(0x9fd4e6)}, uMid:{value:new THREE.Color(0x7abfe1)},
-    uZenith:{value:new THREE.Color(0x438dcf)}, uFlash:{value:0} },
+    uHorizon:{value:new THREE.Color(0xb5e3f2)}, uMid:{value:new THREE.Color(0x8fd0ec)},
+    uZenith:{value:new THREE.Color(0x55a5dd)}, uFlash:{value:0} },
   vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `varying vec3 vDir; uniform vec3 sunDir; uniform vec3 uHorizon; uniform vec3 uMid; uniform vec3 uZenith; uniform float uFlash;
@@ -408,15 +412,15 @@ scene.add(water);
 
 // ---------- weather ----------
 const WEATHER = {
-  clear:  { fog:[700,1700], fogC:0x9fd4e6, horizon:0x9fd4e6, mid:0x7abfe1, zenith:0x438dcf, sun:2.6, hemi:1.5, cloud:0xffffff, cloudSpeed:1, rain:0, amp:1, wind:1 },
-  cloudy: { fog:[580,1500], fogC:0xaebfca, horizon:0xaebfca, mid:0x8fa9ba, zenith:0x5f7f96, sun:1.7, hemi:1.2, cloud:0xc9d2d8, cloudSpeed:1.6, rain:0, amp:1.15, wind:1.4 },
-  rain:   { fog:[460,1340], fogC:0x8ba3b2, horizon:0x8ba3b2, mid:0x6d8798, zenith:0x47657a, sun:1.1, hemi:1.0, cloud:0x93a3ad, cloudSpeed:2.4, rain:0.65, amp:1.45, wind:2 },
-  storm:  { fog:[350,1180], fogC:0x66798a, horizon:0x66798a, mid:0x4d6174, zenith:0x2e4356, sun:0.75, hemi:0.85, cloud:0x5d6b76, cloudSpeed:3.6, rain:1, amp:1.9, wind:3 }
+  clear:  { fog:[700,1700], fogC:0xb5e3f2, horizon:0xb5e3f2, mid:0x8fd0ec, zenith:0x55a5dd, sun:3.2, hemi:2.2, cloud:0xffffff, cloudSpeed:1, rain:0, amp:1, wind:1 },
+  cloudy: { fog:[580,1500], fogC:0xc2d6e0, horizon:0xc2d6e0, mid:0xa5bfce, zenith:0x7798ae, sun:2.2, hemi:1.7, cloud:0xc9d2d8, cloudSpeed:1.6, rain:0, amp:1.15, wind:1.4 },
+  rain:   { fog:[460,1340], fogC:0xa3bcc9, horizon:0xa3bcc9, mid:0x87a5b5, zenith:0x5f7f95, sun:1.6, hemi:1.45, cloud:0x93a3ad, cloudSpeed:2.4, rain:0.65, amp:1.45, wind:2 },
+  storm:  { fog:[350,1180], fogC:0x8299a9, horizon:0x8299a9, mid:0x677f92, zenith:0x455f74, sun:1.15, hemi:1.25, cloud:0x5d6b76, cloudSpeed:3.6, rain:1, amp:1.9, wind:3 }
 };
 let weatherName = 'clear';
-const wCur = { fogNear:700, fogFar:1700, sun:2.6, hemi:1.5, cloudSpeed:1, rain:0, amp:1, wind:1,
-  fogC:new THREE.Color(0x9fd4e6), horizon:new THREE.Color(0x9fd4e6), mid:new THREE.Color(0x7abfe1),
-  zenith:new THREE.Color(0x438dcf), cloud:new THREE.Color(0xffffff) };
+const wCur = { fogNear:700, fogFar:1700, sun:3.2, hemi:2.2, cloudSpeed:1, rain:0, amp:1, wind:1,
+  fogC:new THREE.Color(0xb5e3f2), horizon:new THREE.Color(0xb5e3f2), mid:new THREE.Color(0x8fd0ec),
+  zenith:new THREE.Color(0x55a5dd), cloud:new THREE.Color(0xffffff) };
 let wTarget = WEATHER.clear;
 function setWeather(name){ if(!WEATHER[name]) return; weatherName = name; wTarget = WEATHER[name];
   dispatchEvent(new CustomEvent('wb:weather',{detail:{weather:name}})); }

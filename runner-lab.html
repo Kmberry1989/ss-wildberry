@@ -126,11 +126,11 @@ const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd4e6);
-scene.fog=new THREE.Fog(0x9fd4e6,18,60);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9def2);
+scene.fog=new THREE.Fog(0xa9def2,20,65);
 const camera=new THREE.PerspectiveCamera(45,1,.1,200);
 camera.position.set(0,1.3,3.9);
 const controls=new OrbitControls(camera,renderer.domElement);
@@ -138,21 +138,23 @@ controls.target.set(0,.92,0);controls.enableDamping=true;controls.dampingFactor=
 controls.minDistance=1.4;controls.maxDistance=9;controls.maxPolarAngle=1.54;controls.autoRotateSpeed=1.6;
 const CAM_PRESETS={side:[0,1.3,3.9],front:[3.9,1.3,0],three:[2.6,1.9,3.1]};
 function setCam(name){const p=CAM_PRESETS[name];if(!p)return;camera.position.set(p[0],p[1],p[2]);controls.target.set(0,.92,0);controls.update();}
-scene.add(new THREE.HemisphereLight(0xeaf6ff,0x4a7a5a,1.6));
-const sun=new THREE.DirectionalLight(0xfff0d0,2.5);sun.position.set(6,9,5);sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-6;sun.shadow.camera.right=6;sun.shadow.camera.top=6;sun.shadow.camera.bottom=-3;
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.15));
+scene.add(new THREE.AmbientLight(0xfff4e0,.5));
+const sun=new THREE.DirectionalLight(0xfff0d0,2.7);sun.position.set(6,9,5);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=4;sun.shadow.bias=-0.0005;sun.shadow.camera.left=-6;sun.shadow.camera.right=6;sun.shadow.camera.top=6;sun.shadow.camera.bottom=-3;
 scene.add(sun);
-const fill=new THREE.DirectionalLight(0xbcd6ee,.8);fill.position.set(-6,4,-5);scene.add(fill);
-const deck=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.9,.35,40),new THREE.MeshStandardMaterial({color:0x9a6b43,roughness:.9}));
+const fill=new THREE.DirectionalLight(0xbcd6ee,1.15);fill.position.set(-6,5,-4);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffe0b3,.9);rim.position.set(-3,6,7);scene.add(rim);
+const deck=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.9,.35,40),new THREE.MeshStandardMaterial({color:0xb07f52,roughness:.9}));
 deck.position.y=-.18;deck.receiveShadow=true;scene.add(deck);
 const planks=new THREE.Group();scene.add(planks);
-for(let i=-16;i<=16;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,8.2),new THREE.MeshStandardMaterial({color:0x7a5233}));p.position.set(i*.55,.006,0);planks.add(p);}
-const sea=new THREE.Mesh(new THREE.CircleGeometry(40,40),new THREE.MeshStandardMaterial({color:0x2e8fb0,roughness:.6}));
+for(let i=-16;i<=16;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,8.2),new THREE.MeshStandardMaterial({color:0x8f653f}));p.position.set(i*.55,.006,0);planks.add(p);}
+const sea=new THREE.Mesh(new THREE.CircleGeometry(40,40),new THREE.MeshStandardMaterial({color:0x35a3c4,roughness:.6}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-.45;scene.add(sea);
 
 const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 const loader=new GLTFLoader();loader.setDRACOLoader(draco);
-function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;}}});}
+function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
 function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
 
 // ---------- animation retarget (world-space delta, from index.html) ----------
