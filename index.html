@@ -198,7 +198,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.18;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -238,11 +238,11 @@ addEventListener('wheel', markInteract, { passive: true });
 addEventListener('touchstart', markInteract, { passive: true });
 frameCamera();
 
-const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x3d6a7a, 1.15); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x5d8a96, 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d8, 2.4);
 sun.position.set(30, 45, 20);
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0xbcd6ee, 0.55);
+const fill = new THREE.DirectionalLight(0xd6e8f7, 0.95);
 fill.position.set(-25, 18, -20);
 scene.add(fill);
 
@@ -275,21 +275,25 @@ scene.add(skyDome);
 const clouds = new THREE.Group();
 let cloudMat;
 {
-  cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true,
-    emissive: 0x8899aa, emissiveIntensity: 0.25 });
+  cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: false,
+    emissive: 0xfff1de, emissiveIntensity: 0.5 });
   let seed = 7; const rnd = () => { seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; };
-  for (let i = 0; i < 16; i++) {
+  const puffGeo = new THREE.SphereGeometry(1, 20, 14);
+  for (let i = 0; i < 18; i++) {
     const cloud = new THREE.Group();
-    const puffs = 3 + Math.floor(rnd()*3);
+    const puffs = 5 + Math.floor(rnd()*4);
+    const W = 13 + rnd()*13;
     for (let j = 0; j < puffs; j++) {
-      const r = 3.2 + rnd()*3.4;
-      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cloudMat);
-      puff.position.set(j*3.6 - puffs*1.8 + rnd()*1.6, rnd()*1.4, rnd()*2.4 - 1.2);
-      puff.scale.y = 0.55;
+      const u = puffs === 1 ? 0.5 : j/(puffs-1);
+      const r = (2.6 + Math.sin(u*Math.PI)*2.6 + rnd()*1.1) * (W/17);
+      const puff = new THREE.Mesh(puffGeo, cloudMat);
+      puff.position.set((u-0.5)*W + (rnd()-0.5)*1.6, Math.sin(u*Math.PI)*1.7 + rnd()*0.8, (rnd()-0.5)*3.4);
+      puff.scale.set(r*1.25, r*0.62, r); // flat-ish bottoms, soft tops
       cloud.add(puff);
     }
-    const a = rnd()*Math.PI*2, rad = 185 + rnd()*90;
-    cloud.position.set(Math.cos(a)*rad, 102 + rnd()*38, Math.sin(a)*rad);
+    const a = rnd()*Math.PI*2, rad = 150 + rnd()*80;
+    cloud.position.set(Math.cos(a)*rad, 36 + rnd()*22, Math.sin(a)*rad);
+    cloud.rotation.y = rnd()*Math.PI;
     cloud.userData.speed = 0.5 + rnd()*0.8;
     clouds.add(cloud);
   }
@@ -369,13 +373,13 @@ scene.add(water);
 
 // ---------- weather ----------
 const WEATHER = {
-  clear:  { fog:[330,780], fogC:0x9fd4e6, horizon:0x9fd4e6, mid:0x7abfe1, zenith:0x438dcf, sun:2.4, hemi:1.15, cloud:0xffffff, cloudSpeed:1, rain:0, amp:1, wind:1 },
-  cloudy: { fog:[270,700], fogC:0xaebfca, horizon:0xaebfca, mid:0x8fa9ba, zenith:0x5f7f96, sun:1.5, hemi:0.95, cloud:0xc9d2d8, cloudSpeed:1.6, rain:0, amp:1.15, wind:1.4 },
-  rain:   { fog:[210,620], fogC:0x8ba3b2, horizon:0x8ba3b2, mid:0x6d8798, zenith:0x47657a, sun:0.95, hemi:0.8, cloud:0x93a3ad, cloudSpeed:2.4, rain:0.65, amp:1.45, wind:2 },
-  storm:  { fog:[160,540], fogC:0x66798a, horizon:0x66798a, mid:0x4d6174, zenith:0x2e4356, sun:0.6, hemi:0.65, cloud:0x5d6b76, cloudSpeed:3.6, rain:1, amp:1.9, wind:3 }
+  clear:  { fog:[330,780], fogC:0x9fd4e6, horizon:0x9fd4e6, mid:0x7abfe1, zenith:0x438dcf, sun:2.6, hemi:1.5, cloud:0xffffff, cloudSpeed:1, rain:0, amp:1, wind:1 },
+  cloudy: { fog:[270,700], fogC:0xaebfca, horizon:0xaebfca, mid:0x8fa9ba, zenith:0x5f7f96, sun:1.7, hemi:1.2, cloud:0xc9d2d8, cloudSpeed:1.6, rain:0, amp:1.15, wind:1.4 },
+  rain:   { fog:[210,620], fogC:0x8ba3b2, horizon:0x8ba3b2, mid:0x6d8798, zenith:0x47657a, sun:1.1, hemi:1.0, cloud:0x93a3ad, cloudSpeed:2.4, rain:0.65, amp:1.45, wind:2 },
+  storm:  { fog:[160,540], fogC:0x66798a, horizon:0x66798a, mid:0x4d6174, zenith:0x2e4356, sun:0.75, hemi:0.85, cloud:0x5d6b76, cloudSpeed:3.6, rain:1, amp:1.9, wind:3 }
 };
 let weatherName = 'clear';
-const wCur = { fogNear:330, fogFar:780, sun:2.4, hemi:1.15, cloudSpeed:1, rain:0, amp:1, wind:1,
+const wCur = { fogNear:330, fogFar:780, sun:2.6, hemi:1.5, cloudSpeed:1, rain:0, amp:1, wind:1,
   fogC:new THREE.Color(0x9fd4e6), horizon:new THREE.Color(0x9fd4e6), mid:new THREE.Color(0x7abfe1),
   zenith:new THREE.Color(0x438dcf), cloud:new THREE.Color(0xffffff) };
 let wTarget = WEATHER.clear;
@@ -405,7 +409,8 @@ function updateWeather(dt){
   skyMat.uniforms.uHorizon.value.copy(wCur.horizon);
   skyMat.uniforms.uMid.value.copy(wCur.mid);
   skyMat.uniforms.uZenith.value.copy(wCur.zenith);
-  if (cloudMat) cloudMat.color.copy(wCur.cloud);
+  if (cloudMat) { cloudMat.color.copy(wCur.cloud);
+    cloudMat.emissive.copy(wCur.cloud).multiplyScalar(0.5); }
   waterUniforms.uAmp.value = wCur.amp;
   waterUniforms.uSky.value.copy(wCur.horizon);
   rain.visible = wCur.rain > 0.02;
@@ -441,7 +446,9 @@ function forceOpaque(root) {
     if (o.isMesh) {
       o.frustumCulled = false;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of mats) { m.transparent = false; m.opacity = 1; m.alphaTest = 0; m.depthWrite = true; }
+      for (const m of mats) { m.transparent = false; m.opacity = 1; m.alphaTest = 0; m.depthWrite = true;
+        if ('metalness' in m) m.metalness = 0.04;
+        if ('roughness' in m) m.roughness = Math.min(Math.max(m.roughness, 0.75), 0.95); }
     }
   });
 }
@@ -496,17 +503,19 @@ for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
   NORM_MAP[normName(mix)] = normName(plain);
 }
 
+const isRigNode = o => o.isBone ||
+  /^(mixamorig[:_]?|hips$|spine|neck$|head|shoulder\.|arm\.|forearm\.|hand|upleg\.|leg\.|foot\.|toebase)/i.test(o.name || '');
 function snapshotRest(model) {
   model.updateMatrixWorld(true);
   const rest = new Map();
   model.traverse(o => {
-    if (!o.isBone) return;
+    if (!isRigNode(o)) return;
     const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
     o.getWorldQuaternion(wq); o.getWorldPosition(wp);
     const pq = new THREE.Quaternion();
     if (o.parent) o.parent.getWorldQuaternion(pq);
     rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
-      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+      parent: o.parent && isRigNode(o.parent) ? normName(o.parent.name) : null });
   });
   return rest;
 }
@@ -515,7 +524,7 @@ function retargetClip(model, restPose, entry) {
   const src = entry.scene;
   if (!entry.srcRest) {
     entry.srcRest = [];
-    src.traverse(o => { if (o.isBone) entry.srcRest.push(
+    src.traverse(o => { if (isRigNode(o)) entry.srcRest.push(
       { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
   } else {
     for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
@@ -523,7 +532,7 @@ function retargetClip(model, restPose, entry) {
   src.updateMatrixWorld(true);
   const srcBones = new Map(), srcRest = new Map();
   src.traverse(o => {
-    if (!o.isBone) return;
+    if (!isRigNode(o)) return;
     srcBones.set(normName(o.name), o);
     const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
     o.getWorldQuaternion(wq); o.getWorldPosition(wp);
@@ -539,7 +548,7 @@ function retargetClip(model, restPose, entry) {
     if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
   };
   for (const norm of restPose.keys()) visit(norm);
-  if (!pairs.length) return null;
+  if (!pairs.length) { console.warn('[wildberry] retarget no pairs', [...srcBones.keys()].slice(0,5), [...restPose.keys()].slice(0,5)); return null; }
   const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
   const srcMixer = new THREE.AnimationMixer(src);
   const srcAction = srcMixer.clipAction(entry.clip);
@@ -585,9 +594,21 @@ function retargetClip(model, restPose, entry) {
 }
 
 class Character {
-  constructor(model, clips, height) {
+  // Rest pose = a real playing idle clip. The idle action starts at full
+  // weight and the model stays hidden until the mixer has applied it, so
+  // the bind/T-pose is never visible. Wave/happy/walk crossfade over the
+  // still-running idle and always return to it.
+  constructor(model, clips, height, opts = {}) {
     this.wrap = normalize(model, height, 'y');
+    this.wrap.visible = false;
     this.model = model;
+    this.role = opts.role || 'npc';
+    this.phase = opts.phase || 0;
+    this.gestures = opts.gestures !== false;
+    this.gestureTimer = 4 + this.phase * 2.3;
+    this.returnTimer = 0;
+    this.gestureFlip = false;
+    this.baseY = null;
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = {};
     const rest = snapshotRest(model);
@@ -595,16 +616,151 @@ class Character {
       const clip = retargetClip(model, rest, entry);
       if (clip) this.actions[name] = this.mixer.clipAction(clip);
     }
-    this.current = null;
+    this.bones = {};
+    model.traverse(o => { if (o.isBone) this.bones[normName(o.name)] = o; });
+    this.bone = (mix) => {
+      if (this.bones[mix]) return this.bones[mix];
+      const plain = { mixamorigSpine1:'spine1', mixamorigSpine2:'spine2', mixamorigHead:'head',
+        mixamorigLeftArm:'armL', mixamorigRightArm:'armR',
+        mixamorigLeftForeArm:'forearmL', mixamorigRightForeArm:'forearmR',
+        mixamorigLeftHand:'handL', mixamorigRightHand:'handR' }[mix];
+      return plain ? this.bones[plain] : undefined;
+    };
+    this.fingers = Object.entries(this.bones)
+      .filter(([n]) => /hand(thumb|index|middle|ring|pinky)[123][LR]?$/.test(n))
+      .map(([n, b]) => ({ bone: b, rest: b.quaternion.clone(),
+        curl: /thumb/.test(n) ? 0.3 : /1[LR]?$/.test(n) ? 0.45 : /2[LR]?$/.test(n) ? 0.55 : 0.4 }));
+    // which way is out for each arm, in wrap-local space
+    this.armSide = {};
+    this.wrap.updateMatrixWorld(true);
+    for (const side of ['Left', 'Right']) {
+      const arm = this.bone('mixamorig' + side + 'Arm');
+      if (arm) {
+        const wp = new THREE.Vector3(); arm.getWorldPosition(wp);
+        this.armSide[side] = Math.sign(this.wrap.worldToLocal(wp.clone()).x) || (side === 'Left' ? 1 : -1);
+      }
+    }
+    this.current = null; this.currentName = null;
+    const idle = this.actions.idle;
+    if (idle) {
+      idle.reset().setLoop(THREE.LoopRepeat, Infinity);
+      idle.setEffectiveWeight(1); idle.enabled = true; idle.paused = false;
+      idle.time = (opts.timeOffset || 0) % (idle.getClip().duration || 1);
+      idle.play();
+      this.current = idle; this.currentName = 'idle';
+    } else {
+      console.warn('[wildberry] no idle clip for', this.role, '- procedural rest pose');
+    }
+    this.mixer.update(0.016);
+    this.overlay(0);
+    this.wrap.visible = true;
   }
+  setBase() { this.baseY = this.wrap.position.y; }
   play(name, fade = 0.35) {
     const next = this.actions[name];
-    if (!next || next === this.current) return;
-    next.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(fade).play();
-    if (this.current) this.current.fadeOut(fade);
-    this.current = next;
+    if (!next || name === this.currentName) return;
+    next.reset().setLoop(THREE.LoopRepeat, Infinity);
+    next.setEffectiveWeight(0); next.enabled = true; next.paused = false;
+    next.fadeIn(fade).play();
+    if (this.current) this.current.fadeOut(fade); // idle keeps running underneath
+    this.current = next; this.currentName = name;
+    // one-shot-flavoured clips always settle back to the idle rest pose
+    this.returnTimer = (name === 'happy' || name === 'wave') ? 3.4 : 0;
   }
-  update(dt) { this.mixer.update(dt); }
+  aimArm(side, upperDir, foreDir) {
+    const arm = this.bone('mixamorig' + side + 'Arm');
+    const fore = this.bones['mixamorig' + side + 'ForeArm'];
+    const hand = this.bones['mixamorig' + side + 'Hand'];
+    if (!arm || !fore) return;
+    const wrapQ = new THREE.Quaternion();
+    this.wrap.getWorldQuaternion(wrapQ);
+    const aim = (bone, child, localDir) => {
+      this.model.updateMatrixWorld(true);
+      const bp = new THREE.Vector3(), cp = new THREE.Vector3();
+      bone.getWorldPosition(bp); child.getWorldPosition(cp);
+      const cur = cp.sub(bp).normalize();
+      const want = localDir.clone().normalize().applyQuaternion(wrapQ);
+      const q = new THREE.Quaternion().setFromUnitVectors(cur, want);
+      const worldQ = new THREE.Quaternion(); bone.getWorldQuaternion(worldQ);
+      const parentQ = new THREE.Quaternion();
+      if (bone.parent) bone.parent.getWorldQuaternion(parentQ);
+      bone.quaternion.copy(parentQ.invert().multiply(q.multiply(worldQ)));
+    };
+    aim(arm, fore, upperDir);
+    if (hand) aim(fore, hand, foreDir);
+  }
+  worldRotate(bone, localAxis, angle) {
+    if (!bone || !angle) return;
+    this.model.updateMatrixWorld(true);
+    const wrapQ = new THREE.Quaternion(); this.wrap.getWorldQuaternion(wrapQ);
+    const axis = localAxis.clone().applyQuaternion(wrapQ).normalize();
+    const q = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+    const worldQ = new THREE.Quaternion(); bone.getWorldQuaternion(worldQ);
+    const parentQ = new THREE.Quaternion();
+    if (bone.parent) bone.parent.getWorldQuaternion(parentQ);
+    bone.quaternion.copy(parentQ.invert().multiply(q.multiply(worldQ)));
+  }
+  overlay(t) {
+    const name = this.currentName;
+    // relaxed fingers, never stiff/splayed
+    const zAxis = new THREE.Vector3(0, 0, 1);
+    const curlK = name === 'wave' ? 0 : name === 'happy' ? 0.5 : 1; // rest fingers walk/idle, open wave
+    for (const f of this.fingers)
+      f.bone.quaternion.copy(f.rest)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(zAxis, f.curl * curlK));
+    if (name === 'wave') return; // single raised arm, clip owns it
+    if (name === 'happy') { // celebration arms diagonal up, never horizontal T
+      const bounce = Math.abs(Math.sin(t * 5 + this.phase)) * 0.25;
+      for (const side of ['Left', 'Right']) {
+        const out = this.armSide[side] || 1;
+        this.aimArm(side, new THREE.Vector3(out * 0.72, 0.62 + bounce, 0.14),
+          new THREE.Vector3(out * 0.3, 1, 0.1));
+      }
+      return;
+    }
+    const sway = Math.sin(t * 1.6 + this.phase * 2.1);
+    const breathe = Math.sin(t * 2.0 + this.phase * 1.7);
+    // readable life: spine sway + breathing, head turns
+    this.worldRotate(this.bone('mixamorigSpine1'), new THREE.Vector3(0, 0, 1), sway * 0.045);
+    this.worldRotate(this.bone('mixamorigSpine2'), new THREE.Vector3(1, 0, 0), breathe * 0.03);
+    this.worldRotate(this.bone('mixamorigHead'), new THREE.Vector3(0, 1, 0),
+      Math.sin(t * 0.55 + this.phase * 3.3) * 0.38);
+    this.worldRotate(this.bone('mixamorigHead'), new THREE.Vector3(1, 0, 0),
+      Math.sin(t * 0.9 + this.phase) * 0.07);
+    for (const side of ['Left', 'Right']) {
+      const out = this.armSide[side] || 1;
+      if (this.role === 'kyle') {
+        // hands on the wheel, gently turning it
+        const turn = Math.sin(t * 0.6) * 0.16 * (side === 'Left' ? 1 : -1);
+        this.aimArm(side,
+          new THREE.Vector3(out * 0.34, -0.52 + turn, 0.78),
+          new THREE.Vector3(out * 0.12, -0.18 - turn, 1));
+      } else {
+        // arms relaxed down with a soft swing, elbows bent forward
+        const swing = Math.sin(t * 1.6 + this.phase * 2.1 + (side === 'Left' ? 0 : Math.PI)) * 0.09;
+        this.aimArm(side,
+          new THREE.Vector3(out * 0.24, -1, 0.10 + swing),
+          new THREE.Vector3(out * 0.10, -0.82, 0.42 + swing));
+      }
+    }
+    if (this.baseY !== null)
+      this.wrap.position.y = this.baseY + Math.abs(Math.sin(t * 1.8 + this.phase * 2)) * 0.025;
+  }
+  update(dt, t = 0) {
+    if (this.returnTimer > 0) {
+      this.returnTimer -= dt;
+      if (this.returnTimer <= 0 && this.currentName !== 'idle') this.play('idle', 0.5);
+    } else if (this.gestures && this.currentName === 'idle') {
+      this.gestureTimer -= dt;
+      if (this.gestureTimer <= 0) {
+        this.gestureTimer = 7 + Math.random() * 6;
+        this.gestureFlip = !this.gestureFlip;
+        this.play(this.role === 'kyle' ? 'wave' : (this.gestureFlip ? 'wave' : 'happy'), 0.4);
+      }
+    }
+    this.mixer.update(dt);
+    this.overlay(t);
+  }
 }
 
 // ---------- labels ----------
@@ -641,7 +797,8 @@ const ISLANDS = [
   { id: 'lava',        name: 'Lava Lump',        file: 'island-lava-lump.glb',        pos: [37, 40] },
 ];
 const ISLAND_W = 27;      // island width in world units
-const DOCK_DIST = 22.5;   // boat stops this far from island center, at water level
+const DOCK_DIST = 24.5;
+const BOAT_SCALE = 1.45;  // ship reads big against the islands
 const FLOAT_Y = 6.6;      // island base floats this far above the water
 
 const islandObjs = [];
@@ -692,7 +849,7 @@ function dockPoint(island, fromPos) {
 
 async function build() {
   // preload everything in parallel (Draco worker pool), then assemble
-  const ALL = ['anim_idle.glb','anim_walk.glb','anim_wave.glb','anim_happy.glb',
+  const ALL = ['anim_idle.glb','anim_walk_natural.glb','anim_wave.glb','anim_happy.glb',
     ...ISLANDS.map(i => i.file),
     ...Object.values(CATALOG).flat().map(p=>p.file),'chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
     'skeleton_edward.glb','pirate_1.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
@@ -701,7 +858,8 @@ async function build() {
   // animations first (shared source skeletons)
   const clips = {};
   for (const name of ['idle', 'walk', 'wave', 'happy']) {
-    const g = await loadAsset('anim_' + name + '.glb');
+    // walk = actionforge natural walk_loop (Kyle pick), not the old default
+    const g = await loadAsset(name === 'walk' ? 'anim_walk_natural.glb' : 'anim_' + name + '.glb');
     clips[name] = { scene: g.scene, clip: g.animations[0] };
   }
 
@@ -710,7 +868,7 @@ async function build() {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d');
     const grad = g.createRadialGradient(64,64,4,64,64,62);
-    grad.addColorStop(0,'rgba(4,34,48,0.55)'); grad.addColorStop(0.65,'rgba(4,34,48,0.3)');
+    grad.addColorStop(0,'rgba(4,34,48,0.34)'); grad.addColorStop(0.65,'rgba(4,34,48,0.16)');
     grad.addColorStop(1,'rgba(4,34,48,0)');
     g.fillStyle = grad; g.fillRect(0,0,128,128);
     return new THREE.CanvasTexture(c);
@@ -724,11 +882,11 @@ async function build() {
     wrap.position.set(isl.pos[0], isl.baseY, isl.pos[1]);
     wrap.rotation.y = (isl.pos[0] * 7 + isl.pos[1] * 13) % 360 * Math.PI / 180;
     // tapered rocky underside so the island reads as floating, tip above water
-    const under = new THREE.Mesh(new THREE.ConeGeometry(ISLAND_W*0.31, 6.4, 7),
-      new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1, flatShading: true, emissive: 0x241708, emissiveIntensity: 0.55 }));
+    const under = new THREE.Mesh(new THREE.ConeGeometry(ISLAND_W*0.18, 4.0, 9),
+      new THREE.MeshStandardMaterial({ color: 0xc79f6d, roughness: 1, flatShading: true, emissive: 0x5d4020, emissiveIntensity: 0.65 }));
     under.rotation.x = Math.PI;
     under.rotation.y = isl.phase;
-    under.position.y = -2.7;
+    under.position.y = -1.7;
     wrap.add(under);
     scene.add(wrap);
     isl.wrap = wrap; isl.size = size;
@@ -753,6 +911,7 @@ async function build() {
 
   // boat assembly
   boat = new THREE.Group();
+  boat.scale.setScalar(BOAT_SCALE);
   scene.add(boat);
   const partPlace = {
     hull:  {norm:[8,'z'],    pos:h=>[0,-h.userData.size.y*0.42,0]},
@@ -789,42 +948,40 @@ async function build() {
 
   // crew aboard
   const crewDefs = [
-    ['kyle', 'player_kyle.glb', [0.45, deckY - 0.75, -3.05], 0],
-    ['vickie', 'player_vickie.glb', [-0.85, deckY - 0.75, 2.15], 0.25],
-    ['rochelle', 'player_rochelle.glb', [0.85, deckY - 0.75, 2.05], -0.25],
+    ['kyle', 'player_kyle.glb', [-0.15, deckY - 0.75, -3.3], 0, 0.7],
+    ['vickie', 'player_vickie.glb', [-1.25, deckY - 0.75, 0.35], 0.55, 2.2],
+    ['rochelle', 'player_rochelle.glb', [1.25, deckY - 0.75, 0.35], -0.55, 1.3],
   ];
-  for (const [key, file, pos, rotY] of crewDefs) {
+  for (const [key, file, pos, rotY, tOff] of crewDefs) {
     const g = await loadAsset(file);
-    const ch = new Character(g.scene, clips, 1.72);
+    const ch = new Character(g.scene, clips, 1.72,
+      { role: key, phase: tOff, timeOffset: tOff });
     ch.wrap.position.set(...pos);
     ch.wrap.rotation.y = rotY;
+    ch.setBase();
     boat.add(ch.wrap);
     crew[key] = ch;
   }
-  crew.kyle.play('idle'); crew.vickie.play('wave'); crew.rochelle.play('idle');
-  // stagger so they don't move in sync
-  crew.rochelle.mixer.setTime(1.3); crew.kyle.mixer.setTime(0.7);
 
   // NPCs
   const edG = await loadAsset('skeleton_edward.glb');
-  const edward = new Character(edG.scene, clips, 1.85);
+  const edward = new Character(edG.scene, clips, 1.85, { role: 'edward', phase: 1.1, timeOffset: 0.9 });
   const skull = ISLANDS.find(i => i.id === 'skullbone');
   edward.wrap.position.set(skull.pos[0] - 3.4, skull.baseY + skull.size.y * 0.42, skull.pos[1] + 4.2);
   edward.wrap.rotation.y = -0.5;
   skull.wrap.updateMatrixWorld(true);
   skull.wrap.attach(edward.wrap); // rides the island bob/sway
-  edward.play('idle');
+  edward.setBase();
   npcs.push(edward);
 
   const piG = await loadAsset('pirate_1.glb');
-  const pirate = new Character(piG.scene, clips, 1.8);
+  const pirate = new Character(piG.scene, clips, 1.8, { role: 'pirate', phase: 2.6, timeOffset: 2.1 });
   const sandy = ISLANDS.find(i => i.id === 'sandy');
   pirate.wrap.position.set(sandy.pos[0] + 2.4, sandy.topY - 0.9, sandy.pos[1] + 3.4);
   pirate.wrap.rotation.y = 0.6;
   sandy.wrap.updateMatrixWorld(true);
   sandy.wrap.attach(pirate.wrap); // rides the island bob/sway
-  pirate.play('idle');
-  pirate.mixer.setTime(2.1);
+  pirate.setBase();
   npcs.push(pirate);
 
 
@@ -924,9 +1081,76 @@ async function build() {
   monkey.base = monkey.holder.position.clone();
   monkey.target = monkey.base.clone(); monkey.pause = 2; monkey.heading = 0; monkey.wave = 0;
 
+  // splash particles + expanding foam rings (pooled)
+  const SPLASH_N = 700;
+  const splashPos = new Float32Array(SPLASH_N * 3).fill(-999);
+  const splashVel = new Float32Array(SPLASH_N * 3);
+  const splashLife = new Float32Array(SPLASH_N);
+  const splashGeo = new THREE.BufferGeometry();
+  splashGeo.setAttribute('position', new THREE.BufferAttribute(splashPos, 3));
+  const splashTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(32,32,2,32,32,30);
+    gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.6,'rgba(240,252,255,0.85)');
+    gr.addColorStop(1,'rgba(240,252,255,0)'); g.fillStyle = gr; g.fillRect(0,0,64,64);
+    return new THREE.CanvasTexture(c); })();
+  const splashPts = new THREE.Points(splashGeo, new THREE.PointsMaterial({
+    color: 0xf4fcff, size: 0.55, map: splashTex, transparent: true, opacity: 0.95,
+    depthWrite: false, alphaTest: 0.02 }));
+  splashPts.frustumCulled = false;
+  scene.add(splashPts);
+  let splashCursor = 0;
+  const rings = [];
+  for (let i = 0; i < 14; i++) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 36),
+      new THREE.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0,
+        depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.22; ring.visible = false;
+    ring.userData = { life: 0, max: 1, grow: 6 };
+    scene.add(ring); rings.push(ring);
+  }
+  let ringCursor = 0;
+  function splash(pos, power = 1) {
+    const n = Math.round(46 * power);
+    for (let k = 0; k < n; k++) {
+      const i = splashCursor; splashCursor = (splashCursor + 1) % SPLASH_N;
+      const a = Math.random() * Math.PI * 2, r = Math.random() * 0.9 * power;
+      splashPos.set([pos.x + Math.cos(a) * r, 0.25, pos.z + Math.sin(a) * r], i * 3);
+      const sp = (0.7 + Math.random() * 1.9) * power;
+      splashVel.set([Math.cos(a) * sp, (3.2 + Math.random() * 3.4) * Math.sqrt(power), Math.sin(a) * sp], i * 3);
+      splashLife[i] = 0.65 + Math.random() * 0.5;
+    }
+    const ring = rings[ringCursor]; ringCursor = (ringCursor + 1) % rings.length;
+    ring.position.x = pos.x; ring.position.z = pos.z;
+    ring.scale.setScalar(0.8 * power);
+    ring.userData = { life: 1.15, max: 1.15, grow: 5.5 * power };
+    ring.visible = true;
+  }
+  function updateSplash(dt) {
+    for (let i = 0; i < SPLASH_N; i++) {
+      if (splashLife[i] <= 0) continue;
+      splashLife[i] -= dt;
+      splashVel[i * 3 + 1] -= dt * 9.5;
+      splashPos[i * 3] += splashVel[i * 3] * dt;
+      splashPos[i * 3 + 1] += splashVel[i * 3 + 1] * dt;
+      splashPos[i * 3 + 2] += splashVel[i * 3 + 2] * dt;
+      if (splashLife[i] <= 0 || splashPos[i * 3 + 1] < -0.4) splashPos[i * 3 + 1] = -999;
+    }
+    splashGeo.attributes.position.needsUpdate = true;
+    for (const ring of rings) {
+      if (!ring.visible) continue;
+      ring.userData.life -= dt;
+      ring.scale.addScalar(ring.userData.grow * dt);
+      ring.material.opacity = Math.max(ring.userData.life / ring.userData.max, 0) * 0.75;
+      if (ring.userData.life <= 0) ring.visible = false;
+    }
+  }
+  window.__wbSplash = (x, z, power) => splash(new THREE.Vector3(x, 0, z), power || 1);
+  window.__wbWhaleBreach = () => { whale.forceBreach = 2.4; whale.blend = 1; };
+
   creatures = { gulls, trailGulls, chatter, sharks, dolphins, whale, gecko, monkey };
   updateCreatures = (dt) => {
     const t = elapsed;
+    updateSplash(dt);
     const storm = weatherName === 'storm', rainW = weatherName === 'rain';
     const calm = storm ? 0.35 : rainW ? 0.65 : 1; // creatures settle in bad weather
     const flap = (c, freq, amp) => {
@@ -958,7 +1182,7 @@ async function build() {
       if (sailing) {
         const back = new THREE.Vector3(Math.sin(boat.rotation.y), 0, Math.cos(boat.rotation.y));
         const side = new THREE.Vector3(back.z, 0, -back.x);
-        want = bp.clone().add(back.multiplyScalar(-8 - g.slot * 2.6))
+        want = bp.clone().add(back.multiplyScalar(-11 - g.slot * 3))
           .add(side.multiplyScalar((g.slot - 1) * 3.4 + Math.sin(t * 0.9 + g.phase) * 1.2));
         want.y = 6.4 + g.slot * 1.5 + Math.sin(t * 1.3 + g.phase) * 0.7;
       } else {
@@ -1010,7 +1234,7 @@ async function build() {
       setRot(s, 'pectoral_r', 0, 0, 0.15 - Math.sin(t * 2.6 + s.phase) * 0.08);
       // rare gentle bump if a shark passes close to the boat
       if (bumpCooldown <= 0 && !sailing &&
-          Math.hypot(x - boat.position.x, z - boat.position.z) < 7.5) {
+          Math.hypot(x - boat.position.x, z - boat.position.z) < 10.5) {
         boatRock = 1; bumpCooldown = 45 + Math.random() * 30;
       }
     }
@@ -1020,7 +1244,7 @@ async function build() {
     for (const d of dolphins) {
       d.holder.visible = !storm;
       if (!d.holder.visible) continue;
-      const cyc = (t * 0.24 + d.slot * 0.5) % 1;
+      const cyc = (t * 0.36 + d.slot * 0.42) % 1;
       const arc = Math.sin(cyc * Math.PI);
       if (sailing) {
         const fwd = new THREE.Vector3(Math.sin(boat.rotation.y), 0, Math.cos(boat.rotation.y));
@@ -1028,16 +1252,20 @@ async function build() {
         const along = -4 + cyc * 13;
         d.holder.position.copy(boat.position)
           .add(fwd.multiplyScalar(along))
-          .add(side.multiplyScalar(d.slot ? 5.2 : -5.2));
+          .add(side.multiplyScalar(d.slot ? 7.4 : -7.4));
         d.holder.position.y = -1.15 + arc * 3.1;
         d.holder.rotation.set(-Math.cos(cyc * Math.PI) * 0.85, boat.rotation.y, 0, 'YXZ');
       } else {
-        const a = t * 0.16 + d.slot * 2.6;
-        const c = ISLANDS[0];
-        d.holder.position.set(c.pos[0] + Math.cos(a) * 17, -1.15 + arc * 2.4 * calm,
-                              c.pos[1] + Math.sin(a) * 17);
+        const a = t * 0.2 + d.slot * 2.6;
+        d.holder.position.set(boat.position.x + Math.cos(a) * 15, -1.15 + arc * 2.7 * calm,
+                              boat.position.z + Math.sin(a) * 15);
         d.holder.rotation.set(-Math.cos(cyc * Math.PI) * 0.7, Math.atan2(-Math.sin(a), Math.cos(a)), 0, 'YXZ');
       }
+      if (d.prevY !== undefined && !storm) {
+        if (d.prevY < -0.15 && d.holder.position.y >= -0.15) splash(d.holder.position, 0.85);
+        if (d.prevY > -0.15 && d.holder.position.y <= -0.15) splash(d.holder.position, 1.05);
+      }
+      d.prevY = d.holder.position.y;
       const beat = Math.sin(t * 7 + d.phase) * 0.3;
       setRot(d, 'spine_3', beat * 0.4, 0, 0);
       setRot(d, 'spine_4', beat * 0.6, 0, 0);
@@ -1046,14 +1274,28 @@ async function build() {
     }
     // whale
     {
-      whale.angle += dt * 0.021;
-      const R = 84;
+      whale.angle += dt * 0.03;
+      const R = 62;
       const x = Math.cos(whale.angle) * R, z = Math.sin(whale.angle) * R;
-      const breachCyc = (t % 34) / 34;
-      const breaching = !storm && breachCyc > 0.82;
-      const bk = breaching ? Math.sin((breachCyc - 0.82) / 0.18 * Math.PI) : 0;
-      whale.holder.position.set(x, -1.3 + Math.sin(t * 0.35) * 0.3 + bk * 3.0, z);
-      whale.holder.rotation.set(-bk * 0.55, Math.atan2(-Math.sin(whale.angle), Math.cos(whale.angle)), bk * 0.18, 'YXZ');
+      if (whale.forceBreach > 0) whale.forceBreach -= dt;
+      const breachCyc = whale.forceBreach > 0 ? 0.78 + (1 - whale.forceBreach / 2.4) * 0.22 : (t % 28) / 28;
+      const breaching = !storm && breachCyc > 0.78;
+      const bk = breaching ? Math.sin((breachCyc - 0.78) / 0.22 * Math.PI) : 0;
+      const dive = breaching && breachCyc > 0.93 ? (breachCyc - 0.93) / 0.07 : 0;
+      // breach near the boat every other cycle: ease the circuit centre toward it
+      const nearBoat = Math.floor(t / 28) % 2 === 0 || whale.forceBreach > 0;
+      const cx = nearBoat ? boat.position.x + Math.cos(whale.angle) * 30 : x;
+      const cz = nearBoat ? boat.position.z + Math.sin(whale.angle) * 30 : z;
+      const wx = breaching || whale.blend > 0 ? cx : x, wz = breaching || whale.blend > 0 ? cz : z;
+      whale.blend = THREE.MathUtils.clamp((whale.blend || 0) + (breaching ? dt * 0.25 : -dt * 0.08), 0, 1);
+      const px = x + (wx - x) * whale.blend, pz = z + (wz - z) * whale.blend;
+      whale.holder.position.set(px, -1.3 + Math.sin(t * 0.35) * 0.3 + bk * 3.4 - dive * 1.6, pz);
+      whale.holder.rotation.set(-bk * 0.6 + dive * 0.85, Math.atan2(-Math.sin(whale.angle), Math.cos(whale.angle)), bk * 0.16, 'YXZ');
+      if (whale.prevBk !== undefined && !storm) {
+        if (whale.prevBk < 0.25 && bk >= 0.25) splash(whale.holder.position, 2.6);
+        if (whale.prevBk > 0.45 && bk <= 0.45 && breaching) splash(whale.holder.position, 3.2);
+      }
+      whale.prevBk = bk;
       const w = Math.sin(t * 1.5);
       setRot(whale, 'spine_3', w * 0.07, 0, 0);
       setRot(whale, 'spine_4', Math.sin(t * 1.5 - 0.7) * 0.11, 0, 0);
@@ -1144,6 +1386,14 @@ async function build() {
   const start = dockPoint(currentIsland, new THREE.Vector3(64, 0, 58));
   boat.position.copy(start);
   boat.rotation.y = Math.atan2(currentIsland.pos[0] - start.x, currentIsland.pos[1] - start.z);
+  { // opening frame: boat + Castleberry Cove featured, sea and islands behind
+    const home = new THREE.Vector3(currentIsland.pos[0], 6, currentIsland.pos[1]);
+    const mid = start.clone().lerp(home, 0.42); mid.y = 5;
+    const a = innerWidth / innerHeight;
+    const off = a < 0.8 ? new THREE.Vector3(-24, 44, 52) : new THREE.Vector3(-38, 27, 56);
+    camera.position.copy(mid).add(off);
+    controls.target.copy(mid);
+  }
 
   // asset manifest panel
   const rows = [...manifest].sort((a, b) => a.file.localeCompare(b.file)).map(m =>
@@ -1160,7 +1410,7 @@ async function build() {
       controls.target.copy(p).y=2;
       const out=p.clone().sub(new THREE.Vector3(currentIsland.pos[0],0,currentIsland.pos[1]));
       if(out.lengthSq()<1) out.set(0,0,1); out.normalize();
-      camera.position.copy(p).add(out.multiplyScalar(24)).add(new THREE.Vector3(7,9,0)); },
+      camera.position.copy(p).add(out.multiplyScalar(35)).add(new THREE.Vector3(9,12,0)); },
     capturePhoto(){ renderer.render(scene,camera);
       const src=renderer.domElement, c=document.createElement('canvas');
       c.width=320; c.height=Math.round(320*src.height/src.width);
@@ -1186,7 +1436,7 @@ async function build() {
       crew.kyle.play('happy'); crew.vickie.play('happy'); crew.rochelle.play('happy');
       controls.target.copy(p).y = 2;
       const out = p.clone().sub(new THREE.Vector3(goto.pos[0], 0, goto.pos[1])).normalize();
-      camera.position.copy(p).add(out.multiplyScalar(23)).y = 13;
+      camera.position.copy(p).add(out.multiplyScalar(34)).y = 17;
       showBanner(goto.name, 60000);
     } else {
       sailTo(goto);
@@ -1220,7 +1470,7 @@ function arrive(island) {
   showBanner(island.name);
   dispatchEvent(new CustomEvent('wb:arrive',{detail:{island:island.id}}));
   setTimeout(() => {
-    if (!sailing) { crew.kyle.play('idle'); crew.vickie.play('wave'); crew.rochelle.play('idle'); }
+    if (!sailing) { crew.kyle.play('idle'); crew.vickie.play('idle'); crew.rochelle.play('idle'); }
   }, 3600);
 }
 
@@ -1297,12 +1547,13 @@ function animate() {
     if (isl.shadow) {
       const k = 1 - bob * 0.05;
       isl.shadow.scale.set(k, k, 1);
-      isl.shadow.material.opacity = 0.85 - bob * 0.12;
+      isl.shadow.material.opacity = 0.62 - bob * 0.1;
     }
   }
   for (const cloud of clouds.children) {
+    cloud.visible = cloud.position.distanceTo(camera.position) > 62; // never block the view
     cloud.position.x += cloud.userData.speed * wCur.cloudSpeed * dt;
-    if (cloud.position.x > 290) cloud.position.x = -290;
+    if (cloud.position.x > 250) cloud.position.x = -250;
   }
 
   if (boat) {
@@ -1332,10 +1583,10 @@ function animate() {
       const u2 = Math.min(sailing.t / sailing.dur, 1);
       const tan2 = sailing.curve.getTangent(Math.min(u2, 0.999)); tan2.y = 0; tan2.normalize();
       const side = new THREE.Vector3(-tan2.z, 0, tan2.x);
-      const want = boat.position.clone().add(tan2.clone().multiplyScalar(-17))
-        .add(side.multiplyScalar(5)).add(new THREE.Vector3(0, 5.5 + (1-u2)*9, 0));
+      const want = boat.position.clone().add(tan2.clone().multiplyScalar(-25))
+        .add(side.multiplyScalar(7.5)).add(new THREE.Vector3(0, 7.5 + (1-u2)*11, 0));
       camera.position.lerp(want, Math.min(dt * 2.8, 1));
-      const look = boat.position.clone().add(tan2.multiplyScalar(7)).setY(2.5);
+      const look = boat.position.clone().add(tan2.multiplyScalar(9)).setY(3.5);
       controls.target.lerp(look, Math.min(dt * 2.2, 1));
       const targetFov = baseFov + Math.sin(u2 * Math.PI) * 8;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
@@ -1356,8 +1607,8 @@ function animate() {
       const out = boat.position.clone().sub(islC); out.y = 0;
       if (out.lengthSq() < 1) out.set(0,0,1); out.normalize();
       const side = new THREE.Vector3(-out.z, 0, out.x);
-      const want = boat.position.clone().add(out.multiplyScalar(32)).add(side.multiplyScalar(14));
-      want.y = 20;
+      const want = boat.position.clone().add(out.multiplyScalar(44)).add(side.multiplyScalar(18));
+      want.y = 25;
       camera.position.lerp(want, Math.min(dt * 1.5, 1));
       controls.target.lerp(islC.clone().lerp(boat.position, 0.3).setY(7), Math.min(dt * 1.4, 1));
     } else if (idleBlend > 0.02 && !sailing) {
@@ -1374,9 +1625,9 @@ function animate() {
       const cos = Math.cos(ang), sin = Math.sin(ang);
       const nx = off.x * cos - off.z * sin, nz = off.x * sin + off.z * cos;
       off.x = nx; off.z = nz;
-      const wantR = overview ? (a < 0.8 ? 274 : a < 1.2 ? 158 : 130) : 40;
+      const wantR = overview ? (a < 0.8 ? 274 : a < 1.2 ? 158 : 130) : 50;
       const wantH = overview ? (a < 0.8 ? 198 : a < 1.2 ? 70 : 56 + Math.sin(elapsed*0.07)*5)
-                             : 19 + Math.sin(elapsed*0.11)*2.5;
+                             : 23 + Math.sin(elapsed*0.11)*2.5;
       const horiz = Math.hypot(off.x, off.z) || 1;
       const wantHoriz = Math.sqrt(Math.max(wantR*wantR - Math.pow(wantH - controls.target.y, 2), 100));
       const scaleH = 1 + (wantHoriz / horiz - 1) * Math.min(dt * 0.18 * idleBlend, 1);
@@ -1384,8 +1635,8 @@ function animate() {
       off.y += ((wantH - controls.target.y) - off.y) * Math.min(dt * 0.18 * idleBlend, 1);
       camera.position.copy(controls.target).add(off);
     }
-    for (const ch of Object.values(crew)) ch.update(dt);
-    for (const ch of npcs) ch.update(dt);
+    for (const ch of Object.values(crew)) ch.update(dt, elapsed);
+    for (const ch of npcs) ch.update(dt, elapsed);
     if (updateCreatures) updateCreatures(dt);
   }
 
@@ -1399,16 +1650,17 @@ function animate() {
       const portrait = innerWidth / innerHeight < 0.8;
       const h = THREE.MathUtils.clamp(dist * (portrait ? 0.042 : 0.023), 0.3, portrait ? 7.6 : 2.7) * labelScale;
       isl.label.scale.set(h * isl.label.userData.aspect, h, 1);
-      let op = THREE.MathUtils.clamp((dist - 12) / 18, 0, 1) * (1 - idleBlend * 0.4);
+      let op = THREE.MathUtils.clamp((dist - 12) / 18, 0, 1) * (1 - idleBlend * 0.4)
+        * THREE.MathUtils.clamp(1.35 - dist / 190, 0.25, 1);
       // declutter: fade a label that would overlap a nearer one on screen
       const v = isl.label.position.clone().project(camera);
       const px = (v.x * 0.5 + 0.5) * innerWidth, py = (-v.y * 0.5 + 0.5) * innerHeight;
       const wPx = h * isl.label.userData.aspect / Math.max(dist, 1) *
         (innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)));
-      if (px < wPx/2 + 4 || px > innerWidth - wPx/2 - 4 || py < 46 || py > innerHeight - 64) {
-        op *= 0.08; // label would clip the screen edge / HUD
-      } else if (v.z < 1 && placed.some(q => Math.abs(q.x - px) < (q.w + wPx) * 0.52 && Math.abs(q.y - py) < 30)) {
-        op *= 0.08;
+      if (px < wPx/2 + 96 || px > innerWidth - wPx/2 - 84 || py < 92 || py > innerHeight - 64) {
+        op = 0; // label would clip the screen edge / HUD
+      } else if (v.z < 1 && placed.some(q => Math.abs(q.x - px) < (q.w + wPx) * 0.56 && Math.abs(q.y - py) < 42)) {
+        op = 0;
       } else if (v.z < 1) {
         placed.push({ x: px, y: py, w: wPx });
       }
