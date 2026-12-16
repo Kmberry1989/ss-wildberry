@@ -35,7 +35,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="stage">
- <div class="chip" id="title">Boardwalk Runner<small>Swipe up to dive · swipe down to roll · swipe sideways for lanes</small></div>
+ <div class="chip" id="title">Boardwalk Runner<small>Swipe up to jump · swipe down to roll · swipe sideways for lanes</small></div>
  <div id="crew">
   <span class="tab" data-crew="0">Mom</span>
   <span class="tab on" data-crew="1">Son</span>
@@ -49,7 +49,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
   <div class="row"><span class="tab" id="again">Run again</span></div>
  </div></div>
  <span class="tab" id="mute">Sound on</span>
- <div id="hint">Swipe up dive · down roll · sideways lanes</div>
+ <div id="hint">Swipe up jump · down roll · sideways lanes</div>
  <div id="loading">Loading the crew</div>
 </div>
 <script type="module">
@@ -58,16 +58,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
-// Standard real clips from Kyle's library, played as-is (Kyle Dec 16:
-// no arm-tuck or other rig overlays in the runner; arms pump naturally
-// with the corrected retarget delta below):
-// run_standard (Standard_Run), run_to_dive (Run_To_Dive),
-// run_to_roll (Run_To_Rolling),
-// slide_start/loop/exit (ActionForge slide set), crouch_run (Crouch_Walk),
-// tripping (Tripping), stumble_back (Stumble_Backwards).
-const CLIPS=['idle','run_standard','run_to_dive',
+// Kyle Runner Lab picks Dec 16, played as-is (no rig overlays;
+// arms pump naturally with the corrected retarget delta below):
+// Run run_standard, Jump/Dive running_jump, Roll run_to_roll,
+// Stumble stumble_back. Sprint/Celebrate: no pick yet, current kept.
+const CLIPS=['idle','run_standard','running_jump',
  'run_to_roll','slide_start','slide_loop','slide_exit',
- 'crouch_run','tripping','stumble_back','cheering','wave','happy'];
+ 'crouch_run','stumble_back','cheering','wave','happy'];
 const CREW=[
  {name:'Mom',file:'./assets/player_vickie.glb',height:1.62},
  {name:'Son',file:'./assets/player_kyle.glb',height:1.72},
@@ -569,7 +566,7 @@ function startRun(){
   document.getElementById('card').style.display='none';
   playLoop(actor,runClip(),runRate());
   updateScore();
-  showMsg('Go! Swipe up to dive, down to roll',1800);
+  showMsg('Go! Swipe up to jump, down to roll',1800);
   sfx('sailWhoosh');
 }
 function endRun(){
@@ -585,7 +582,7 @@ function doDive(){
   if(state==='ready'){startRun();return;}
   if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil)return;
   airT=0;airDur=.95;airH=1.5;
-  playOnceFit(actor,'run_to_dive',airDur+.25);
+  playOnceFit(actor,'running_jump',airDur+.25);
   sfx('jump');
 }
 function startLow(){
@@ -616,11 +613,11 @@ function stumble(kind){
   if(perf<invulnUntil)return;
   stumbles++;invulnUntil=perf+1600;stumbleUntil=perf+1050;
   lowMode=null;airT=-1;playerY=0;
-  playOnceFit(actor,stumbles>=3?'stumble_back':'tripping',1.05);
+  playOnceFit(actor,'stumble_back',1.05);
   sfx('hit');
   updateScore();
   if(stumbles>=3){setTimeout(endRun,900);}
-  else showMsg(kind==='low'?'Oof! Swipe up to dive over those':'Bonk! Swipe down to roll under those',1500);
+  else showMsg(kind==='low'?'Oof! Swipe up to jump over those':'Bonk! Swipe down to roll under those',1500);
 }
 // ---------- input: full swipe (Kyle Dec 16) ----------
 // swipe left/right = lane, swipe up = dive, swipe down = roll.
