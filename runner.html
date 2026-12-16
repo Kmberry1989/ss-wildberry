@@ -304,20 +304,182 @@ for(let i=0;i<SEG_N;i++){
   scene.add(g);segments.push(g);
 }
 const sideProps=[];
-function makePalm(){
-  const g=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.4,7),woodDark);
-  trunk.position.y=1.7;trunk.rotation.z=.12;trunk.castShadow=true;g.add(trunk);
-  const leafMat=new THREE.MeshStandardMaterial({color:0x4da653,roughness:.85,flatShading:true});
-  for(let i=0;i<6;i++){
-    const leaf=new THREE.Mesh(new THREE.ConeGeometry(.32,2.3,5),leafMat);
-    const a=i/6*Math.PI*2;
-    leaf.position.set(Math.cos(a)*.85+.2,3.55,Math.sin(a)*.85);
-    leaf.rotation.set(Math.sin(a)*1.15,0,-Math.cos(a)*1.15);
-    leaf.castShadow=true;g.add(leaf);
+// Palm variants A/B/C (Kyle Dec 16: use them all, fronds droop in a
+// downward curve, textured trunk + leaves). Builder from palm lab.
+function palmTrunkTexture(){
+  const c=document.createElement('canvas');c.width=256;c.height=256;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,256,0);
+  g.addColorStop(0,'#a8743f');g.addColorStop(.5,'#c98d54');g.addColorStop(1,'#9a6836');
+  x.fillStyle=g;x.fillRect(0,0,256,256);
+  let sd=13;const rnd=()=>{sd=(sd*1103515245+12345)%2147483648;return sd/2147483648;};
+  for(let i=0;i<900;i++){ // bark speckle
+    x.fillStyle=rnd()>.5?'rgba(90,55,25,.35)':'rgba(235,190,130,.30)';
+    x.fillRect(rnd()*256,rnd()*256,2+rnd()*5,1+rnd()*3);
   }
+  for(let y=0;y<256;y+=28){ // ring bands
+    x.fillStyle='rgba(80,48,20,.55)';x.fillRect(0,y,256,5);
+    x.fillStyle='rgba(240,200,145,.5)';x.fillRect(0,y+5,256,3);
+  }
+  for(let i=0;i<40;i++){ // vertical fibre streaks
+    x.strokeStyle='rgba(100,62,28,.35)';x.lineWidth=1+rnd()*2;
+    const fx=rnd()*256;x.beginPath();x.moveTo(fx,rnd()*80);x.lineTo(fx+(rnd()-.5)*14,150+rnd()*106);x.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
+}
+function palmLeafTexture(){
+  const c=document.createElement('canvas');c.width=128;c.height=256;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,256,0,0);
+  g.addColorStop(0,'#cfe8b8');g.addColorStop(.5,'#eef7d8');g.addColorStop(1,'#ffffff');
+  x.fillStyle=g;x.fillRect(0,0,128,256);
+  x.strokeStyle='rgba(70,120,40,.55)';x.lineWidth=4; // centre vein
+  x.beginPath();x.moveTo(64,256);x.lineTo(64,0);x.stroke();
+  x.lineWidth=2;
+  for(let y=8;y<256;y+=14){ // side veins
+    x.strokeStyle='rgba(70,120,40,.38)';
+    x.beginPath();x.moveTo(64,y);x.lineTo(6,y-26);x.stroke();
+    x.beginPath();x.moveTo(64,y);x.lineTo(122,y-26);x.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+const palmTrunkMat=new THREE.MeshStandardMaterial({map:palmTrunkTexture(),roughness:.95,metalness:0});
+const palmLeafMat=new THREE.MeshStandardMaterial({map:palmLeafTexture(),vertexColors:true,
+  side:THREE.DoubleSide,roughness:.85,metalness:0});
+const palmNutMat=new THREE.MeshStandardMaterial({color:0xa86a35,roughness:.75});
+const palmNutMat2=new THREE.MeshStandardMaterial({color:0x7fae3f,roughness:.75});
+function palmTrunk(points,r0,r1){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+  const rings=26,sides=12,pos=[],norm=[],idx=[],uvs=[];
+  const frames=curve.computeFrenetFrames(rings,false);
+  for(let i=0;i<=rings;i++){
+    const t=i/rings,p=curve.getPointAt(t);
+    const r=(r0+(r1-r0)*t)*(1+0.05*Math.sin(t*Math.PI*2*9));
+    for(let j=0;j<=sides;j++){
+      const a=j/sides*Math.PI*2;
+      const n=new THREE.Vector3().addScaledVector(frames.normals[i],Math.cos(a))
+        .addScaledVector(frames.binormals[i],Math.sin(a));
+      pos.push(p.x+n.x*r,p.y+n.y*r,p.z+n.z*r);norm.push(n.x,n.y,n.z);uvs.push(j/sides,t*9);
+    }
+  }
+  for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){
+    const a=i*(sides+1)+j,b=a+sides+1;idx.push(a,b,a+1,a+1,b,b+1);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.setIndex(idx);
+  const m=new THREE.Mesh(g,palmTrunkMat);m.castShadow=true;m.receiveShadow=true;
+  return {mesh:m,top:curve.getPointAt(1)};
+}
+// One frond as raw arrays; rib arcs up then droops down hard at the tip,
+// leaflets arc downward too (Kyle: leaves come down to a downward curve).
+function frondArrays(len,leafLen,arc,cols,broad,out,matrix){
+  const cTmp=new THREE.Color();let vi=out.count;
+  const ribPoint=t=>new THREE.Vector3(0,Math.sin(t*Math.PI*.5)*arc-t*t*arc*1.95,t*len);
+  function strip(pts,w0,shade){
+    const base=vi;
+    for(let i=0;i<pts.length;i++){
+      const t=i/(pts.length-1),w=w0*(1-t*.85),p=pts[i];
+      const dir=i<pts.length-1?pts[i+1].clone().sub(p):p.clone().sub(pts[i-1]);
+      const side=new THREE.Vector3(0,1,0).cross(dir);
+      if(side.lengthSq()<.01)side.set(1,0,0);side.normalize();
+      for(const sgn of[-1,1]){
+        const v=new THREE.Vector3(p.x+side.x*w*sgn,p.y+side.y*w*sgn,p.z+side.z*w*sgn)
+          .applyMatrix4(matrix);
+        out.pos.push(v.x,v.y,v.z);
+        cTmp.set(shade);out.col.push(cTmp.r,cTmp.g,cTmp.b);
+        out.uv.push(sgn<0?0:1,t);vi++;
+      }
+      if(i>0){const a=base+(i-1)*2;out.idx.push(a,a+2,a+1,a+1,a+2,a+3);}
+    }
+  }
+  const ribPts=[];for(let i=0;i<=10;i++)ribPts.push(ribPoint(i/10));
+  strip(ribPts,.045,'#6d8f2a');
+  const pairs=broad?17:21;
+  for(let i=2;i<pairs;i++){
+    const t=i/pairs,base=ribPoint(t);
+    const ll=leafLen*Math.sin(Math.PI*Math.min(1,.15+t*.9))*(1-t*.3);
+    for(const sd of[-1,1]){
+      const pts=[];
+      for(let k=0;k<=4;k++){
+        const u=k/4;
+        pts.push(new THREE.Vector3(base.x+sd*ll*u,
+          base.y+ll*.16*u-ll*1.0*u*u,base.z+ll*.38*u));
+      }
+      strip(pts,broad?.11:.075,cols[(i+(sd>0?1:0))%cols.length]);
+    }
+  }
+  out.count=vi;
+}
+const PALM_VARIANTS=[
+ {seed:.2,points:[[0,0,0],[.15,1.6,0],[.55,3.2,0],[1.15,4.7,0],[1.7,5.9,0]],
+  r0:.34,r1:.17,nuts:5,nutR:.27,lower:9,upper:7,lowerTilt:-.22,upperTilt:.3,
+  len:3.9,leafLen:1.05,arc:.8,broad:false,
+  colsDark:['#1c7a38','#239245','#2fae4e'],colsLight:['#2fae4e','#4cc96a','#7ed957']},
+ {seed:1.1,points:[[0,0,0],[-.5,1.8,0],[-.75,3.6,0],[-.45,5.4,0],[.35,6.9,0]],
+  r0:.30,r1:.145,nuts:6,nutR:.24,lower:10,upper:8,lowerTilt:-.18,upperTilt:.38,
+  len:4.1,leafLen:1.05,arc:.9,broad:false,
+  colsDark:['#1c7a38','#2fae4e','#57b93a'],colsLight:['#57b93a','#8fc93a','#b5d94d']},
+ {seed:2.0,points:[[0,0,0],[.1,1.2,0],[-.15,2.4,0],[.25,3.5,0],[.7,4.4,0]],
+  r0:.42,r1:.21,nuts:5,nutR:.32,lower:10,upper:8,lowerTilt:-.2,upperTilt:.32,
+  len:3.8,leafLen:1.35,arc:.7,broad:true,
+  colsDark:['#1a6e3c','#2e9e4f','#3cb55e'],colsLight:['#57c93e','#7ed957','#a5e85c']},
+];
+function makePalm(variant){
+  const cfg=PALM_VARIANTS[variant%3];
+  const g=new THREE.Group();
+  const tr=palmTrunk(cfg.points,cfg.r0,cfg.r1);g.add(tr.mesh);
+  const top=tr.top;
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(cfg.r1*1.9,14,12),palmNutMat);
+  bulb.position.copy(top);bulb.scale.y=.8;bulb.castShadow=true;g.add(bulb);
+  for(let i=0;i<cfg.nuts;i++){
+    const a=i/cfg.nuts*Math.PI*2+.5;
+    const nut=new THREE.Mesh(new THREE.SphereGeometry(cfg.nutR,14,12),i%3?palmNutMat:palmNutMat2);
+    nut.position.set(top.x+Math.cos(a)*cfg.r1*1.7,top.y-.28-(i%2)*.14,top.z+Math.sin(a)*cfg.r1*1.7);
+    nut.scale.y=1.12;nut.castShadow=true;g.add(nut);
+  }
+  const out={pos:[],col:[],uv:[],idx:[],count:0};
+  const layers=[
+    {n:cfg.lower,tilt:cfg.lowerTilt,len:cfg.len,cols:cfg.colsDark,y:-.05},
+    {n:cfg.upper,tilt:cfg.upperTilt,len:cfg.len*.9,cols:cfg.colsLight,y:.22}];
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+  for(const L of layers)for(let i=0;i<L.n;i++){
+    e.set(-L.tilt+((i*37)%5-2)*.05,i/L.n*Math.PI*2+(L.y>0?.35:0)+cfg.seed,0,'YXZ');
+    q.setFromEuler(e);
+    m4.compose(new THREE.Vector3(top.x,top.y+L.y,top.z),q,new THREE.Vector3(1,1,1));
+    frondArrays(L.len,cfg.leafLen,cfg.arc,L.cols,cfg.broad,out,m4);
+  }
+  for(let i=0;i<3;i++){ // centre spears, still arcing down at tips
+    e.set(-.55,i/3*Math.PI*2+.8,0,'YXZ');q.setFromEuler(e);
+    m4.compose(new THREE.Vector3(top.x,top.y+.3,top.z),q,new THREE.Vector3(1,1,1));
+    frondArrays(cfg.len*.66,cfg.leafLen*.8,cfg.arc*.85,cfg.colsLight,cfg.broad,out,m4);
+  }
+  const fg=new THREE.BufferGeometry();
+  fg.setAttribute('position',new THREE.Float32BufferAttribute(out.pos,3));
+  fg.setAttribute('color',new THREE.Float32BufferAttribute(out.col,3));
+  fg.setAttribute('uv',new THREE.Float32BufferAttribute(out.uv,2));
+  fg.setIndex(out.idx);fg.computeVertexNormals();
+  const fronds=new THREE.Mesh(fg,palmLeafMat);fronds.castShadow=true;g.add(fronds);
+  g.scale.setScalar(.62);
   return g;
 }
+  // Coherent repeated dressing only (Kyle Dec 16: no random side
+  // scatter) — palm pairs on the side platforms, evenly spaced.
+  for(let i=0;i<8;i++)for(const side of[-1,1]){
+    const group=new THREE.Group();
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(2.1,.3,3.4),woodMat);
+    pad.position.y=-.15;pad.receiveShadow=true;group.add(pad);
+    for(const pz of[-1.2,1.2]){
+      const pile=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,1.5,8),woodDark);
+      pile.position.set(0,-.85,pz);group.add(pile);
+    }
+    const palm=makePalm(i+(side>0?1:0));palm.rotation.y=(side>0?-.35:.35)+i*.7;group.add(palm);
+    group.position.set(side*5.45,0,-i*14-7);
+    scene.add(group);sideProps.push(group);
+  }
 const clouds=[];
 {
   const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0x8899aa,emissiveIntensity:.18});
@@ -759,20 +921,6 @@ addEventListener('resize',resize);resize();
     ch.traverse(o=>{
       if(o.isBone&&/wing/i.test(o.name))chatterWings.push({bone:o,base:o.quaternion.clone(),side:/_l_|left/i.test(o.name)?1:-1});
     });
-  }
-  // Coherent repeated dressing only (Kyle Dec 16: no random side
-  // scatter) — palm pairs on the side platforms, evenly spaced.
-  for(let i=0;i<8;i++)for(const side of[-1,1]){
-    const group=new THREE.Group();
-    const pad=new THREE.Mesh(new THREE.BoxGeometry(2.1,.3,3.4),woodMat);
-    pad.position.y=-.15;pad.receiveShadow=true;group.add(pad);
-    for(const pz of[-1.2,1.2]){
-      const pile=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,1.5,8),woodDark);
-      pile.position.set(0,-.85,pz);group.add(pile);
-    }
-    const palm=makePalm();palm.rotation.y=side>0?-.35:.35;group.add(palm);
-    group.position.set(side*5.45,0,-i*14-7);
-    scene.add(group);sideProps.push(group);
   }
   const gullProto=await loadProp('./assets/seagull.glb',1.15,true);
   if(gullProto){
