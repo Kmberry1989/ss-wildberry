@@ -37,6 +37,10 @@ select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid 
   <h1>Cannon Crew Lab</h1>
   <div class="sub">Mom aims, Bonus Daughter fires, Son loads. Pick an animation for each job — it plays on that crew member in the scene.</div>
   <div id="groups"></div>
+  <div><h2>Trim</h2>
+    <label>Start <input type="range" id="trimStart" min="0" max="95" step="1" value="0"><span id="trimStartVal">0%</span></label>
+    <label>End <input type="range" id="trimEnd" min="5" max="100" step="1" value="100"><span id="trimEndVal">100%</span></label>
+  </div>
   <div><h2>View</h2><div class="row" id="cams">
     <button data-cam="front" class="on">Front</button><button data-cam="angle">Angle</button><button data-cam="side">Side</button></div>
     <label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label>
@@ -297,6 +301,28 @@ async function loadClip(file){
 const FINGERS={rest:[0.45,0.55,0.40,0.28],grip:[0.85,1.0,0.85,0.6],open:[0.05,0.05,0.05,0.05]};
 const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
 const actors={};
+
+// Animation trim: per-selection start/end %, preview loops the trimmed range.
+const trimStore={},trimDur={};let trimFocus=null,trimAction=null;
+function trimOf(k){return trimStore[k]||(trimStore[k]={s:0,e:100});}
+function trimLabel(){const t=trimFocus?trimOf(trimFocus):{s:0,e:100},d=trimFocus?trimDur[trimFocus]:0;
+  document.getElementById('trimStartVal').textContent=t.s+'%'+(d?' ('+(d*t.s/100).toFixed(2)+'s)':'');
+  document.getElementById('trimEndVal').textContent=t.e+'%'+(d?' ('+(d*t.e/100).toFixed(2)+'s)':'');}
+function syncTrim(k,dur){trimFocus=k;if(dur)trimDur[k]=dur;const t=trimOf(k);
+  document.getElementById('trimStart').value=t.s;document.getElementById('trimEnd').value=t.e;trimLabel();}
+function applyTrim(action,k){const dur=action.getClip().duration;syncTrim(k,dur);trimAction=action;
+  action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;
+  action.time=dur*trimOf(k).s/100;return dur;}
+function enforceTrim(action,k){if(!action||!k)return;const dur=action.getClip().duration,t=trimOf(k),a=dur*t.s/100,b=dur*t.e/100;
+  if(action.time>=b||action.time<a-0.001)action.time=a;}
+function trimText(k){const t=trimOf(k);if(t.s<=0&&t.e>=100)return '';const d=trimDur[k];
+  return ' trim '+t.s+'%\u2013'+t.e+'%'+(d?' ('+(d*t.s/100).toFixed(2)+'s\u2013'+(d*t.e/100).toFixed(2)+'s of '+d.toFixed(2)+'s)':'');}
+function bindTrim(){const s=document.getElementById('trimStart'),e=document.getElementById('trimEnd');
+  const on=()=>{if(!trimFocus)return;const t=trimOf(trimFocus);
+    t.s=Math.min(+s.value,+e.value-5);t.e=Math.max(+e.value,t.s+5);s.value=t.s;e.value=t.e;trimLabel();
+    if(trimAction)enforceTrim(trimAction,trimFocus);};
+  s.oninput=on;e.oninput=on;}
+
 async function buildActor(cfg){
   const gltf=await loader.loadAsync('./'+cfg.file);
   const model=gltf.scene;forceOpaque(model);
@@ -327,9 +353,12 @@ async function playPick(crewId,cat,quiet=false){
       if(clip)action=actor.actions[key]=actor.mixer.clipAction(clip);}
   }
   if(action){
-    action.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.22).play();
+    action.reset();const _dur=action.getClip().duration;trimDur[crewId+':'+cat+':'+cand.id]=_dur;
+    action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;
+    action.time=_dur*trimOf(crewId+':'+cat+':'+cand.id).s/100;action.fadeIn(.22).play();
     if(actor.active&&actor.active!==action)actor.active.fadeOut(.22);
-    actor.active=action;
+    actor.active=action;actor.trimKey=crewId+':'+cat+':'+cand.id;
+    if(!quiet){syncTrim(actor.trimKey,_dur);trimAction=action;}
   }
   actor.fingerMode=(cat==='fire'||cat==='load')?'grip':(cat==='celebrate'||cat==='react')?'open':'rest';
   if(!quiet){
@@ -341,7 +370,7 @@ function catLabel(cfg,cat){const r=cfg.rows.find(r=>r[0]===cat);return r?r[1]:ca
 function pickText(crewId,cat){
   const cfg=CREW.find(c=>c.id===crewId);
   const cand=CANDS[cat].find(c=>c.id===picks[crewId+':'+cat]);
-  return cfg.name+' '+catLabel(cfg,cat)+' pick: '+(cand?cand.name+' ('+cand.id+')':'none yet');
+  return cfg.name+' '+catLabel(cfg,cat)+' pick: '+(cand?cand.name+' ('+cand.id+')'+trimText(crewId+':'+cat+':'+cand.id):'none yet');
 }
 function allPicksText(){return CREW.flatMap(c=>c.rows.map(([cat])=>pickText(c.id,cat))).join('\n');}
 async function copyText(text){try{await navigator.clipboard.writeText(text);document.getElementById('copied').textContent='Copied. Paste it in chat.';}catch(e){document.getElementById('copied').textContent=text;}}
@@ -415,7 +444,7 @@ function frame(){
   for(const actor of Object.values(actors)){
     if(actor.active)actor.active.timeScale=speed;
     for(const f of actor.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
-    actor.mixer.update(dt);
+    actor.mixer.update(dt);enforceTrim(actor.active,actor.trimKey);
     const target=fingersOn?FINGERS[actor.fingerMode]:[0,0,0,0];
     const k=Math.min(dt/.2,1);
     for(let j=0;j<4;j++)actor.cur[j]+=(target[j]-actor.cur[j])*k;
@@ -425,8 +454,8 @@ function frame(){
   controls.update();
   renderer.render(scene,camera);
 }
-window.__cannonlab={picks,actors,playPick,allPicksText,controls,camera,setCam,CANDS,CREW};
-renderGroups();updatePicks();
+window.__cannonlab={picks,actors,trimStore,trimText,playPick,allPicksText,controls,camera,setCam,CANDS,CREW};
+bindTrim();renderGroups();updatePicks();
 buildScene().then(()=>{document.getElementById('loading').style.display='none';frame();})
  .catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>
