@@ -476,7 +476,13 @@ function makePalm(variant){
       const pile=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,1.5,8),woodDark);
       pile.position.set(0,-.85,pz);group.add(pile);
     }
-    const palm=makePalm(i+(side>0?1:0));palm.rotation.y=(side>0?-.35:.35)+i*.7;group.add(palm);
+    const palm=makePalm(i+(side>0?1:0));
+    // Mirror per side so trunks lean in toward the runner (Kyle Dec 16):
+    // trunk lean is local +X; left side keeps it (+X = toward centre),
+    // right side rotates PI so local +X points back toward centre.
+    // Small deterministic jitter only, never enough to lean outward.
+    palm.rotation.y=(side>0?Math.PI:0)+(((i*37)%5)-2)*.06;
+    group.add(palm);
     group.position.set(side*5.45,0,-i*14-7);
     scene.add(group);sideProps.push(group);
   }
