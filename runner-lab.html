@@ -282,7 +282,7 @@ let idleEntry=null;
 async function loadIdle(){if(!idleEntry){const g=await loader.loadAsync('./assets/anim_idle.glb');idleEntry={scene:g.scene,clip:g.animations[0]};}return idleEntry;}
 
 // fingers: grip curl right (sword) hand, rest curl left
-const REST=[0.45,0.55,0.40];
+const REST=[0.45,0.55,0.40,0.28];
 const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
 let current=null;let walkPhase=0;
 const charCache={};
@@ -307,9 +307,9 @@ async function buildCharacter(){
     const fingers=[];let rightHand=null;
     model.traverse(o=>{if(!o.isBone)return;
       if(/^(mixamorig)?righthand$/i.test(o.name.replace(/[^a-z]/gi,''))||/^hand\.?R$/i.test(o.name))rightHand=o;
-      const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-3])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/i);
+      const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
       if(m){const side=/^(Left|Right)$/i.test(m[1])?m[1]:(m[3]==='R'?'Right':'Left');
-        fingers.push({bone:o,joint:+(m[3]&&/^(Left|Right)$/i.test(m[1])?m[3]:m[2]),thumb:/thumb/i.test(m[1]+m[2]),right:side==='Right'});}});
+        fingers.push({bone:o,joint:+(m[3]&&/^(Left|Right)$/i.test(m[1])?m[3]:m[2]),thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2]),right:side==='Right'});}});
     built={wrap,model,mixer,rest,actions,fingers,rightHand,weaponObj:null,active:null,oneShot:null};
     charCache[state.char]=built;
   }
@@ -399,7 +399,7 @@ function frame(){
     for(const f of current.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
     current.mixer.update(dt);
     for(const f of current.fingers){
-      const a=(document.getElementById('fingers').checked?REST[f.joint-1]:0)*(f.thumb?.55:1);
+      const a=(document.getElementById('fingers').checked?REST[f.joint-1]:0)*(f.thumb?.8:f.pinky?1.15:1);
       _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
     }
     current.wrap.rotation.y = Math.PI/2;

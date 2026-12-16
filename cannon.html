@@ -292,7 +292,7 @@ async function loadClip(id){
   clipCache[id]=entry;return entry;
 }
 // natural fingers: rest curl always, open while waving/cheering
-const REST=[0.5,0.62,0.45];
+const REST=[0.45,0.55,0.40,0.28];
 const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
 
 async function buildActor(file,height,clipIds){
@@ -311,9 +311,9 @@ async function buildActor(file,height,clipIds){
   }
   const fingers=[];
   model.traverse(o=>{if(!o.isBone)return;
-    const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-3])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/i);
+    const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
     if(m){const joint=/^(Left|Right)$/i.test(m[1])?+m[3]:+m[2];
-      fingers.push({bone:o,joint,thumb:/thumb/i.test(m[1]+m[2])});}});
+      fingers.push({bone:o,joint,thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2])});}});
   let head=null;
   model.traverse(o=>{if(o.isBone&&/(^|[:_])head$/i.test(o.name))head=o;});
   const actor={wrap,model,mixer,actions,fingers,head,current:null,openHands:0,openTarget:0,
@@ -365,7 +365,7 @@ function updateActor(actor,dt,phase){
   actor.openHands+=((actor.openTarget||0)-actor.openHands)*Math.min(1,dt*7);
   const curl=1-(actor.openHands||0);
   for(const f of actor.fingers){
-    const a=REST[f.joint-1]*(f.thumb?.55:1)*curl;
+    const a=REST[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1)*curl;
     _q.setFromAxisAngle(_z,a);f.bone.quaternion.multiply(_q);f.applied=_q.clone();
   }
   // looking around: gentle head turns on top of whatever clip is playing

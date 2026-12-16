@@ -666,9 +666,9 @@ class Character {
       return plain ? this.bones[plain] : undefined;
     };
     this.fingers = Object.entries(this.bones)
-      .filter(([n]) => /hand(thumb|index|middle|ring|pinky)[123][LR]?$/.test(n))
+      .filter(([n]) => /hand(thumb|index|middle|ring|pinky)[1-4][LR]?$/.test(n))
       .map(([n, b]) => ({ bone: b, rest: b.quaternion.clone(),
-        curl: /thumb/.test(n) ? 0.3 : /1[LR]?$/.test(n) ? 0.45 : /2[LR]?$/.test(n) ? 0.55 : 0.4 }));
+        curl: (/1[LR]?$/.test(n) ? 0.45 : /2[LR]?$/.test(n) ? 0.55 : /3[LR]?$/.test(n) ? 0.4 : 0.28) * (/thumb/.test(n) ? 0.8 : /pinky/.test(n) ? 1.15 : 1) }));
     // which way is out for each arm, in wrap-local space
     this.armSide = {};
     this.wrap.updateMatrixWorld(true);
