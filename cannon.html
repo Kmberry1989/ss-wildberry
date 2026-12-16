@@ -427,7 +427,54 @@ function splash(pos,color){
 }
 
 // ---------- crew + props ----------
-let mom,son,bonus,edward,chatter,cannonPivot,loadedBall,chest,gull,coconut,pileGroup,chatterPost;
+let mom,son,bonus,edward,chatter,cannonPivot,cannonBase,loadedBall,chest,gull,coconut,pileGroup,chatterPost;
+// Wooden cradle base for the barrel: chunky plinth on deck, front+back
+// A-frame cheeks, brass pivot pin through the barrel center (aim axis).
+// Isolated in one group/function so a future base GLB can swap in whole.
+function buildCannonBase(){
+  const base=new THREE.Group();
+  const wood=new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:.85});
+  const woodDark=new THREE.MeshStandardMaterial({color:0x6e4525,roughness:.9});
+  const brass=new THREE.MeshStandardMaterial({color:0xc9973f,roughness:.35,metalness:.55});
+  const add=(mesh,x,y,z)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;base.add(mesh);return mesh;};
+  // plinth + step
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.85,.2,1.35),woodDark),0,.1,0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.5,.16,1.12),wood),0,.28,0);
+  // brass trim + corner studs on the plinth
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.87,.07,1.37),brass),0,.2,0);
+  for(const sx of[-.8,.8])for(const sz of[-.55,.55])
+    add(new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.1,12),brass),sx,.38,sz);
+  // plank lines on the step top
+  for(const px of[-.45,0,.45])
+    add(new THREE.Mesh(new THREE.BoxGeometry(.05,.02,1.05),woodDark),px,.37,0);
+  // A-frame cheeks front and back, legs meeting at the pivot pin
+  const beam=(x1,y1,x2,y2,z)=>{
+    const len=Math.hypot(x2-x1,y2-y1);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.2,len,.17),wood);
+    m.position.set((x1+x2)/2,(y1+y2)/2,z);
+    m.rotation.z=Math.atan2(y2-y1,x2-x1)-Math.PI/2;
+    m.castShadow=true;m.receiveShadow=true;base.add(m);return m;
+  };
+  for(const z of[-.46,.46]){
+    beam(-.66,.34,-.02,1.0,z);
+    beam(.66,.34,.02,1.0,z);
+    // cheek crossbar
+    add(new THREE.Mesh(new THREE.BoxGeometry(1.05,.15,.15),woodDark),0,.52,z);
+    // brass pivot cap
+    const cap=add(new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.1,20),brass),0,1.0,z+(z>0?.1:-.1));
+    cap.rotation.x=Math.PI/2;
+    const hub=add(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.14,14),woodDark),0,1.0,z+(z>0?.12:-.12));
+    hub.rotation.x=Math.PI/2;
+  }
+  // pivot pin through the barrel (caps visible front and back)
+  const pin=add(new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,1.15,14),brass),0,1.0,0);
+  pin.rotation.x=Math.PI/2;
+  // side braces joining the cheeks low down
+  for(const sx of[-.66,.66])
+    add(new THREE.Mesh(new THREE.BoxGeometry(.17,.17,1.05),woodDark),sx,.42,0);
+  base.position.set(0,DECK_Y,.35);
+  return base;
+}
 const edwardHome=new THREE.Vector3(5.9,2.55,-1.2); // y/x adjusted by layout in portrait
 let edwardRetreat=0,edwardWin=false;
 async function buildScene(){
@@ -439,6 +486,7 @@ async function buildScene(){
   cannonModel.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   cannonModel.rotation.x=-Math.PI/2; // muzzle +Z -> up
   const cannonWrap=normalizeFit(cannonModel,1.6);
+  cannonBase=buildCannonBase();scene.add(cannonBase);
   cannonPivot=new THREE.Group();cannonPivot.position.set(0,DECK_Y+1.0,.35);
   cannonWrap.position.set(0,-.8,0);cannonPivot.add(cannonWrap);scene.add(cannonPivot);
   loadedBall=makeBubble(0);loadedBall.scale.setScalar(.92);
@@ -662,7 +710,10 @@ function fire(){
   state.shots++;
   // Bonus Daughter pulls the fire, Son loads the next ball, Mom keeps aiming
   playOnce(bonus,'interact');
-  if(cannonPivot)cannonPivot.position.y=DECK_Y+.87; // recoil dip
+  if(cannonPivot){ // recoil: barrel slides back in the cradle along the aim axis
+    cannonPivot.position.x=-Math.sin(state.aim)*.14;
+    cannonPivot.position.y=DECK_Y+1.0-Math.cos(state.aim)*.14;
+  }
   burst(muzzle(),state.current,7);
   state.current=state.next;state.next=pickBall();
   setTimeout(()=>{playOnce(son,'pickup');},260);
@@ -808,7 +859,8 @@ function layout(){
   }
   if(pileGroup)pileGroup.position.y=DECK_Y;
   if(chest)chest.position.y=DECK_Y;
-  if(cannonPivot&&!state.flying)cannonPivot.position.y=DECK_Y+1.0;
+  if(cannonPivot&&!state.flying){cannonPivot.position.y=DECK_Y+1.0;cannonPivot.position.x=0;}
+  if(cannonBase)cannonBase.position.y=DECK_Y;
   if(chatterPost)chatterPost.position.y=DECK_Y+.75;
   if(chatter)chatter.position.y=DECK_Y+1.5;
   for(const actor of[mom,bonus,son])if(actor){actor.baseY=DECK_Y;actor.wrap.position.y=DECK_Y;}
@@ -850,7 +902,9 @@ function frame(){
   perf=performance.now();
   stepFlight(dt);stepReflex(dt);
   updateActor(mom,dt,0);updateActor(bonus,dt,2.1);updateActor(son,dt,4.2);updateActor(edward,dt,1.3);
-  if(cannonPivot)cannonPivot.position.y+=(DECK_Y+1.0-cannonPivot.position.y)*Math.min(1,dt*7);
+  if(cannonPivot){const rk=Math.min(1,dt*7);
+    cannonPivot.position.y+=(DECK_Y+1.0-cannonPivot.position.y)*rk;
+    cannonPivot.position.x+=(0-cannonPivot.position.x)*rk;}
   if(chatter){chatter.position.y=DECK_Y+1.5+Math.sin(perf*.0022)*.05;chatter.rotation.y=-.5+Math.sin(perf*.0011)*.3;}
   if(edward){
     if(edwardWin){
