@@ -1,14 +1,15 @@
 {
-  "count": 155,
-  "totalBytes": 14734304,
+  "count": 158,
+  "totalBytes": 14801168,
   "categories": {
     "boats": 41,
     "characters": 13,
+    "creatures": 7,
     "environments": 8,
     "items": 64,
     "seats": 15,
     "steering-wheels": 7,
-    "creatures": 7
+    "weapons": 3
   },
   "files": [
     {
@@ -630,6 +631,18 @@
     {
       "path": "assets/library/steering-wheels/wheel-wooden.glb",
       "bytes": 78576
+    },
+    {
+      "path": "assets/library/weapons/fencing.glb",
+      "bytes": 17920
+    },
+    {
+      "path": "assets/library/weapons/rapier.glb",
+      "bytes": 25248
+    },
+    {
+      "path": "assets/library/weapons/shortsword.glb",
+      "bytes": 23696
     }
   ]
 }
