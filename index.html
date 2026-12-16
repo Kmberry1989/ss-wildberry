@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>S.S. Wildberry — Floating Sea</title>
+<link rel="icon" href="./assets/hub/wordmark-v3.webp">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -55,8 +56,7 @@
     border-radius:10px; padding:12px 8px; font-size:14px; font-weight:700; cursor:pointer; }
   .rowbtns button.on { background:#b7791f; color:#fff; }
   .bigbtn { width:100%; margin-top:10px; background:#b7791f; color:#fff; }
-  #roomInput { width:100%; padding:11px; border-radius:10px; border:1px solid rgba(244,236,216,.4);
-    background:#0d2432; color:#f4ecd8; font-size:16px; text-transform:uppercase; letter-spacing:.18em; text-align:center; margin:10px 0; }
+  #crewLabel { font-size:12.5px; font-weight:700; color:#f4ecd8; padding:0 2px; white-space:nowrap; }
   #slots { display:flex; gap:6px; justify-content:center; margin:12px 0; min-height:52px; }
   .slot { width:42px; text-align:center; }
   .slot .box { height:42px; border:2px dashed rgba(244,236,216,.5); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; background:rgba(255,255,255,.06); }
@@ -117,7 +117,7 @@
 </div>
 <div id="loading">Loading</div>
 <div id="hud2" class="chip">
-  <button id="roomChip">Room</button>
+  <span id="crewLabel">Mom · Son · Bonus Daughter</span>
   <span id="coins">0 coins</span>
 </div>
 <button id="logBtn">Log</button>
@@ -143,17 +143,6 @@
   <div id="albumGrid"></div>
   <button class="bigbtn" id="closeAlbum">Close</button>
 </div>
-<div id="picker" class="card">
-  <h2><img src="./assets/hub/wordmark-v3.webp" alt="S.S. Wildberry" style="display:block;margin:0 auto;width:min(320px,80vw);height:auto"></h2>
-  <div class="sub" id="pickerSub">You control Mom, Son and Bonus Daughter together.</div>
-  <input id="roomInput" maxlength="6" placeholder="ROOM CODE" autocomplete="off">
-  <div class="rowbtns">
-    <button id="createRoom">Create room</button>
-    <button id="joinRoom">Join room</button>
-  </div>
-  <div class="sub" id="syncNote" style="margin:10px 0 0"></div>
-</div>
-
 <div id="puzzleCard" class="card">
   <h2 id="puzzleTitle">Puzzle</h2>
   <div class="sub">Tap the stepping stones to spell the treasure word.</div>
@@ -1735,9 +1724,8 @@ build().catch(err => {
   if (el) el.textContent = 'Load failed: ' + err.message;
 });
 </script>
-<script src="./firebase-config.js"></script>
 <script>
-// ---------- Phase 2: core loop state ----------
+// ---------- Single-player core loop state ----------
 (function(){
 const ROLES={crew:{label:'Crew',color:'#ffd97a'},mom:{label:'Mom',color:'#e88ca0'},son:{label:'Son',color:'#7fc4d8'},bonus:{label:'Bonus Daughter',color:'#ffd97a'}};
 const WORDS={castleberry:'COVE',sandy:'SHELL',bigleaf:'LEAF',gemshine:'CRYSTAL',snowcap:'COCOA',skullbone:'BONES',lava:'EMBER'};
@@ -1757,34 +1745,67 @@ const QUESTIONS=[
  {q:'What should the crew celebrate with?',a:['Cake','A dance party']}
 ];
 const $=id=>document.getElementById(id);
-const FB=(window.WILDBERRY_FIREBASE_CONFIG&&window.WILDBERRY_FIREBASE_CONFIG.databaseURL)||null;
-const role='crew'; // player controls all three characters; no identity pick
-let room=localStorage.getItem('wb-room')||null;
-let state=null, saveTimer=null, lastSeen=+(localStorage.getItem('wb-lastSeen')||0);
+const role='crew'; // player controls Mom, Son and Bonus Daughter together
+const SAVE_KEY='wb-singleplayer-v1';
+let state=null;
 const STARTERS=['hull:a','sail:pirate','flag:a','wheel:wooden','seat:pirate'];
 function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',boat:{hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],weather:'clear',island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{}};}
-function migrate(st){st.boat=st.boat||{hull:st.hull||'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
-  st.owned=st.owned||[...STARTERS];st.album=st.album||[];st.weather=st.weather||'clear';st.hull=st.boat.hull;return st;}
+function migrate(st){
+  const base=blank();
+  st=(st&&typeof st==='object')?st:{};
+  st.created=st.created||base.created;
+  st.updatedAt=st.updatedAt||Date.now();
+  const savedBoatHull=st.boat&&st.boat.hull;
+  st.boat={...base.boat,...(st.boat||{})};
+  if(st.hull&&!savedBoatHull)st.boat.hull=st.hull;
+  st.hull=st.boat.hull;
+  st.owned=Array.isArray(st.owned)?[...new Set([...STARTERS,...st.owned])]:[...STARTERS];
+  st.album=Array.isArray(st.album)?st.album.slice(-12):[];
+  st.weather=['clear','cloudy','rain','storm'].includes(st.weather)?st.weather:'clear';
+  st.island=WORDS[st.island]?st.island:'castleberry';
+  st.coins=Number.isFinite(+st.coins)?Math.max(0,+st.coins):0;
+  st.solved=(st.solved&&typeof st.solved==='object')?st.solved:{};
+  st.solvedCount=Number.isFinite(+st.solvedCount)?+st.solvedCount:Object.keys(st.solved).length;
+  st.puzzle=(st.puzzle&&WORDS[st.puzzle.island])?st.puzzle:null;
+  st.chatter=(st.chatter&&QUESTIONS[st.chatter.qIndex])?st.chatter:null;
+  if(st.chatter)st.chatter.answers=st.chatter.answers||{};
+  st.log=Array.isArray(st.log)?st.log:[];
+  st.crew=st.crew||{};
+  st.activity=st.activity||{};
+  return st;
+}
 function applyWeather(){if(window.__wildberry&&state)window.__wildberry.setWeather(state.weather||'clear');
   $('weatherBtn').textContent=(state.weather||'clear').replace(/^./,c=>c.toUpperCase());}
 function applyBoat(){if(!window.__wildberry||!state||!state.boat)return;
   for(const[cat,id]of Object.entries(state.boat))window.__wildberry.setPart(cat,id);}
-function localRooms(){try{return JSON.parse(localStorage.getItem('wb-rooms')||'{}')}catch(e){return{}}}
-function mirror(){try{return JSON.parse(localStorage.getItem('wb-state-'+room)||'null')}catch(e){return null}}
-async function fetchState(){
-  if(FB){try{const r=await Promise.race([fetch(FB.replace(/\/$/,'')+'/wildberryVoyageRooms/'+room+'.json'),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),3000))]);
-    if(r.ok){const d=await r.json();if(d)return d;}}catch(e){}
-    return mirror();}
-  return localRooms()[room]||null;
+function readJSON(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
+function legacyLocalState(){
+  const candidates=[];
+  const add=(value,preferred)=>{if(value&&typeof value==='object')candidates.push({value,preferred:!!preferred,at:+value.updatedAt||0});};
+  const oldRoom=localStorage.getItem('wb-room');
+  if(oldRoom){
+    add(readJSON('wb-state-'+oldRoom),true);
+    const rooms=readJSON('wb-rooms');
+    if(rooms)add(rooms[oldRoom],true);
+  }
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(key&&key.startsWith('wb-state-'))add(readJSON(key),false);
+  }
+  const rooms=readJSON('wb-rooms');
+  if(rooms&&typeof rooms==='object')Object.values(rooms).forEach(value=>add(value,false));
+  candidates.sort((a,b)=>(b.preferred-a.preferred)||(b.at-a.at));
+  return candidates.length?candidates[0].value:null;
 }
-async function pushState(){
+function loadState(){
+  return migrate(readJSON(SAVE_KEY)||legacyLocalState()||blank());
+}
+function save(){
+  if(!state)return;
   state.updatedAt=Date.now();
-  try{localStorage.setItem('wb-state-'+room,JSON.stringify(state));}catch(e){}
-  if(FB){await fetch(FB.replace(/\/$/,'')+'/wildberryVoyageRooms/'+room+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(state),signal:AbortSignal.timeout(4000)});}
-  else{const rooms=localRooms();rooms[room]=state;localStorage.setItem('wb-rooms',JSON.stringify(rooms));}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}
+  render();
 }
-function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>pushState().catch(()=>{}),250);render();}
 function act(text){state.activity=state.activity||{};state.activity.crew={text,at:Date.now()};}
 function scramble(word,seed){const a=word.split('');let s=seed;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
   for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
@@ -1871,51 +1892,34 @@ function renderLog(){
 }
 function render(){
   if(!state)return;
-  $('roomChip').textContent=(FB?'Room ':'Local ')+(room||'');
   $('coins').textContent=state.coins+' coins';
   $('puzzleBtn').style.display=state.puzzle||!WORDS[state.island]?'none':'block';
   if($('puzzleCard').classList.contains('open'))renderPuzzle();
   if($('chatterCard').classList.contains('open'))renderChatter();
   renderLog();
 }
-function recap(){
-  if(!state||!lastSeen)return;
-  const news=Object.entries(state.activity||{}).filter(([r,a])=>r!=='crew'&&a.at>lastSeen).map(([,a])=>a.text);
-  if(news.length){$('recap').textContent='While you were away: '+news.join('. ')+'.';$('recap').style.display='block';
-    setTimeout(()=>$('recap').style.display='none',9000);}
-}
-async function enterRoom(code,create){
-  room=code;localStorage.setItem('wb-room',room);localStorage.removeItem('wb-role');
-  let remote=null;try{remote=await fetchState();}catch(e){}
-  state=migrate(remote||blank());
-  if(!remote)await pushState().catch(()=>{});
-  state.crew=state.crew||{};state.crew.crew=Date.now();act('Crew came aboard');save();
-  $('picker').classList.remove('open');
-  recap();localStorage.setItem('wb-lastSeen',Date.now());
+function startGame(){
+  state=loadState();
+  localStorage.removeItem('wb-room');
+  localStorage.removeItem('wb-role');
+  act('Crew came aboard');
+  save();
   render();
-  if(window.__wildberry){
-    applyBoat();applyWeather();
-    const isl=window.__wildberry.ISLANDS.find(i=>i.id===state.island);
-    if(isl&&window.__wildberry.currentIsland!==state.island)window.__wildberry.sailTo(isl);
-  }
-  if(state.chatter&&!state.chatter.logged)openChatter();
-  setInterval(async()=>{try{const r=await fetchState();
-    if(r&&r.updatedAt>state.updatedAt){state=r;render();
-      state=migrate(state);applyBoat();applyWeather();if($('studioCard').classList.contains('open'))renderStudio();}
-  }catch(e){}},3500);
+  let tries=0;
+  const iv=setInterval(()=>{
+    tries++;
+    if(window.__wildberry){
+      clearInterval(iv);
+      applyBoat();applyWeather();
+      const isl=window.__wildberry.ISLANDS.find(i=>i.id===state.island);
+      if(isl&&window.__wildberry.currentIsland!==state.island)window.__wildberry.sailTo(isl);
+      if(state.chatter&&!state.chatter.logged)openChatter();
+    }else if(tries>40){
+      clearInterval(iv);
+      applyWeather();
+    }
+  },250);
 }
-function showPicker(){
-  ['puzzleCard','chatterCard','logCard'].forEach(id=>$(id).classList.remove('open'));
-  $('picker').classList.add('open');
-  if(room)$('roomInput').value=room;
-  $('syncNote').textContent=FB?'Shared room. Everyone uses the same code.':'Local room on this device.';
-}
-$('createRoom').onclick=()=>{const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
-  $('roomInput').value=code;enterRoom(code,true);};
-$('joinRoom').onclick=()=>{const code=$('roomInput').value.trim().toUpperCase();
-  if(code.length===6)enterRoom(code,false);};
-$('roomChip').onclick=showPicker;
 $('puzzleBtn').onclick=openPuzzle;
 $('closePuzzle').onclick=()=>{$('puzzleCard').classList.remove('open');render();};
 $('clearPuzzle').onclick=()=>{if(state.puzzle){state.puzzle.placed=[];save();renderPuzzle();}};
@@ -1972,7 +1976,7 @@ $('weatherBtn').onclick=()=>{if(!state)return;migrate(state);
   act('Crew'+' set weather to '+state.weather);
   applyWeather();save();};
 $('boatBtn').onclick=()=>{if(!state)return;
-  ['puzzleCard','chatterCard','logCard','picker','albumCard'].forEach(id=>$(id).classList.remove('open'));
+  ['puzzleCard','chatterCard','logCard','albumCard'].forEach(id=>$(id).classList.remove('open'));
   $('studioCard').classList.add('open');renderStudio();
   if(window.__wildberry)window.__wildberry.focusBoat();};
 $('closeStudio').onclick=()=>$('studioCard').classList.remove('open');
@@ -1986,10 +1990,8 @@ $('photoBtn').onclick=()=>{if(!state||!window.__wildberry)return;migrate(state);
   act('Crew'+' took a boat photo');
   save();renderAlbum();$('studioCard').classList.remove('open');$('albumCard').classList.add('open');};
 window.__wb3={renderStudio,renderAlbum,tapPart,get tab(){return studioTab},set tab(v){studioTab=v}};
-window.__wb2={get state(){return state},get role(){return role},get room(){return room},QUESTIONS,WORDS,openPuzzle,openChatter};
-if(room){const iv=setInterval(()=>{if(window.__wildberry){clearInterval(iv);enterRoom(room,false);}},300);
-  setTimeout(()=>{clearInterval(iv);if(!state)enterRoom(room,false);},6000);}
-else showPicker();
+window.__wb2={get state(){return state},get role(){return role},get room(){return null},singlePlayer:true,saveKey:SAVE_KEY,QUESTIONS,WORDS,openPuzzle,openChatter};
+startGame();
 })();
 </script>
 </body>
