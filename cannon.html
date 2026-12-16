@@ -315,7 +315,7 @@ async function buildActor(file,height,clipIds){
   const g=await loader.loadAsync(file);
   const model=g.scene;forceOpaque(model);
   model.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  const wrap=normalize(model,height);wrap.visible=false;
+  const wrap=normalize(model,height);model.position.y+=height*0.025;/*MODEL_LIFT*/wrap.visible=false;
   const mixer=new THREE.AnimationMixer(model);
   const rest=snapshotRest(model);
   const actions={};

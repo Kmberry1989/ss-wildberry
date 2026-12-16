@@ -511,7 +511,7 @@ const FINGER_CURL = {
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);
 class Character {
   constructor(model, clipNames, height) {
-    this.wrap = normalize(model, height, 'y');
+    this.wrap = normalize(model, height, 'y'); model.position.y += height*0.025; // MODEL_LIFT: feet clear of floor, not floating
     this.wrap.visible = false;   // never show a T-pose: revealed after idle is applied
     this.model = model;
     shadowify(model, true, false);

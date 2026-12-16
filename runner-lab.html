@@ -1082,7 +1082,7 @@ sea.rotation.x=-Math.PI/2;sea.position.y=-.45;scene.add(sea);
 const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 const loader=new GLTFLoader();loader.setDRACOLoader(draco);
 function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
-function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
+function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s+target*0.025,-(box.min.z+size.z/2)*s)/*MODEL_LIFT 0.025 body heights: feet clear of floor*/;wrap.add(obj);return wrap;}
 
 // ---------- animation retarget (world-space delta, from index.html) ----------
 const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',

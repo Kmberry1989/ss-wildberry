@@ -466,8 +466,8 @@ function frameModel(obj) {
   const dist = h * 2.1;
   camera.position.set(center.x + dist*0.55, box.min.y + h*0.72, center.z + dist*0.85);
   camera.near = h/100; camera.far = h*60; camera.updateProjectionMatrix();
-  ground.position.set(center.x, box.min.y - 0.001, center.z);
-  grid.position.set(center.x, box.min.y, center.z);
+  ground.position.set(center.x, box.min.y - h*0.025 - 0.001, center.z); // MODEL_LIFT: floor sits 0.025 body heights below feet
+  grid.position.set(center.x, box.min.y - h*0.025, center.z);
   return { box, h };
 }
 

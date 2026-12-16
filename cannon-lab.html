@@ -302,7 +302,7 @@ async function buildActor(cfg){
   const model=gltf.scene;forceOpaque(model);
   model.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   const wrap=normalize(model,cfg.height);wrap.visible=false;
-  wrap.position.set(cfg.x,0,0.35);wrap.rotation.y=cfg.rotY;
+  wrap.position.set(cfg.x,cfg.height*0.025,0.35)/*MODEL_LIFT*/;wrap.rotation.y=cfg.rotY;
   const mixer=new THREE.AnimationMixer(model);
   const rest=snapshotRest(model);
   const fingers=[];

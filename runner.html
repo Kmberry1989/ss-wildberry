@@ -521,7 +521,7 @@ async function buildActor(def){
   const g=await loader.loadAsync(def.file);
   const model=g.scene;forceOpaque(model);
   model.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  const wrap=normalize(model,def.height);
+  const wrap=normalize(model,def.height); model.position.y+=def.height*0.025; // MODEL_LIFT
   wrap.rotation.y=Math.PI;
   wrap.visible=false;
   const mixer=new THREE.AnimationMixer(model);

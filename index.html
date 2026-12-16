@@ -653,7 +653,7 @@ class Character {
   // the bind/T-pose is never visible. Wave/happy/walk crossfade over the
   // still-running idle and always return to it.
   constructor(model, clips, height, opts = {}) {
-    this.wrap = normalize(model, height, 'y');
+    this.wrap = normalize(model, height, 'y'); model.position.y += height*0.025; // MODEL_LIFT: feet clear of floor, not floating
     this.wrap.visible = false;
     this.model = model;
     this.role = opts.role || 'npc';
