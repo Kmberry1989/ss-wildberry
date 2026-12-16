@@ -21,7 +21,18 @@
   }
   .wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
   /* ---------- hero ---------- */
-  header.hero{text-align:center;padding:44px 8px 8px;position:relative}
+  header.hero{text-align:center;padding:28px 8px 8px;position:relative}
+  .hero-art{position:relative;border:3px solid var(--wood);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:20px}
+  .hero-art img{display:block;width:100%;height:clamp(220px,42vw,440px);object-fit:cover}
+  .hero-art figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 14px;
+    background:linear-gradient(180deg,transparent,rgba(253,246,227,.92) 55%);color:#1d4b5e}
+  .hero-art figcaption .tagline{margin-top:0}
+  .card-art{display:block;width:100%;height:190px;object-fit:cover;border-bottom:3px solid var(--wood)}
+  a.action{padding:0 0 18px;overflow:hidden}
+  a.action h2,a.action p{margin-left:22px;margin-right:22px}
+  a.action h2{margin-top:16px}
+  a.action .go{margin-left:22px}
+  a.action .icon{display:none}
   .hero .ship{width:92px;height:92px;margin:0 auto 6px;display:block}
   h1{
     margin:0;font-size:clamp(38px,8vw,68px);letter-spacing:.02em;color:var(--wood-dark);
@@ -86,6 +97,12 @@
   .island span{font-size:13px;color:var(--muted)}
   footer{text-align:center;color:#dff2f9;padding:10px 8px 0;font-size:15px;line-height:1.6}
   footer a{color:#fff;font-weight:bold}
+  /* hub art overrides (must win over card rules above) */
+  a.action{padding:0 0 18px;overflow:hidden}
+  a.action .icon{display:none}
+  a.action h2{margin:16px 22px 6px}
+  a.action p{margin:0 22px}
+  a.action .go{margin-left:22px}
 </style>
 </head>
 <body>
@@ -102,8 +119,13 @@
       <circle cx="38" cy="76" r="3.2" fill="#fdf6e3"/><circle cx="52" cy="76" r="3.2" fill="#fdf6e3"/><circle cx="66" cy="76" r="3.2" fill="#fdf6e3"/>
     </svg>
     <h1>S.S. Wildberry</h1>
-    <p class="tagline">A cozy co-op voyage across seven floating islands — sail together, solve together, and let Captain Chatter ask the questions.</p>
-    <p class="crew-line">Mom, Son &amp; Bonus Daughter, one shared boat</p>
+    <figure class="hero-art" style="margin-left:0;margin-right:0">
+      <img src="assets/hub/hero-v1.webp" alt="Seven floating islands above a sparkling teal sea, a sailboat between them, whale breaching and dolphins leaping" width="1600" height="760">
+      <figcaption>
+        <p class="tagline">A cozy co-op voyage across seven floating islands — sail together, solve together, and let Captain Chatter ask the questions.</p>
+        <p class="crew-line">Mom, Son &amp; Bonus Daughter, one shared boat</p>
+      </figcaption>
+    </figure>
     <svg class="waves" viewBox="0 0 1080 44" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 26 Q 45 8 90 26 T 180 26 T 270 26 T 360 26 T 450 26 T 540 26 T 630 26 T 720 26 T 810 26 T 900 26 T 990 26 T 1080 26 L1080 44 L0 44 Z" fill="rgba(253,246,227,.55)"/>
       <path d="M0 34 Q 45 18 90 34 T 180 34 T 270 34 T 360 34 T 450 34 T 540 34 T 630 34 T 720 34 T 810 34 T 900 34 T 990 34 T 1080 34 L1080 44 L0 44 Z" fill="rgba(13,90,120,.35)"/>
@@ -112,6 +134,7 @@
 
   <div class="actions">
     <a class="action primary" href="index.html">
+      <img class="card-art" src="assets/hub/play-v1.webp" alt="Mom, Son and Bonus Daughter with Captain Chatter aboard the Wildberry" loading="lazy" width="900" height="675">
       <svg class="icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3"/>
         <path d="M31 17 L27 27 L17 31 L21 21 Z" fill="currentColor"/>
@@ -122,6 +145,7 @@
       <span class="go">Set sail</span>
     </a>
     <a class="action" href="viewer.html">
+      <img class="card-art" src="assets/hub/workshop-v1.webp" alt="A shipwright workshop dock with sails, steering wheels, treasure and a monkey and gecko" loading="lazy" width="900" height="675">
       <svg class="icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <path d="M24 5 L42 15 L42 33 L24 43 L6 33 L6 15 Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
         <path d="M6 15 L24 24 L42 15 M24 24 L24 43" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
