@@ -524,10 +524,10 @@ async function buildScene(){
   chest=normalize(chg.scene,1.15);forceOpaque(chest);
   chest.position.set(3.15,DECK_Y,.7);chest.visible=false;scene.add(chest);
   // crew: Mom aims (left of cannon, sight/point), Bonus Daughter fires (right), Son loads (far left)
-  // Mom right beside the cannon aiming, Bonus Daughter firing side, Son loading
+  // Mom away from the cannon aiming up at the sky, Bonus Daughter firing side, Son loading
   mom=await buildActor('./assets/player_vickie.glb',1.95,['idle','pistol_aim','point','wave','cheering','happy','talking','laugh','clap','dance','surprised']);
   mom.homeClip='pistol_aim';mom.idlePool=['point','wave','laugh','clap'];
-  mom.wrap.position.set(-.95,DECK_Y,.95);mom.baseY=DECK_Y;mom.baseX=-.95;mom.wrap.rotation.y=.3;
+  mom.wrap.position.set(-1.55,DECK_Y,.95);mom.baseY=DECK_Y;mom.baseX=-1.55;mom.wrap.rotation.y=.3;
   playLoop(mom,'pistol_aim');mom.nextGesture=perf+2600;
   bonus=await buildActor('./assets/player_rochelle.glb',1.95,['idle','interact','wave','cheering','happy','talking','laugh','clap','dance','point']);
   bonus.homeClip='talking';bonus.idlePool=['talking','laugh','clap','wave','point','happy'];
@@ -535,7 +535,7 @@ async function buildScene(){
   playLoop(bonus,'talking');bonus.nextGesture=perf+1500;
   son=await buildActor('./assets/player_kyle.glb',2.05,['idle','pickup','interact','wave','cheering','happy','idle_foldarms','talking','laugh','clap','dance','point','carry_heavy']);
   son.homeClip='idle_foldarms';son.idlePool=['point','laugh','clap','wave'];
-  son.wrap.position.set(-2.15,DECK_Y,.95);son.baseY=DECK_Y;son.baseX=-2.15;son.wrap.rotation.y=.5;
+  son.wrap.position.set(-2.7,DECK_Y,.95);son.baseY=DECK_Y;son.baseX=-2.7;son.wrap.rotation.y=.5;
   playLoop(son,'idle_foldarms');son.nextGesture=perf+2000;
   // Captain Chatter on a post
   chatterPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,1.5,8),ropeMat);

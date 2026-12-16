@@ -64,57 +64,134 @@ const CANDS={
  aim:[
   {id:'point',name:'Point',sub:'sight the target',file:A+'point.glb'},
   {id:'pointing_forward',name:'Point Forward',sub:'steady point',file:A+'library/double-agent/pointing_forward.glb'},
-  {id:'pistol_aim',name:'Pistol Aim',sub:'two-hand aim',file:A+'library/double-agent/pistol_aim.glb'},
+  {id:'angry_point',name:'Point Hard',sub:'call it out',file:A+'library/gestures/angry_point.glb'},
+  {id:'hand_raising',name:'Hand Raising',sub:'signal up high',file:A+'library/gestures/hand_raising.glb'},
+  {id:'searching_high',name:'Searching High',sub:'look up high',file:A+'library/double-agent/searching_files_high.glb'},
+  {id:'looking_around',name:'Looking Around',sub:'scanning sky',file:A+'library/double-agent/looking_around.glb'},
+  {id:'looking_around_2',name:'Looking Around 2',sub:'scanning sky',file:A+'library/double-agent/looking_around_2.glb'},
+  {id:'idle_looking_behind',name:'Look Behind',sub:'check behind',file:A+'library/elaines-quest-mixamo/idle_looking_behind.glb'},
+  {id:'pistol_aim',name:'Pistol Aim',sub:'two-hand aim up',file:A+'library/double-agent/pistol_aim.glb'},
+  {id:'pistol_aim_2',name:'Pistol Aim 2',sub:'two-hand aim',file:A+'library/double-agent/pistol_aim_2.glb'},
+  {id:'aim_pistol',name:'Aim Pistol',sub:'sight up',file:A+'library/double-agent/aim_pistol.glb'},
   {id:'aiming_gun',name:'Aiming Gun',sub:'sight down',file:A+'library/double-agent/aiming_gun.glb'},
-  {id:'looking_around',name:'Looking Around',sub:'scanning',file:A+'library/double-agent/looking_around.glb'},
+  {id:'focus',name:'Focus',sub:'locked on',file:A+'library/elaines-quest-mixamo/focus.glb'},
+  {id:'counting',name:'Counting',sub:'count the bubbles',file:A+'library/gestures/counting.glb'},
   {id:'talking',name:'Talking',sub:'calling the shot',file:A+'library/gestures/talking.glb'},
-  {id:'wave',name:'Wave',sub:'signal',file:A+'wave.glb'}],
+  {id:'talking_3',name:'Talking 3',sub:'calling the shot',file:A+'library/gestures/talking_3.glb'},
+  {id:'wave',name:'Wave',sub:'signal',file:A+'wave.glb'},
+  {id:'waving',name:'Waving',sub:'signal up',file:A+'library/gestures/waving.glb'}],
  fire:[
   {id:'pulling_lever',name:'Pull Lever',sub:'fire lever',file:A+'library/elaines-quest-mixamo/pulling_lever.glb'},
   {id:'button_pushing',name:'Button Push',sub:'press to fire',file:A+'library/elaines-quest-mixamo/button_pushing.glb'},
   {id:'pushing',name:'Pushing',sub:'shove it',file:A+'library/elaines-quest-mixamo/pushing.glb'},
   {id:'pulling_a_rope',name:'Pull Rope',sub:'lanyard pull',file:A+'library/double-agent/pulling_a_rope.glb'},
-  {id:'throw_object',name:'Throw Object',sub:'big motion',file:A+'library/double-agent/throw_object.glb'},
-  {id:'point',name:'Point',sub:'fire signal',file:A+'point.glb'}],
+  {id:'pulling_a_rope_2',name:'Pull Rope 2',sub:'lanyard pull',file:A+'library/elaines-quest-mixamo/pulling_a_rope.glb'},
+  {id:'ropepulling',name:'Rope Pulling',sub:'haul the rope',file:A+'library/elaines-quest/ropepulling.glb'},
+  {id:'pull_heavy_object',name:'Pull Heavy Object',sub:'big pull',file:A+'library/double-agent/pull_heavy_object.glb'},
+  {id:'pull_heavy_start',name:'Pull Heavy Start',sub:'start the pull',file:A+'library/double-agent/pull_heavy_object_start.glb'},
+  {id:'holding_down',name:'Holding Down',sub:'hold the lever',file:A+'library/double-agent/holding_down.glb'},
+  {id:'throw_object',name:'Throw Object',sub:'big motion up',file:A+'library/double-agent/throw_object.glb'},
+  {id:'throw',name:'Throw',sub:'toss it up',file:A+'library/double-agent/throw.glb'},
+  {id:'entering_code',name:'Entering Code',sub:'tap the panel',file:A+'library/double-agent/entering_code.glb'},
+  {id:'working_on_device',name:'Working On Device',sub:'work the controls',file:A+'library/gestures/working_on_device.glb'},
+  {id:'point',name:'Point',sub:'fire signal',file:A+'point.glb'},
+  {id:'hand_raising',name:'Hand Raising',sub:'fire signal up',file:A+'library/gestures/hand_raising.glb'}],
  load:[
   {id:'pickup',name:'Pickup',sub:'grab a bubble',file:A+'library/elaines-quest-mixamo/picking_up_item.glb'},
   {id:'picking_up_object',name:'Picking Up Object',sub:'two hands',file:A+'library/double-agent/picking_up_object.glb'},
-  {id:'lifting_object',name:'Lifting Object',sub:'heavy lift',file:A+'library/elaines-quest-mixamo/lifting_object.glb'},
+  {id:'picking_up',name:'Picking Up',sub:'bend and grab',file:A+'library/gestures/picking_up.glb'},
+  {id:'pickup_2',name:'Pickup 2',sub:'grab it',file:A+'library/elaines-quest/pickup.glb'},
+  {id:'lifting_object',name:'Lifting Object',sub:'heavy lift up',file:A+'library/elaines-quest-mixamo/lifting_object.glb'},
+  {id:'lifting_object_2',name:'Lifting Object 2',sub:'heavy lift',file:A+'library/double-agent/lifting_object.glb'},
   {id:'carry_heavy',name:'Carry Heavy',sub:'haul it over',file:A+'carry_heavy.glb'},
   {id:'carrying',name:'Carrying',sub:'in arms',file:A+'library/double-agent/carrying.glb'},
-  ],
+  {id:'carrying_turn',name:'Carrying Turn',sub:'turn with it',file:A+'library/double-agent/carrying_turn.glb'},
+  {id:'holding_walk',name:'Holding Walk',sub:'carry it over',file:A+'library/double-agent/holding_walk.glb'},
+  {id:'walk_carry_heavy',name:'Walk Carry Heavy',sub:'haul in front',file:A+'library/double-agent/walk_carry_heavy_front.glb'},
+  {id:'taking_item',name:'Taking Item',sub:'take the bubble',file:A+'library/elaines-quest-mixamo/taking_item.glb'},
+  {id:'reachout',name:'Reach Out',sub:'reach for it',file:A+'library/elaines-quest/reachout.glb'},
+  {id:'pick_fruit',name:'Pick Fruit',sub:'reach up high',file:A+'library/gestures/pick_fruit.glb'},
+  {id:'opening_a_lid',name:'Opening A Lid',sub:'open the crate',file:A+'library/gestures/opening_a_lid.glb'},
+  {id:'closing_a_lid',name:'Closing A Lid',sub:'close the crate',file:A+'library/gestures/closing_a_lid.glb'},
+  {id:'rummage',name:'Rummage',sub:'dig in the pile',file:A+'library/elaines-quest/rummage.glb'}],
  idle:[
   {id:'idle',name:'Idle',sub:'standing easy',file:'assets/anim_idle.glb'},
   {id:'idle_foldarms',name:'Folded Arms',sub:'waiting',file:A+'library/double-agent/standing_idle.glb'},
   {id:'talking',name:'Talking',sub:'chatting',file:A+'library/gestures/talking.glb'},
   {id:'talking_1',name:'Talking 1',sub:'gesture chat',file:A+'library/gestures/talking_1.glb'},
   {id:'talking_2',name:'Talking 2',sub:'gesture chat',file:A+'library/gestures/talking_2.glb'},
-  {id:'looking_around',name:'Looking Around',sub:'watching sea',file:A+'library/double-agent/looking_around.glb'},
+  {id:'talking_3',name:'Talking 3',sub:'gesture chat',file:A+'library/gestures/talking_3.glb'},
+  {id:'talking_4',name:'Talking 4',sub:'gesture chat',file:A+'library/gestures/talking_4.glb'},
+  {id:'looking_around',name:'Looking Around',sub:'watching sky',file:A+'library/double-agent/looking_around.glb'},
+  {id:'looking_around_2',name:'Looking Around 2',sub:'watching sky',file:A+'library/double-agent/looking_around_2.glb'},
   {id:'wave',name:'Wave',sub:'friendly',file:A+'wave.glb'},
-  {id:'happy',name:'Happy',sub:'pleased',file:A+'happy.glb'}],
+  {id:'waving',name:'Waving',sub:'friendly up',file:A+'library/gestures/waving.glb'},
+  {id:'happy',name:'Happy',sub:'pleased',file:A+'happy.glb'},
+  {id:'standing_greeting',name:'Standing Greeting',sub:'hello',file:A+'library/gestures/standing_greeting.glb'},
+  {id:'agreeing',name:'Agreeing',sub:'nod along',file:A+'library/gestures/agreeing.glb'},
+  {id:'head_nod_yes',name:'Head Nod Yes',sub:'yes',file:A+'library/gestures/head_nod_yes.glb'},
+  {id:'thoughtful_head_nod',name:'Thoughtful Nod',sub:'thinking',file:A+'library/gestures/thoughtful_head_nod.glb'},
+  {id:'shrugging',name:'Shrugging',sub:'who knows',file:A+'library/double-agent/shrugging.glb'},
+  {id:'idle_bored',name:'Idle Bored',sub:'waiting',file:A+'library/elaines-quest/idle_bored.glb'},
+  {id:'bashful',name:'Bashful',sub:'shy',file:A+'library/gestures/bashful.glb'},
+  {id:'relieved_sigh',name:'Relieved Sigh',sub:'phew',file:A+'library/gestures/relieved_sigh.glb'}],
  celebrate:[
-  {id:'cheering',name:'Cheering',sub:'arms up',file:A+'cheering.glb'},
-  {id:'standing_cheering',name:'Standing Cheering',sub:'big cheer',file:A+'library/gestures/standing_cheering.glb'},
+  {id:'cheering',name:'Cheering',sub:'arms up to sky',file:A+'cheering.glb'},
+  {id:'standing_cheering',name:'Standing Cheering',sub:'big cheer up',file:A+'library/gestures/standing_cheering.glb'},
   {id:'clap',name:'Clap',sub:'applause',file:A+'clap.glb'},
   {id:'standing_clap',name:'Standing Clap',sub:'applause',file:A+'library/gestures/standing_clap.glb'},
+  {id:'fist_pump',name:'Fist Pump',sub:'pump it up',file:A+'library/gestures/fist_pump.glb'},
+  {id:'joyful_jump',name:'Joyful Jump',sub:'jump for joy',file:A+'library/elaines-quest-mixamo/joyful_jump.glb'},
+  {id:'butterfly_twirl',name:'Butterfly Twirl',sub:'twirl up',file:A+'library/double-agent/butterfly_twirl.glb'},
+  {id:'excited',name:'Excited',sub:'bounce',file:A+'library/gestures/excited.glb'},
+  {id:'happy',name:'Happy',sub:'pleased hop',file:A+'happy.glb'},
+  {id:'hand_raising',name:'Hand Raising',sub:'hands up',file:A+'library/gestures/hand_raising.glb'},
   {id:'chicken_dance',name:'Chicken Dance',sub:'silly',file:A+'library/elaines-quest-mixamo/chicken_dance.glb'},
   {id:'macarena_dance',name:'Macarena',sub:'party',file:A+'library/elaines-quest-mixamo/macarena_dance.glb'},
-  {id:'happy',name:'Happy',sub:'pleased hop',file:A+'happy.glb'}],
+  {id:'twist_dance',name:'Twist Dance',sub:'party',file:A+'library/elaines-quest-mixamo/twist_dance.glb'},
+  {id:'ymca_dance',name:'YMCA Dance',sub:'arms up letters',file:A+'library/elaines-quest-mixamo/ymca_dance.glb'},
+  {id:'hokey_pokey',name:'Hokey Pokey',sub:'party',file:A+'library/elaines-quest-mixamo/hokey_pokey.glb'},
+  {id:'silly_dancing',name:'Silly Dancing',sub:'silly',file:A+'library/gestures/silly_dancing.glb'},
+  {id:'hip_hop_dancing',name:'Hip Hop Dancing',sub:'party',file:A+'library/elaines-quest-mixamo/hip_hop_dancing.glb'},
+  {id:'hip_hop_1',name:'Hip Hop 1',sub:'party',file:A+'library/elaines-quest-mixamo/hip_hop_dancing_1.glb'},
+  {id:'hip_hop_2',name:'Hip Hop 2',sub:'party',file:A+'library/elaines-quest-mixamo/hip_hop_dancing_2.glb'},
+  {id:'slide_hip_hop',name:'Slide Hip Hop',sub:'party',file:A+'library/elaines-quest-mixamo/slide_hip_hop_dance.glb'},
+  {id:'rumba_dancing',name:'Rumba Dancing',sub:'party',file:A+'library/double-agent/rumba_dancing.glb'},
+  {id:'salsa_1',name:'Salsa 1',sub:'party',file:A+'library/double-agent/salsa_dancing_1.glb'},
+  {id:'salsa_4',name:'Salsa 4',sub:'party',file:A+'library/double-agent/salsa_dancing_4.glb'},
+  {id:'salsa_5',name:'Salsa 5',sub:'party',file:A+'library/double-agent/salsa_dancing_5.glb'},
+  {id:'salsa_6',name:'Salsa 6',sub:'party',file:A+'library/double-agent/salsa_dancing_6.glb'},
+  {id:'salsa_7',name:'Salsa 7',sub:'party',file:A+'library/double-agent/salsa_dancing_7.glb'},
+  {id:'moonwalk',name:'Moonwalk',sub:'smooth',file:A+'library/elaines-quest/moonwalk.glb'},
+  {id:'bow',name:'Bow',sub:'take a bow',file:A+'library/double-agent/bow_1046932.glb'}],
  react:[
   {id:'laugh',name:'Laugh',sub:'pop laugh',file:A+'laugh.glb'},
   {id:'laughing',name:'Laughing',sub:'big laugh',file:A+'library/elaines-quest-mixamo/laughing.glb'},
-  {id:'surprised',name:'Surprised',sub:'wow',file:A+'surprised.glb'},
+  {id:'surprised',name:'Surprised',sub:'wow, look up',file:A+'surprised.glb'},
+  {id:'surprised_2',name:'Surprised 2',sub:'wow',file:A+'library/gestures/surprised.glb'},
   {id:'happy',name:'Happy',sub:'pleased',file:A+'happy.glb'},
-  {id:'wave',name:'Wave',sub:'signal',file:A+'wave.glb'},
+  {id:'excited',name:'Excited',sub:'yes',file:A+'library/gestures/excited.glb'},
+  {id:'fist_pump',name:'Fist Pump',sub:'pump it up',file:A+'library/gestures/fist_pump.glb'},
+  {id:'hand_raising',name:'Hand Raising',sub:'hands up',file:A+'library/gestures/hand_raising.glb'},
+  {id:'joyful_jump',name:'Joyful Jump',sub:'jump',file:A+'library/elaines-quest-mixamo/joyful_jump.glb'},
+  {id:'wave',name:'Wave',sub:'signal up',file:A+'wave.glb'},
   {id:'clap',name:'Clap',sub:'nice shot',file:A+'clap.glb'},
-  {id:'point',name:'Point',sub:'look at that',file:A+'point.glb'}]
+  {id:'point',name:'Point',sub:'look at that, up',file:A+'point.glb'},
+  {id:'looking_around',name:'Looking Around',sub:'watch it fly',file:A+'library/double-agent/looking_around.glb'},
+  {id:'relieved_sigh',name:'Relieved Sigh',sub:'phew',file:A+'library/gestures/relieved_sigh.glb'},
+  {id:'being_cocky',name:'Being Cocky',sub:'nailed it',file:A+'library/gestures/being_cocky.glb'},
+  {id:'crazy_gesture',name:'Crazy Gesture',sub:'wild',file:A+'library/elaines-quest-mixamo/crazy_gesture.glb'},
+  {id:'whatever_gesture',name:'Whatever Gesture',sub:'easy',file:A+'library/elaines-quest-mixamo/whatever_gesture.glb'},
+  {id:'shrugging',name:'Shrugging',sub:'who knows',file:A+'library/double-agent/shrugging.glb'},
+  {id:'agreeing',name:'Agreeing',sub:'nod',file:A+'library/gestures/agreeing.glb'},
+  {id:'yelling',name:'Yelling',sub:'cheer shout up',file:A+'library/gestures/yelling.glb'}]
 };
 const CREW=[
- {id:'mom',name:'Mom',role:'aims',file:'assets/player_vickie.glb',x:-0.78,rotY:0.25,height:1.9,
+ {id:'mom',name:'Mom',role:'aims',file:'assets/player_vickie.glb',x:-1.45,rotY:0.35,height:1.9,
   rows:[['aim','Aim','point'],['idle','Idle','talking'],['celebrate','Celebrate','cheering'],['react','React pop','laugh']]},
- {id:'bonus',name:'Bonus Daughter',role:'fires',file:'assets/player_rochelle.glb',x:1.02,rotY:-0.25,height:1.9,
+ {id:'bonus',name:'Bonus Daughter',role:'fires',file:'assets/player_rochelle.glb',x:1.35,rotY:-0.3,height:1.9,
   rows:[['fire','Fire','pulling_lever'],['idle','Idle','happy'],['celebrate','Celebrate','macarena_dance'],['react','React pop','surprised']]},
- {id:'son',name:'Son',role:'loads',file:'assets/player_kyle.glb',x:-1.72,rotY:0.45,height:2.0,
+ {id:'son',name:'Son',role:'loads',file:'assets/player_kyle.glb',x:-2.35,rotY:0.5,height:2.0,
   rows:[['load','Load','pickup'],['idle','Idle','idle_foldarms'],['celebrate','Celebrate','clap'],['react','React pop','happy']]}
 ];
 const picks={}; // "mom:aim" -> cand id
@@ -130,12 +207,12 @@ stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb5e3f2);
 scene.fog=new THREE.Fog(0xb5e3f2,18,55);
 const camera=new THREE.PerspectiveCamera(42,1,.1,200);
-camera.position.set(0,1.35,4.7);
+camera.position.set(-0.3,1.4,5.9);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(-0.25,0.95,0);controls.enableDamping=true;controls.dampingFactor=.08;
+controls.target.set(-0.35,0.95,0);controls.enableDamping=true;controls.dampingFactor=.08;
 controls.minDistance=1.6;controls.maxDistance=10;controls.maxPolarAngle=1.54;controls.autoRotateSpeed=1.6;
-const CAM_PRESETS={front:[0,1.35,4.7],angle:[3.2,2.0,3.8],side:[4.7,1.35,0.4]};
-function setCam(name){const p=CAM_PRESETS[name];if(!p)return;const a=stage.clientWidth/Math.max(1,stage.clientHeight);const k=a<0.8?1.5:a<1.2?1.22:1;camera.position.set(p[0]*k,p[1],p[2]*k);controls.target.set(-0.25,0.95,0);controls.update();}
+const CAM_PRESETS={front:[-0.3,1.4,5.9],angle:[3.4,2.1,4.6],side:[5.9,1.4,0.4]};
+function setCam(name){const p=CAM_PRESETS[name];if(!p)return;const a=stage.clientWidth/Math.max(1,stage.clientHeight);const k=a<0.8?1.5:a<1.2?1.22:1;camera.position.set(p[0]*k,p[1],p[2]*k);controls.target.set(-0.35,0.95,0);controls.update();}
 scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.2));
 scene.add(new THREE.AmbientLight(0xfff4e0,.5));
 const sun=new THREE.DirectionalLight(0xfff0d0,3.0);sun.position.set(6,9,6);sun.castShadow=true;
@@ -391,7 +468,7 @@ async function buildScene(){
   cannonModel.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   cannonModel.rotation.x=-Math.PI/2;
   const cannonWrap=normalize(cannonModel,1.45);
-  const pivot=new THREE.Group();pivot.position.set(0.12,0.95,0.1);pivot.rotation.z=-0.18;
+  const pivot=new THREE.Group();pivot.position.set(0.35,0.95,0.1);pivot.rotation.z=-0.18;
   cannonWrap.position.set(0,-0.72,0);pivot.add(cannonWrap);scene.add(pivot);
   const bubble=new THREE.Mesh(new THREE.SphereGeometry(0.30,24,18),
     new THREE.MeshStandardMaterial({color:0x4da653,roughness:.95,metalness:0}));
@@ -400,10 +477,10 @@ async function buildScene(){
   tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const base=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.0),
     new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.04,toneMapped:false}));
-  base.position.set(0.12,0.48,0.42);scene.add(base);
+  base.position.set(0.35,0.48,0.42);scene.add(base);
   // cannonball pile by Son
   const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
-  for(const[px,py,pz]of[[-2.45,.26,.75],[-1.98,.26,.8],[-2.22,.26,.35],[-2.22,.68,.55]]){
+  for(const[px,py,pz]of[[-3.05,.26,.75],[-2.58,.26,.8],[-2.82,.26,.35],[-2.82,.68,.55]]){
     const b=new THREE.Mesh(new THREE.SphereGeometry(.26,18,14),pileMat);
     b.position.set(px,py,pz);b.castShadow=true;scene.add(b);
   }
