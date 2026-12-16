@@ -1,0 +1,606 @@
+{
+  "count": 148,
+  "totalBytes": 14357280,
+  "categories": {
+    "boats": 41,
+    "characters": 13,
+    "environments": 8,
+    "items": 64,
+    "seats": 15,
+    "steering-wheels": 7
+  },
+  "files": [
+    {
+      "path": "assets/library/boats/boat_enemy_pirate.glb",
+      "bytes": 145068
+    },
+    {
+      "path": "assets/library/boats/flags/flag_0 (21).glb",
+      "bytes": 41764
+    },
+    {
+      "path": "assets/library/boats/flags/flag_0 (27).glb",
+      "bytes": 46740
+    },
+    {
+      "path": "assets/library/boats/flags/flag_1 (3).glb",
+      "bytes": 44760
+    },
+    {
+      "path": "assets/library/boats/flags/flag_1 (8).glb",
+      "bytes": 57888
+    },
+    {
+      "path": "assets/library/boats/flags/flag_2 (1).glb",
+      "bytes": 74148
+    },
+    {
+      "path": "assets/library/boats/flags/flag_2 (8).glb",
+      "bytes": 47800
+    },
+    {
+      "path": "assets/library/boats/flags/flag_3 (7).glb",
+      "bytes": 89040
+    },
+    {
+      "path": "assets/library/boats/flags/flag_4 (1).glb",
+      "bytes": 49272
+    },
+    {
+      "path": "assets/library/boats/flags/flag_4 (8).glb",
+      "bytes": 84168
+    },
+    {
+      "path": "assets/library/boats/flags/flag_5 (1).glb",
+      "bytes": 45844
+    },
+    {
+      "path": "assets/library/boats/flags/flag_5 (24).glb",
+      "bytes": 48784
+    },
+    {
+      "path": "assets/library/boats/flags/flag_6.glb",
+      "bytes": 113240
+    },
+    {
+      "path": "assets/library/boats/flags/flag_7 (1).glb",
+      "bytes": 60728
+    },
+    {
+      "path": "assets/library/boats/flags/flag_8 (1).glb",
+      "bytes": 42948
+    },
+    {
+      "path": "assets/library/boats/flags/flag_9 (1).glb",
+      "bytes": 46704
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_0 (23).glb",
+      "bytes": 90384
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_1 (5).glb",
+      "bytes": 87336
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_10 (14).glb",
+      "bytes": 152828
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_10 (2).glb",
+      "bytes": 95188
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_11 (1).glb",
+      "bytes": 82748
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_11 (12).glb",
+      "bytes": 160000
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_12 (2).glb",
+      "bytes": 143124
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_2 (4).glb",
+      "bytes": 146848
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_3 (3).glb",
+      "bytes": 137088
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_4 (4).glb",
+      "bytes": 84904
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_5 (4).glb",
+      "bytes": 109752
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_6 (2).glb",
+      "bytes": 85712
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_7 (3).glb",
+      "bytes": 85296
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_8 (2).glb",
+      "bytes": 87964
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_9 (15).glb",
+      "bytes": 161752
+    },
+    {
+      "path": "assets/library/boats/hulls/hull_9 (2).glb",
+      "bytes": 124596
+    },
+    {
+      "path": "assets/library/boats/sails/sail_0 (22).glb",
+      "bytes": 47120
+    },
+    {
+      "path": "assets/library/boats/sails/sail_1 (4).glb",
+      "bytes": 55736
+    },
+    {
+      "path": "assets/library/boats/sails/sail_2 (3).glb",
+      "bytes": 52264
+    },
+    {
+      "path": "assets/library/boats/sails/sail_3 (1).glb",
+      "bytes": 48836
+    },
+    {
+      "path": "assets/library/boats/sails/sail_4 (3).glb",
+      "bytes": 69656
+    },
+    {
+      "path": "assets/library/boats/sails/sail_5 (3).glb",
+      "bytes": 50608
+    },
+    {
+      "path": "assets/library/boats/sails/sail_6 (1).glb",
+      "bytes": 44184
+    },
+    {
+      "path": "assets/library/boats/sails/sail_7 (2).glb",
+      "bytes": 61044
+    },
+    {
+      "path": "assets/library/boats/sails/sail_pirate.glb",
+      "bytes": 48900
+    },
+    {
+      "path": "assets/library/characters/npc/pirate_1.glb",
+      "bytes": 165588
+    },
+    {
+      "path": "assets/library/characters/npc/pirate_2.glb",
+      "bytes": 178116
+    },
+    {
+      "path": "assets/library/characters/npc/pirate_3.glb",
+      "bytes": 247172
+    },
+    {
+      "path": "assets/library/characters/npc/pirate_4.glb",
+      "bytes": 275084
+    },
+    {
+      "path": "assets/library/characters/npc/skeleton_edward.glb",
+      "bytes": 213004
+    },
+    {
+      "path": "assets/library/characters/npc/skeleton_pirate_1.glb",
+      "bytes": 247980
+    },
+    {
+      "path": "assets/library/characters/npc/tribal_1.glb",
+      "bytes": 186484
+    },
+    {
+      "path": "assets/library/characters/players/player_kyle.glb",
+      "bytes": 106068
+    },
+    {
+      "path": "assets/library/characters/players/player_rochelle.glb",
+      "bytes": 122280
+    },
+    {
+      "path": "assets/library/characters/players/player_vickie.glb",
+      "bytes": 187256
+    },
+    {
+      "path": "assets/library/characters/players/skeleton_kyle.glb",
+      "bytes": 193852
+    },
+    {
+      "path": "assets/library/characters/players/skeleton_rochelle.glb",
+      "bytes": 176432
+    },
+    {
+      "path": "assets/library/characters/players/skeleton_vickie.glb",
+      "bytes": 207788
+    },
+    {
+      "path": "assets/library/environments/boat_breakers.glb",
+      "bytes": 104020
+    },
+    {
+      "path": "assets/library/environments/boat_cockpit.glb",
+      "bytes": 115984
+    },
+    {
+      "path": "assets/library/environments/boat_dashboard.glb",
+      "bytes": 68140
+    },
+    {
+      "path": "assets/library/environments/boat_extinguisher.glb",
+      "bytes": 66236
+    },
+    {
+      "path": "assets/library/environments/boat_meters.glb",
+      "bytes": 50548
+    },
+    {
+      "path": "assets/library/environments/boat_radio.glb",
+      "bytes": 49428
+    },
+    {
+      "path": "assets/library/environments/boat_shifter.glb",
+      "bytes": 88164
+    },
+    {
+      "path": "assets/library/environments/sea.glb",
+      "bytes": 42288
+    },
+    {
+      "path": "assets/library/items/arrow.glb",
+      "bytes": 55492
+    },
+    {
+      "path": "assets/library/items/banana.glb",
+      "bytes": 115256
+    },
+    {
+      "path": "assets/library/items/beartrap.glb",
+      "bytes": 109784
+    },
+    {
+      "path": "assets/library/items/bejeweledskull.glb",
+      "bytes": 141540
+    },
+    {
+      "path": "assets/library/items/bomb.glb",
+      "bytes": 62468
+    },
+    {
+      "path": "assets/library/items/cannon.glb",
+      "bytes": 79864
+    },
+    {
+      "path": "assets/library/items/cannonball.glb",
+      "bytes": 66712
+    },
+    {
+      "path": "assets/library/items/chest1.glb",
+      "bytes": 144476
+    },
+    {
+      "path": "assets/library/items/chest2.glb",
+      "bytes": 107000
+    },
+    {
+      "path": "assets/library/items/chest3.glb",
+      "bytes": 88684
+    },
+    {
+      "path": "assets/library/items/chest4.glb",
+      "bytes": 104248
+    },
+    {
+      "path": "assets/library/items/chestcommon.glb",
+      "bytes": 120088
+    },
+    {
+      "path": "assets/library/items/coconut_drink.glb",
+      "bytes": 94820
+    },
+    {
+      "path": "assets/library/items/coconut_half.glb",
+      "bytes": 58296
+    },
+    {
+      "path": "assets/library/items/coins.glb",
+      "bytes": 102896
+    },
+    {
+      "path": "assets/library/items/compass.glb",
+      "bytes": 106392
+    },
+    {
+      "path": "assets/library/items/crown.glb",
+      "bytes": 213248
+    },
+    {
+      "path": "assets/library/items/crystal.glb",
+      "bytes": 71380
+    },
+    {
+      "path": "assets/library/items/double_straw_drink.glb",
+      "bytes": 76300
+    },
+    {
+      "path": "assets/library/items/dynamite.glb",
+      "bytes": 89676
+    },
+    {
+      "path": "assets/library/items/gem.glb",
+      "bytes": 65952
+    },
+    {
+      "path": "assets/library/items/goblet.glb",
+      "bytes": 113860
+    },
+    {
+      "path": "assets/library/items/green_bottle.glb",
+      "bytes": 53144
+    },
+    {
+      "path": "assets/library/items/guidebook.glb",
+      "bytes": 96308
+    },
+    {
+      "path": "assets/library/items/hear_the_ocean_seashell.glb",
+      "bytes": 121332
+    },
+    {
+      "path": "assets/library/items/heart.glb",
+      "bytes": 53420
+    },
+    {
+      "path": "assets/library/items/hook.glb",
+      "bytes": 70264
+    },
+    {
+      "path": "assets/library/items/item_bomb.glb",
+      "bytes": 54648
+    },
+    {
+      "path": "assets/library/items/item_dagger.glb",
+      "bytes": 69420
+    },
+    {
+      "path": "assets/library/items/item_monocular.glb",
+      "bytes": 52232
+    },
+    {
+      "path": "assets/library/items/item_scimitar.glb",
+      "bytes": 63024
+    },
+    {
+      "path": "assets/library/items/key.glb",
+      "bytes": 61520
+    },
+    {
+      "path": "assets/library/items/key2.glb",
+      "bytes": 80016
+    },
+    {
+      "path": "assets/library/items/keyhole.glb",
+      "bytes": 85776
+    },
+    {
+      "path": "assets/library/items/knife.glb",
+      "bytes": 51584
+    },
+    {
+      "path": "assets/library/items/landmine.glb",
+      "bytes": 79124
+    },
+    {
+      "path": "assets/library/items/location_tikihut.glb",
+      "bytes": 110188
+    },
+    {
+      "path": "assets/library/items/location_waterfall.glb",
+      "bytes": 115508
+    },
+    {
+      "path": "assets/library/items/mace.glb",
+      "bytes": 43288
+    },
+    {
+      "path": "assets/library/items/mallet.glb",
+      "bytes": 64728
+    },
+    {
+      "path": "assets/library/items/molotov.glb",
+      "bytes": 56784
+    },
+    {
+      "path": "assets/library/items/object_0 (26).glb",
+      "bytes": 92648
+    },
+    {
+      "path": "assets/library/items/padlock.glb",
+      "bytes": 72256
+    },
+    {
+      "path": "assets/library/items/peach.glb",
+      "bytes": 74172
+    },
+    {
+      "path": "assets/library/items/pendant.glb",
+      "bytes": 124004
+    },
+    {
+      "path": "assets/library/items/pineapple.glb",
+      "bytes": 129340
+    },
+    {
+      "path": "assets/library/items/pistol.glb",
+      "bytes": 72076
+    },
+    {
+      "path": "assets/library/items/pistol2.glb",
+      "bytes": 69036
+    },
+    {
+      "path": "assets/library/items/redrock.glb",
+      "bytes": 66104
+    },
+    {
+      "path": "assets/library/items/rock.glb",
+      "bytes": 52912
+    },
+    {
+      "path": "assets/library/items/scimitar2.glb",
+      "bytes": 53196
+    },
+    {
+      "path": "assets/library/items/scroll.glb",
+      "bytes": 181256
+    },
+    {
+      "path": "assets/library/items/scroll_unravel.glb",
+      "bytes": 148236
+    },
+    {
+      "path": "assets/library/items/shuriken.glb",
+      "bytes": 80248
+    },
+    {
+      "path": "assets/library/items/skull_coin.glb",
+      "bytes": 108096
+    },
+    {
+      "path": "assets/library/items/spike_mine.glb",
+      "bytes": 57940
+    },
+    {
+      "path": "assets/library/items/star.glb",
+      "bytes": 49360
+    },
+    {
+      "path": "assets/library/items/throwing_knife.glb",
+      "bytes": 46772
+    },
+    {
+      "path": "assets/library/items/tiki_head.glb",
+      "bytes": 90004
+    },
+    {
+      "path": "assets/library/items/tiki_head2.glb",
+      "bytes": 97648
+    },
+    {
+      "path": "assets/library/items/tnt.glb",
+      "bytes": 98284
+    },
+    {
+      "path": "assets/library/items/treasure_chest.glb",
+      "bytes": 115712
+    },
+    {
+      "path": "assets/library/items/umbrella_drink.glb",
+      "bytes": 194008
+    },
+    {
+      "path": "assets/library/items/village_spikes.glb",
+      "bytes": 117708
+    },
+    {
+      "path": "assets/library/seats/islands/island-bigleaf-bluff.glb",
+      "bytes": 124464
+    },
+    {
+      "path": "assets/library/seats/islands/island-castleberry-cove.glb",
+      "bytes": 106528
+    },
+    {
+      "path": "assets/library/seats/islands/island-gemshine-cay.glb",
+      "bytes": 101328
+    },
+    {
+      "path": "assets/library/seats/islands/island-lava-lump.glb",
+      "bytes": 65116
+    },
+    {
+      "path": "assets/library/seats/islands/island-sandy-steps-isle.glb",
+      "bytes": 94364
+    },
+    {
+      "path": "assets/library/seats/islands/island-skullbone-bay.glb",
+      "bytes": 147196
+    },
+    {
+      "path": "assets/library/seats/islands/island-snowcap-nook.glb",
+      "bytes": 83860
+    },
+    {
+      "path": "assets/library/seats/seat-cream.glb",
+      "bytes": 101836
+    },
+    {
+      "path": "assets/library/seats/seat-executive.glb",
+      "bytes": 75528
+    },
+    {
+      "path": "assets/library/seats/seat-navy.glb",
+      "bytes": 60104
+    },
+    {
+      "path": "assets/library/seats/seat-pirate.glb",
+      "bytes": 83800
+    },
+    {
+      "path": "assets/library/seats/seat-pleather.glb",
+      "bytes": 161976
+    },
+    {
+      "path": "assets/library/seats/seat-professional.glb",
+      "bytes": 97212
+    },
+    {
+      "path": "assets/library/seats/seat-royal.glb",
+      "bytes": 104124
+    },
+    {
+      "path": "assets/library/seats/seat-teal.glb",
+      "bytes": 88460
+    },
+    {
+      "path": "assets/library/steering-wheels/wheel-aqua.glb",
+      "bytes": 120872
+    },
+    {
+      "path": "assets/library/steering-wheels/wheel-brass.glb",
+      "bytes": 95216
+    },
+    {
+      "path": "assets/library/steering-wheels/wheel-classic.glb",
+      "bytes": 100112
+    },
+    {
+      "path": "assets/library/steering-wheels/wheel-pirate.glb",
+      "bytes": 71236
+    },
+    {
+      "path": "assets/library/steering-wheels/wheel-simple.glb",
+      "bytes": 74832
+    },
+    {
+      "path": "assets/library/steering-wheels/wheel-traditional.glb",
+      "bytes": 114108
+    },
+    {
+      "path": "assets/library/steering-wheels/wheel-wooden.glb",
+      "bytes": 78576
+    }
+  ]
+}
