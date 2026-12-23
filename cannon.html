@@ -44,6 +44,30 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 }
 </style>
 <script src="assets/wildberry-sfx.js"></script>
+<script>
+/* Stored cannon SFX (assets/sfx/*.wav) preferred, synth fallback. */
+(function(){
+ var FILES={fire:'assets/sfx/cannon-fire.wav',pop:'assets/sfx/bubble-pop.wav',win:'assets/sfx/win.wav',
+  rainbow:'assets/sfx/rainbow-wild.wav',wild:'assets/sfx/rainbow-wild.wav',
+  bomb:'assets/sfx/bomb.wav',star:'assets/sfx/star-row.wav'};
+ var FALLBACK={fire:'cannonFire',pop:'bubblePop',win:'winFanfare',rainbow:'coin',wild:'coin',bomb:'knockdown',star:'arrivalChime'};
+ var cache={},unlocked=false;
+ Object.keys(FILES).forEach(function(k){try{var a=new Audio(FILES[k]);a.preload='auto';a.load();cache[k]=a;}catch(e){}});
+ function unlock(){if(unlocked)return;unlocked=true;
+  Object.keys(cache).forEach(function(k){try{cache[k].load();}catch(e){}});}
+ ['pointerdown','touchstart','keydown'].forEach(function(ev){window.addEventListener(ev,unlock,{passive:true});});
+ window.playStoredSfx=function(name){
+  var base=cache[name];
+  if(base){try{var a=base.cloneNode();a.volume=0.9;var p=a.play();
+   if(p&&p.catch)p.catch(function(){if(window.WildberrySFX)WildberrySFX.play(FALLBACK[name]);});
+   return true;}catch(e){}}
+  if(window.WildberrySFX&&FALLBACK[name]){WildberrySFX.play(FALLBACK[name]);return false;}
+  return false;};
+ /* Specialty balls (rainbow wild / bomb / star) call this when they trigger. */
+ window.playSpecialSfx=function(type){return window.playStoredSfx(type);};
+ window.__storedSfxFiles=FILES;
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="app">
@@ -723,9 +747,9 @@ function resolveAt(r,c){
   }
   return popped;
 }
-function afterShot(popped){
+function afterShot(popped,specialType){if(specialType&&window.playSpecialSfx)playSpecialSfx(specialType);
   state.popped+=popped;
-  if(popped>0&&window.WildberrySFX){WildberrySFX.play('bubblePop');if(popped>=6)setTimeout(()=>WildberrySFX.play('clusterSplash'),180);}
+  if(popped>0){playStoredSfx('pop');if(popped>=6&&window.WildberrySFX)setTimeout(()=>WildberrySFX.play('clusterSplash'),180);}
   if(popped>0){
     state.coins+=popped*5;
     celebrate(popped>=6);
@@ -751,7 +775,7 @@ function afterShot(popped){
   if(remaining()===0&&!state.over)winLevel();
 }
 function winLevel(){
-  state.over=true;edwardWin=true;celebrateToken++;edwardRevealStart=perf;if(window.WildberrySFX){WildberrySFX.play('winFanfare');setTimeout(()=>WildberrySFX.play('chatterQuestion'),900);}
+  state.over=true;edwardWin=true;celebrateToken++;edwardRevealStart=perf;playStoredSfx('win');if(window.WildberrySFX)setTimeout(()=>WildberrySFX.play('chatterQuestion'),900);
   state.coins+=50;
   if(chest){chest.visible=true;chest.scale.setScalar(.2);}
   for(const actor of[mom,bonus,son])if(actor){actor.celebrating=true;actor.openTarget=1;}
@@ -847,7 +871,7 @@ function updateLoadSeq(){
 }
 function fire(){
   if(state.flying||state.over)return false;
-  if(window.WildberrySFX)WildberrySFX.play('cannonFire');
+  playStoredSfx('fire');
   if(loadedBall)loadedBall.visible=false;
   const mesh=makeBubble(state.current);
   mesh.position.copy(muzzle());scene.add(mesh);
