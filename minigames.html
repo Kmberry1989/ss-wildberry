@@ -52,11 +52,33 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 .mcard.up{background:#fff8e6;border-color:#e8a33d}
 .mcard.matched{background:#bfe8c9;border-color:#4d9e63;pointer-events:none}
 .mcard .back{width:52%;height:52%}
+
+#animals{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:2px auto 0;max-width:640px;padding:0 8px}
+.animal{text-align:center;font-size:13px;color:#4d6a76;animation:sway 3.4s ease-in-out infinite}
+.animal svg{width:58px;height:52px;display:block;margin:0 auto}
+.animal:nth-child(2){animation-delay:.5s}.animal:nth-child(3){animation-delay:1s}
+.animal:nth-child(4){animation-delay:1.5s}.animal:nth-child(5){animation-delay:2s}
+@keyframes sway{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-5px) rotate(1.5deg)}}
+#animals.party .animal{animation:party .55s ease-in-out 4}
+#animals.party .animal:nth-child(2){animation-delay:.09s}
+#animals.party .animal:nth-child(3){animation-delay:.18s}
+#animals.party .animal:nth-child(4){animation-delay:.27s}
+#animals.party .animal:nth-child(5){animation-delay:.36s}
+@keyframes party{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px) rotate(-4deg)}70%{transform:translateY(-7px) rotate(4deg)}}
+@media(max-width:520px){.animal svg{width:46px;height:42px}.animal{font-size:11px}#animals{gap:7px}}
 .menu{columns:2;font-size:19px;line-height:2}
 @media(max-width:640px){.menu{columns:1}}
 .menu b{color:#5b3a1e}
 </style></head><body>
 <header><h1>Casual Minigames</h1><div id="coins">0 coins</div></header>
+
+<div id="animals" aria-label="Captain Chatter, a gull, a dolphin, a monkey and a gecko watching">
+<div class="animal"><svg viewBox="0 0 60 54"><ellipse cx="30" cy="32" rx="13" ry="17" fill="#e63946"/><circle cx="30" cy="14" r="10" fill="#e63946"/><path d="M38 12 Q50 15 42 24 Q36 20 37 14Z" fill="#f4e3c1"/><circle cx="33" cy="12" r="2.2" fill="#17323f"/><path d="M18 26 Q8 36 15 48 Q22 40 21 29Z" fill="#2a9d8f"/><path d="M24 47 L20 53 M34 47 L36 53" stroke="#e8a33d" stroke-width="3" stroke-linecap="round"/><path d="M20 6 Q30 -2 41 5 L39 9 Q30 4 22 9Z" fill="#17323f"/></svg>Chatter</div>
+<div class="animal"><svg viewBox="0 0 60 54"><ellipse cx="30" cy="34" rx="15" ry="10" fill="#ffffff" stroke="#bcd9e2" stroke-width="2"/><circle cx="43" cy="27" r="7" fill="#fff" stroke="#bcd9e2" stroke-width="2"/><path d="M49 27 L58 30 L49 33Z" fill="#e8a33d"/><circle cx="45" cy="25" r="1.8" fill="#17323f"/><path d="M18 30 Q6 18 3 8 Q16 12 24 24Z" fill="#dfeef2"/><path d="M26 43 L24 51 M34 43 L35 51" stroke="#e8a33d" stroke-width="3" stroke-linecap="round"/></svg>Gull</div>
+<div class="animal"><svg viewBox="0 0 60 54"><path d="M6 36 Q18 16 38 18 Q50 20 55 28 Q46 27 43 32 Q48 40 40 44 Q24 50 12 43 Q5 40 6 36Z" fill="#5aa9c9"/><path d="M12 42 Q26 48 40 43 Q28 52 14 47Z" fill="#dff3f8"/><path d="M8 35 L2 27 Q10 27 13 32Z" fill="#4a93b5"/><circle cx="46" cy="27" r="2" fill="#17323f"/><path d="M28 20 Q30 12 37 10 Q36 18 31 21Z" fill="#4a93b5"/></svg>Dolphin</div>
+<div class="animal"><svg viewBox="0 0 60 54"><circle cx="14" cy="20" r="7" fill="#a9743a"/><circle cx="46" cy="20" r="7" fill="#a9743a"/><circle cx="30" cy="24" r="16" fill="#a9743a"/><ellipse cx="30" cy="29" rx="11" ry="9" fill="#f2d7c4"/><circle cx="24" cy="21" r="2.2" fill="#17323f"/><circle cx="36" cy="21" r="2.2" fill="#17323f"/><path d="M24 32 Q30 37 36 32" fill="none" stroke="#17323f" stroke-width="2.4" stroke-linecap="round"/><path d="M44 42 Q56 40 54 28" fill="none" stroke="#a9743a" stroke-width="4" stroke-linecap="round"/></svg>Monkey</div>
+<div class="animal"><svg viewBox="0 0 60 54"><ellipse cx="28" cy="32" rx="16" ry="10" fill="#7fb069"/><circle cx="44" cy="26" r="8" fill="#7fb069"/><circle cx="47" cy="23" r="2.4" fill="#17323f"/><circle cx="40" cy="21" r="2" fill="#17323f"/><path d="M14 36 Q2 42 3 50 Q12 46 17 40Z" fill="#6a9a58"/><path d="M20 24 L14 16 M36 24 L40 15 M20 41 L14 49 M36 41 L41 49" stroke="#6a9a58" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="29" r="2.4" fill="#a7c98b"/><circle cx="33" cy="35" r="2" fill="#a7c98b"/></svg>Gecko</div>
+</div>
 <nav class="tabs">
 <span id="tab-ws" class="on">Word Search</span><span id="tab-fd">Find the Difference</span><span id="tab-sc">Word Scramble</span><span id="tab-mem">Memory Match</span><span id="tab-menu">Coming Next</span>
 </nav>
@@ -130,7 +152,9 @@ const CREW=[['Mom','#f2d7c4'],['Son','#f0c8a0'],['Bonus Daughter','#c98d64']];
 for(const id of['crew-ws','crew-fd','crew-sc','crew-mem']){
   document.getElementById(id).innerHTML=CREW.map(c=>`<div class="person"><div class="face" style="background:${c[1]}"><div class="smile"></div></div>${c[0]}</div>`).join('');
 }
-function celebrate(id){document.querySelectorAll('#'+id+' .person').forEach((p,i)=>{
+function celebrate(id){const an=document.getElementById('animals');
+  an.classList.remove('party');void an.offsetWidth;an.classList.add('party');
+  document.querySelectorAll('#'+id+' .person').forEach((p,i)=>{
   p.classList.remove('bounce');void p.offsetWidth;
   p.style.animationDelay=(i*0.13)+'s';p.classList.add('bounce');});}
 const TABS=['ws','fd','sc','mem','menu'];
