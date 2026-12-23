@@ -60,7 +60,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
     <h1>Barricade cleared!</h1>
     <div id="winCoins"></div>
     <div id="chatter">Captain Chatter: "Placeholder question — Kyle picks the real one later."<small>Placeholder dialogue, pending Kyle's veto</small></div>
-    <div class="row"><span class="tab" id="again">Play again</span><span class="tab" id="nextLevel">Next level</span></div>
+    <div class="row"><span class="tab" id="again">Play again</span><span class="tab" id="nextLevel">Next board</span></div>
   </div></div>
   <div id="loading">Loading the crew</div>
  </div>
@@ -433,7 +433,8 @@ const LEVELS=[
  {name:"Edward's Balloon",island:'assets/island-skullbone-bay.glb',rows:[
    '111222334','112233445','122334455','223344551','334455112','445511223','.5511223.']}];
 
-const state={level:0,grid:[],initial:0,coins:0,current:0,next:1,aim:0,flying:null,over:false,shots:0,popped:0};
+const state={level:0,board:0,boardName:'Lava Lump',grid:[],initial:0,coins:0,current:0,next:1,aim:0,flying:null,over:false,shots:0,popped:0};
+let autoNextTimer=null;
 const gridGroup=new THREE.Group();scene.add(gridGroup);
 let islandObj=null,islandPath=null;
 
@@ -451,7 +452,7 @@ function updateHUD(){
   document.getElementById('score').firstChild.textContent=state.coins+' coins';
   const pct=state.initial?Math.round(100*(1-remaining()/state.initial)):0;
   document.getElementById('progressFill').style.width=pct+'%';
-  document.getElementById('progressLabel').textContent='Barricade cleared · '+pct+'%';
+  document.getElementById('progressLabel').textContent=state.boardName+' · Board '+(state.board+1)+' · '+pct+'% cleared';
   for(const [id,color]of[['curPrev',state.current],['nextPrev',state.next]]){
     const el=document.getElementById(id);
     el.style.background=COLORS[color].css;
@@ -589,14 +590,49 @@ async function setIsland(path){
 }
 
 // ---------- level / grid ----------
-function loadLevel(idx){
+// ---------- endless boards ----------
+// Boards 1-3 are the authored levels. From board 4 on, boards generate
+// forever: islands cycle, color count cycles 3-4-5, row count varies
+// 5-7, cluster pattern is seeded per board so Play again replays the
+// same board. Coins keep accumulating; there is no final board.
+function boardConfig(board){
+  const idx=board%LEVELS.length;
+  if(board<LEVELS.length)return{idx,name:LEVELS[idx].name,island:LEVELS[idx].island,rows:LEVELS[idx].rows};
+  let seed=(board*2654435761)>>>0;
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  const colorCount=3+(board%3);
+  const rowCount=5+(Math.floor(board/3)%3);
+  const offset=Math.floor(rnd()*colorCount);
+  const rows=[];
+  for(let r=0;r<rowCount;r++){
+    let line='',c=0,seg=0;
+    while(c<COLS){
+      const w=2+Math.floor(rnd()*2); // cluster width 2-3, like authored boards
+      const color=((seg+offset+r)%colorCount)+1;
+      for(let i=0;i<w&&c<COLS;i++,c++)line+=color;
+      seg++;
+    }
+    if(r===rowCount-1&&rnd()<.7)line='.'+line.slice(1,-1)+'.';
+    rows.push(line);
+  }
+  return{idx,name:LEVELS[idx].name,island:LEVELS[idx].island,rows};
+}
+function loadBoard(board){
+  state.board=board;
+  loadLevel(boardConfig(board).idx,boardConfig(board));
+}
+
+function loadLevel(idx,config){
   // clear any in-flight/falling/particle meshes so no orphan ball
   // is left stacked at the muzzle after a level switch mid-shot
   if(state.flying){scene.remove(state.flying.mesh);state.flying=null;}
   for(const f of fallers)gridGroup.remove(f.mesh);fallers.length=0;
   for(const pt of particles)scene.remove(pt.mesh);particles.length=0;
   for(const r of rings)scene.remove(r.mesh);rings.length=0;
-  state.level=idx;state.over=false;state.shots=0;state.popped=0;
+  clearTimeout(autoNextTimer);autoNextTimer=null;
+  const cfg=config||boardConfig(idx);
+  if(!config)state.board=idx;
+  state.level=cfg.idx;state.boardName=cfg.name;state.over=false;state.shots=0;state.popped=0;
   edwardRetreat=0;edwardWin=false;
   celebrateToken++;
   if(edward){edward.baseX=undefined;edward.celebrating=false;edwardRevealStart=0;
@@ -614,7 +650,7 @@ function loadLevel(idx){
   document.getElementById('win').style.display='none';
   gridGroup.clear();
   state.grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
-  const rows=LEVELS[idx].rows;
+  const rows=cfg.rows;
   rows.forEach((line,r)=>{
     [...line].forEach((ch,c)=>{
       if(ch==='.')return;
@@ -626,8 +662,8 @@ function loadLevel(idx){
   });
   state.initial=remaining();
   state.current=pickBall();state.next=pickBall();
-  document.querySelectorAll('#levels .tab').forEach((b,i)=>b.classList.toggle('on',i===idx));
-  setIsland(LEVELS[idx].island);
+  document.querySelectorAll('#levels .tab').forEach((b,i)=>b.classList.toggle('on',i===cfg.idx));
+  setIsland(cfg.island);
   updateHUD();updateTrajectory();
 }
 function flood(r,c,color,seen=new Set()){
@@ -714,8 +750,12 @@ function winLevel(){
   if(edward){edward.wrap.visible=true;edward.balloon.visible=true;edward.celebrating=true;playOnce(edward,'surprised','drunk_idle');
     setTimeout(()=>{if(state.over)playLoop(edward,'walk_enemy');},3100);}
   burst(new THREE.Vector3(0,TOPY-2.1,1),0,26);burst(new THREE.Vector3(-2,TOPY-1.6,1),2,22);burst(new THREE.Vector3(2,TOPY-1.6,1),3,22);
-  document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins';
+  const nextCfg=boardConfig(state.board+1);
+  document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins · Next board: '+nextCfg.name+' (Board '+(state.board+2)+')';
   setTimeout(()=>document.getElementById('win').style.display='flex',3300);
+  // endless loop: next board sails in on its own if nobody taps
+  clearTimeout(autoNextTimer);
+  autoNextTimer=setTimeout(()=>{if(state.over)loadBoard(state.board+1);},6500);
   updateHUD();
 }
 
@@ -899,8 +939,8 @@ function swapBalls(){
 document.getElementById('curTap').onclick=swapBalls;
 document.getElementById('nextTap').onclick=swapBalls;
 document.querySelectorAll('#levels .tab').forEach(b=>b.onclick=()=>loadLevel(+b.dataset.level));
-document.getElementById('again').onclick=()=>loadLevel(state.level);
-document.getElementById('nextLevel').onclick=()=>loadLevel((state.level+1)%LEVELS.length);
+document.getElementById('again').onclick=()=>loadBoard(state.board);
+document.getElementById('nextLevel').onclick=()=>loadBoard(state.board+1);
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();fire();}
   if(e.code==='ArrowLeft'){setAim(state.aim-.06);trajUntil=perf+1600;updateTrajectory();}
@@ -1033,7 +1073,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,remaining,celebrate,loadBall,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),
   testPop(){
     // find a pair, place a matching third next to it, resolve
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
