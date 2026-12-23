@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>S.S. Wildberry — Pirate Sword Play</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='11' fill='%23c22f4e'/%3E%3Cpath d='M16 8 Q20 2 27 3 Q24 10 16 8Z' fill='%234d9e63'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Georgia,serif;background:#bfe3ee;color:#17323f;user-select:none;-webkit-user-select:none;touch-action:none}
+#stage{position:fixed;inset:0}
+canvas{display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px;pointer-events:none;z-index:5}
+.panel{background:#fffdf6ee;border:2px solid #d9bd8a;border-radius:14px;padding:8px 16px;text-align:center}
+#title{font-size:clamp(19px,4.5vw,27px);font-weight:bold;color:#5b3a1e}
+#sub{font-size:clamp(13px,3vw,16px);color:#4d6a76}
+#score{font-size:clamp(17px,4vw,23px);font-weight:bold;color:#5b3a1e;line-height:1.35}
+#prompt{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;pointer-events:none;
+  background:#17323fd9;color:#fff8e6;border:3px solid #e8a33d;border-radius:999px;padding:16px 34px;
+  font-size:clamp(24px,6vw,36px);font-weight:bold;text-align:center;min-width:min(78vw,430px)}
+#prompt.pulse{animation:p .55s ease-in-out infinite alternate}
+@keyframes p{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
+#stars{font-size:clamp(20px,5vw,28px);letter-spacing:5px;color:#e8a33d}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;color:#5b3a1e;z-index:9;background:#bfe3ee}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="stage"></div>
+<div id="hud">
+  <div class="panel"><div id="title">Pirate Sword Play</div><div id="sub">Tap anywhere. Friendly fencing, nobody gets hurt.</div></div>
+  <div class="panel"><div id="score">Round 1 · 0 coins</div><div id="stars">☆☆☆☆☆</div></div>
+</div>
+<div id="prompt">Get ready…</div>
+<div id="loading">Sailing to the duel deck…</div>
+<script src="assets/wildberry-sfx.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+const sfx=n=>{try{WildberrySFX.play(n)}catch(e){}};
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbfe3ee);
+scene.fog=new THREE.Fog(0xbfe3ee,18,60);
+const camera=new THREE.PerspectiveCamera(42,1,.1,120);
+function placeCam(){const a=innerWidth/Math.max(1,innerHeight);const k=a<0.75?1.55:a<1.1?1.25:1;
+  camera.position.set(0,1.55,5.3*k);camera.lookAt(0,.92,0);}
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.2));
+scene.add(new THREE.AmbientLight(0xfff4e0,.5));
+const sun=new THREE.DirectionalLight(0xfff0d0,3.0);sun.position.set(6,9,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=4;sun.shadow.bias=-0.0005;
+sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-3;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbcd6ee,1.4);fill.position.set(-6,5,-3);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffe0b3,1.0);rim.position.set(-3,6,7);scene.add(rim);
+// sunny deck, rail, sea, distant island
+const deck=new THREE.Mesh(new THREE.BoxGeometry(12,.35,4.2),new THREE.MeshStandardMaterial({color:0xb07f52,roughness:.9}));
+deck.position.set(0,-.18,0.2);deck.receiveShadow=true;scene.add(deck);
+for(let i=-11;i<=11;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,4.1),new THREE.MeshStandardMaterial({color:0x8f653f}));p.position.set(i*.5,.006,0.2);scene.add(p);}
+const railMat=new THREE.MeshStandardMaterial({color:0x7a5233,roughness:.85});
+const rail=new THREE.Mesh(new THREE.BoxGeometry(12,.14,.14),railMat);rail.position.set(0,1.05,-1.6);scene.add(rail);
+for(let i=-8;i<=8;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.05,.12),railMat);post.position.set(i*.72,.52,-1.6);scene.add(post);}
+const sea=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshStandardMaterial({color:0x35a3c4,roughness:.6}));
+sea.rotation.x=-Math.PI/2;sea.position.y=-.55;scene.add(sea);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.95,1.08,48),new THREE.MeshBasicMaterial({color:0xe8a33d,transparent:true,opacity:.85,side:THREE.DoubleSide}));
+ring.rotation.x=-Math.PI/2;ring.position.set(0,.015,.35);scene.add(ring);
+const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
+function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
+// ---------- animation retarget (world-space delta, from index.html) ----------
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+const isBoneLike = o => o.isBone || /^mixamorig/i.test(o.name);
+
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!o.isBone) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isBoneLike(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isBoneLike(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) return null;
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(300, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        d.x = 0; d.z = 0; // in place
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+
+const clipCache={};
+async function loadClip(file){
+  if(clipCache[file])return clipCache[file];
+  const g=await loader.loadAsync('./'+file);
+  const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
+  clipCache[file]=entry;return entry;
+}
+
+const FINGERS={rest:[0.45,0.55,0.40,0.28],grip:[0.85,1.0,0.85,0.6],open:[0.05,0.05,0.05,0.05]};
+const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
+const A='assets/animations/';
+const CLIPS={
+  swordIdle:A+'library/great-sword/great_sword_idle.glb',
+  slash:A+'library/sword-and-shield/sword_and_shield_slash.glb',
+  slash5:A+'library/sword-and-shield/sword_and_shield_slash_5.glb',
+  spin:A+'library/great-sword/great_sword_high_spin_attack.glb',
+  great:A+'library/great-sword/great_sword_attack.glb',
+  block:A+'library/sword-and-shield/sword_and_shield_block.glb',
+  impact:A+'library/sword-and-shield/sword_and_shield_impact.glb',
+  idle:'assets/anim_idle.glb',cheer:A+'cheering.glb',clap:A+'clap.glb',
+  laugh:A+'laugh.glb',happy:A+'happy.glb',bow:A+'library/mixamo-new/quick_informal_bow.glb',
+};
+const COMBO=['slash','slash5','spin','great']; // Combat Lab defaults
+let rapierProto=null;
+async function attachRapier(actor){
+  if(!rapierProto){const g=await loader.loadAsync('./assets/library/weapons/rapier.glb');rapierProto=g.scene;}
+  let hand=null;
+  actor.model.traverse(o=>{if(o.isBone&&/(hand\.?r|righthand)$/i.test(o.name.replace(/[^a-z.]/gi,'')))hand=o;});
+  if(!hand)return;
+  const holder=new THREE.Group();const sword=rapierProto.clone(true);forceOpaque(sword);
+  sword.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  holder.add(sword);holder.position.set(0,.02,.01);
+  holder.rotation.set(-Math.PI/2,0,0); // blade forward in side-on duel stance
+  hand.add(holder);
+  actor.wrap.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(sword),size=box.getSize(new THREE.Vector3());
+  const len=Math.max(size.x,size.y,size.z);
+  if(len>1e-6)holder.scale.multiplyScalar(.9/len);
+}
+const actors={};
+async function buildActor(id,file,x,z,rotY,height=1.75,idleClip='swordIdle'){
+  const gltf=await loader.loadAsync('./'+file);
+  const model=gltf.scene;forceOpaque(model);
+  model.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  const wrap=normalize(model,height);wrap.visible=false;
+  wrap.position.set(x,height*0.025,z);wrap.rotation.y=rotY;
+  const mixer=new THREE.AnimationMixer(model);
+  const fingers=[];
+  model.traverse(o=>{if(!o.isBone)return;
+    const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
+    if(m)fingers.push({bone:o,joint:+(m[3]&&/^(Left|Right)$/i.test(m[1])?m[3]:m[2]),thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2])});});
+  const actor={id,wrap,model,mixer,rest:snapshotRest(model),fingers,actions:{},active:null,cur:[0,0,0,0],fingerMode:'grip',baseX:x};
+  actors[id]=actor;scene.add(wrap);
+  await play(actor,idleClip,true,true);
+  mixer.update(.016);wrap.visible=true;
+  return actor;
+}
+async function play(actor,name,loop=false,quiet=false,speed=1){
+  let action=actor.actions[name];
+  if(!action){
+    const entry=await loadClip(CLIPS[name]);
+    if(!entry)return null;
+    const clip=retargetClip(actor.model,actor.rest,entry);
+    if(!clip)return null;
+    action=actor.actions[name]=actor.mixer.clipAction(clip);
+  }
+  action.reset();action.timeScale=speed;
+  action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+  action.clampWhenFinished=!loop;
+  action.fadeIn(.18).play();
+  if(actor.active&&actor.active!==action)actor.active.fadeOut(.18);
+  actor.active=action;actor.clipName=name;
+  return action;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// ---------- game: gentle timing, no losing ----------
+const promptEl=document.getElementById('prompt'),scoreEl=document.getElementById('score'),starsEl=document.getElementById('stars');
+let coins=0,round=1,touches=0,comboIdx=0,phase='boot',tapResolve=null;
+const PIRATES=['pirate_1','pirate_2','pirate_3','pirate_4'];
+function hud(){scoreEl.textContent='Round '+round+' · '+coins+' coins';
+  starsEl.textContent='★'.repeat(touches)+'☆'.repeat(5-touches);}
+function say(text,pulse=false){promptEl.textContent=text;promptEl.classList.toggle('pulse',pulse);}
+function waitTap(ms){return new Promise(res=>{let done=false;
+  tapResolve=()=>{if(!done){done=true;tapResolve=null;res(true);}};
+  setTimeout(()=>{if(!done){done=true;tapResolve=null;res(false);}},ms);});}
+addEventListener('pointerdown',()=>{if(tapResolve)tapResolve();});
+addEventListener('keydown',e=>{if(e.code==='Space'&&tapResolve){e.preventDefault();tapResolve();}});
+function sparkle(x,y,z){
+  for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),
+    new THREE.MeshBasicMaterial({color:i%2?0xffd166:0xffffff}));
+    s.position.set(x,y,z);scene.add(s);
+    const vx=(Math.random()-.5)*2.2,vy=Math.random()*2+.6,vz=(Math.random()-.5)*1.4,t0=performance.now();
+    (function anim(){const t=(performance.now()-t0)/650;
+      if(t>=1){scene.remove(s);return;}
+      s.position.set(x+vx*t,y+vy*t-1.6*t*t,z+vz*t);s.scale.setScalar(1-t*.6);
+      requestAnimationFrame(anim);})();}
+}
+async function crewCheer(){
+  play(actors.mom,'cheer',true);play(actors.bonus,'clap',true);
+}
+async function crewIdle(){
+  play(actors.mom,'idle',true);play(actors.bonus,'idle',true);
+}
+async function duel(){
+  const son=actors.son,pirate=actors.pirate;
+  while(true){
+    touches=0;hud();
+    say('Round '+round+' — ready when you are. Tap to begin!',true);
+    phase='ready';await waitTap(60000);
+    play(son,'swordIdle',true);play(pirate,'swordIdle',true);crewIdle();
+    while(touches<5){
+      await wait(1100+Math.random()*900);
+      // pirate winds up slowly — big, gentle tap window
+      phase='parry';say('Tap to parry!',true);
+      play(pirate,COMBO[comboIdx%4],false,false,.45);
+      const parried=await waitTap(2400);
+      if(!parried){
+        // gentle shoulder tap, nobody loses anything
+        play(son,'laugh',false);sfx('chatterChirp');
+        say('A friendly tap! Watch for the next swing.');
+        await wait(1900);play(son,'swordIdle',true);play(pirate,'swordIdle',true);
+        continue;
+      }
+      play(son,'block',false);sfx('blockImpact');sparkle(0,1.45,.45);
+      play(pirate,'impact',false);
+      say('Clang! Now tap to touch!');
+      phase='touch';
+      const touched=await waitTap(4500);
+      if(!touched){
+        play(pirate,'swordIdle',true);play(son,'swordIdle',true);
+        say('He recovered. Here he comes again…');
+        continue;
+      }
+      const clip=COMBO[comboIdx%4];comboIdx++;
+      play(son,clip,false,false,.8);sfx('swordSwing');
+      await wait(520);sfx('coin');sparkle(.55,1.35,.45);
+      play(pirate,'impact',false);
+      touches++;coins+=10;hud();
+      say('Touch! +10 coins');
+      crewCheer();await wait(1500);crewIdle();
+      play(son,'swordIdle',true);play(pirate,'swordIdle',true);
+    }
+    coins+=50;hud();sfx('winFanfare');sfx('chestOpen');
+    say('Round '+round+' complete! +50 coins. The pirate bows.');
+    play(pirate,'bow',false);play(son,'happy',false);crewCheer();
+    sparkle(0,1.8,.4);await wait(3400);
+    round++;crewIdle();
+    // next friendly pirate steps in — endless loop
+    const next=PIRATES[(round-1)%PIRATES.length];
+    scene.remove(pirate.wrap);delete actors.pirate;
+    const p=await buildActor('pirate','assets/library/characters/npc/'+next+'.glb',1.05,.35,-.75);
+  }
+}
+async function build(){
+  const son=await buildActor('son','assets/library/characters/players/player_kyle.glb',-1.05,.35,.75);
+  const pirate=await buildActor('pirate','assets/library/characters/npc/pirate_1.glb',1.05,.35,-.75);
+  const mom=await buildActor('mom','assets/library/characters/players/player_vickie.glb',-2.9,-.9,.5,1.62,'idle');
+  const bonus=await buildActor('bonus','assets/library/characters/players/player_rochelle.glb',2.9,-.9,-.5,1.66,'idle');
+  await attachRapier(son); // pirate keeps his baked cutlass
+  play(mom,'idle',true);play(bonus,'idle',true);
+  document.getElementById('loading').style.display='none';
+  hud();duel();
+}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05);
+  for(const actor of Object.values(actors)){
+    for(const f of actor.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
+    actor.mixer.update(dt);
+    const target=FINGERS[actor.fingerMode],k=Math.min(dt/.2,1);
+    for(let j=0;j<4;j++)actor.cur[j]+=(target[j]-actor.cur[j])*k;
+    for(const f of actor.fingers){const a=actor.cur[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
+      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1));
+      f.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
+  }
+  ring.material.opacity=.55+.35*Math.sin(performance.now()/280);
+  renderer.render(scene,camera);
+}
+window.__sword={actors,get state(){return{coins,round,touches,phase};},
+  tap(){if(tapResolve)tapResolve();}};
+build().then(frame).catch(e=>{console.error(e);
+  document.getElementById('loading').textContent='Load failed: '+e.message;});
+</script></body></html>
