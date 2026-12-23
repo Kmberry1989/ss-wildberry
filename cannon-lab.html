@@ -207,11 +207,11 @@ const CANDS={
 };
 const CREW=[
  {id:'mom',name:'Mom',role:'aims',file:'assets/player_vickie.glb',x:-2.55,rotY:0.35,height:1.9,
-  rows:[['aim','Aim','point'],['idle','Idle','talking'],['celebrate','Celebrate','cheering'],['react','React pop','laugh']]},
+  rows:[['aim','Aim','idle_looking_behind'],['idle','Idle','looking_around'],['celebrate','Celebrate','hip_hop_2'],['react','React pop','excited']]},
  {id:'bonus',name:'Bonus Daughter',role:'fires',file:'assets/player_rochelle.glb',x:1.35,rotY:-0.3,height:1.9,
-  rows:[['fire','Fire','pulling_lever'],['idle','Idle','happy'],['celebrate','Celebrate','macarena_dance'],['react','React pop','surprised']]},
+  rows:[['fire','Fire','pushing'],['idle','Idle','looking_around'],['celebrate','Celebrate','chicken_dance'],['react','React pop','joyful_jump']]},
  {id:'son',name:'Son',role:'loads',file:'assets/player_kyle.glb',x:-1.35,rotY:0.5,height:2.0,
-  rows:[['load','Load','pickup'],['idle','Idle','idle_foldarms'],['celebrate','Celebrate','clap'],['react','React pop','happy']]}
+  rows:[['load','Load','taking_item'],['idle','Idle','idle_foldarms'],['celebrate','Celebrate','clap'],['react','React pop','happy']]}
 ];
 const picks={}; // "mom:aim" -> cand id
 for(const c of CREW)for(const [cat,,def] of c.rows)picks[c.id+':'+cat]=def;
@@ -433,7 +433,7 @@ async function playPick(crewId,cat,quiet=false){
   if(action){
     action.reset();const _dur=action.getClip().duration;trimDur[crewId+':'+cat+':'+cand.id]=_dur;
     action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;
-    action.time=_dur*trimOf(crewId+':'+cat+':'+cand.id).s/100;action.fadeIn(.22).play();
+    const _tr=trimOf(crewId+':'+cat+':'+cand.id);action.time=_dur*_tr.s/100+((crewId==='bonus'&&cat==='idle'&&cand.id==='looking_around')?_dur*(_tr.e-_tr.s)/200:0);action.fadeIn(.22).play();
     if(actor.active&&actor.active!==action)actor.active.fadeOut(.22);
     actor.active=action;actor.trimKey=crewId+':'+cat+':'+cand.id;
     if(!quiet){syncTrim(actor.trimKey,_dur);trimAction=action;}

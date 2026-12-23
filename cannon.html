@@ -285,7 +285,7 @@ function retargetClip(model, restPose, entry) {
 
 
 const clipCache={};
-const CLIP_ALIAS={"chest_open": "library/double-agent/picking_up_object", "climb_up": "library/double-agent/climbing_ladder", "consume": "library/gestures/sitting_drinking", "crouch_idle": "library/double-agent/crouch_idle", "crouch_walk": "library/double-agent/crouch_walk", "dance": "library/elaines-quest-mixamo/macarena_dance", "death": "library/double-agent/death", "driving": "library/double-agent/driving", "hit_chest": "library/double-agent/hit_reaction", "hit_head": "library/double-agent/medium_hit_to_head", "hit_knockback": "library/double-agent/shoulder_hit_and_fall", "idle": "library/elaines-quest-mixamo/idle", "idle_foldarms": "library/double-agent/standing_idle", "interact": "library/elaines-quest-mixamo/button_pushing", "jog": "jog_gesture", "jump_land": "library/elaines-quest-mixamo/jumping_down", "jump_loop": "library/elaines-quest-mixamo/jumping", "jump_start": "library/elaines-quest-mixamo/jumping_up", "pickup": "library/elaines-quest-mixamo/picking_up_item", "pistol_aim": "library/double-agent/pistol_aim", "pistol_idle": "library/double-agent/pistol_idle", "pistol_reload": "library/double-agent/grabbing_pistol", "pistol_shoot": "library/double-agent/pistol_fire_recoil", "punch_cross": "library/double-agent/jab_cross", "punch_jab": "library/double-agent/lead_jab", "rail_call": "library/gestures/standing_greeting", "rail_idle": "library/double-agent/standing_idle", "roll": "library/double-agent/stand_to_roll", "sitting_enter": "stand_to_sit", "sitting_exit": "sit_to_stand", "sitting_idle": "library/double-agent/sitting_idle", "slide_exit": "library/double-agent/crouch_to_stand", "slide_loop": "library/double-agent/crouch_walk", "slide_start": "library/great-sword/great_sword_slide_attack", "sprint": "sprint_forward", "swim": "library/gestures/swimming_to_edge", "swim_idle": "library/gestures/swimming_to_edge", "sword_a": "library/sword-and-shield/sword_and_shield_slash", "sword_attack": "library/double-agent/sword_attack", "sword_b": "library/sword-and-shield/sword_and_shield_slash_5", "sword_block": "library/sword-and-shield/sword_and_shield_block", "sword_c": "library/great-sword/great_sword_high_spin_attack", "sword_combo": "library/double-agent/sword_and_shield_slash_advancing_combo", "sword_dash": "library/double-agent/sword_and_shield_slash_advancing", "sword_heavy": "library/great-sword/great_sword_attack", "sword_idle": "library/sword-and-shield/sword_and_shield_idle", "talking": "library/gestures/talking", "walk": "walk_unarmed2", "walk_carry": "carry_heavy", "walk_formal": "walk_gesture", "zombie_walk": "library/elaines-quest-enemy/zombie_walk"};
+const CLIP_ALIAS={"chest_open": "library/double-agent/picking_up_object", "climb_up": "library/double-agent/climbing_ladder", "consume": "library/gestures/sitting_drinking", "crouch_idle": "library/double-agent/crouch_idle", "crouch_walk": "library/double-agent/crouch_walk", "dance": "library/elaines-quest-mixamo/macarena_dance", "death": "library/double-agent/death", "driving": "library/double-agent/driving", "hit_chest": "library/double-agent/hit_reaction", "hit_head": "library/double-agent/medium_hit_to_head", "hit_knockback": "library/double-agent/shoulder_hit_and_fall", "idle": "library/elaines-quest-mixamo/idle", "idle_foldarms": "library/double-agent/standing_idle", "interact": "library/elaines-quest-mixamo/button_pushing", "jog": "jog_gesture", "jump_land": "library/elaines-quest-mixamo/jumping_down", "jump_loop": "library/elaines-quest-mixamo/jumping", "jump_start": "library/elaines-quest-mixamo/jumping_up", "pickup": "library/elaines-quest-mixamo/picking_up_item", "pistol_aim": "library/double-agent/pistol_aim", "pistol_idle": "library/double-agent/pistol_idle", "pistol_reload": "library/double-agent/grabbing_pistol", "pistol_shoot": "library/double-agent/pistol_fire_recoil", "punch_cross": "library/double-agent/jab_cross", "punch_jab": "library/double-agent/lead_jab", "rail_call": "library/gestures/standing_greeting", "rail_idle": "library/double-agent/standing_idle", "roll": "library/double-agent/stand_to_roll", "sitting_enter": "stand_to_sit", "sitting_exit": "sit_to_stand", "sitting_idle": "library/double-agent/sitting_idle", "slide_exit": "library/double-agent/crouch_to_stand", "slide_loop": "library/double-agent/crouch_walk", "slide_start": "library/great-sword/great_sword_slide_attack", "sprint": "sprint_forward", "swim": "library/gestures/swimming_to_edge", "swim_idle": "library/gestures/swimming_to_edge", "sword_a": "library/sword-and-shield/sword_and_shield_slash", "sword_attack": "library/double-agent/sword_attack", "sword_b": "library/sword-and-shield/sword_and_shield_slash_5", "sword_block": "library/sword-and-shield/sword_and_shield_block", "sword_c": "library/great-sword/great_sword_high_spin_attack", "sword_combo": "library/double-agent/sword_and_shield_slash_advancing_combo", "sword_dash": "library/double-agent/sword_and_shield_slash_advancing", "sword_heavy": "library/great-sword/great_sword_attack", "sword_idle": "library/sword-and-shield/sword_and_shield_idle", "talking": "library/gestures/talking", "idle_looking_behind": "library/elaines-quest-mixamo/idle_looking_behind", "looking_around": "library/double-agent/looking_around", "hip_hop_2": "library/elaines-quest-mixamo/hip_hop_dancing_2", "excited": "library/gestures/excited", "pushing": "library/elaines-quest-mixamo/pushing", "chicken_dance": "library/elaines-quest-mixamo/chicken_dance", "joyful_jump": "library/elaines-quest-mixamo/joyful_jump", "taking_item": "library/elaines-quest-mixamo/taking_item", "walk": "walk_unarmed2", "walk_carry": "carry_heavy", "walk_formal": "walk_gesture", "zombie_walk": "library/elaines-quest-enemy/zombie_walk"};
 async function loadClip(id){
   if(clipCache[id])return clipCache[id];
   const path=id==='idle'?'./assets/anim_idle.glb':'./assets/animations/'+(CLIP_ALIAS[id]||id)+'.glb';
@@ -330,28 +330,41 @@ async function buildActor(file,height,clipIds){
   scene.add(wrap);
   return actor;
 }
+// Kyle's Cannon Crew Lab picks (Dec 23)
+const CANNON_PICKS={
+  mom:{aim:'idle_looking_behind',idle:'looking_around',celebrate:'hip_hop_2',react:'excited'},
+  bonus:{fire:'pushing',idle:'looking_around',celebrate:'chicken_dance',react:'joyful_jump'},
+  son:{load:'taking_item',idle:'idle_foldarms',celebrate:'clap',react:'happy'}};
+function startLoop(actor,a,id){
+  a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.18).play();
+  // Mom + Bonus Daughter share the Looking Around idle: phase-lock each to
+  // the clock half a clip apart so they never hit the same moment, even
+  // after returning from an aim/fire/react clip at different times.
+  if(id===actor.homeClip&&actor.homePhase!=null)a.time=((perf/1000)+actor.homePhase)%a.getClip().duration;
+  actor.current=a;actor.currentId=id;
+}
 function playOnce(actor,id,backTo){
   const a=actor&&actor.actions[id];if(!a)return 0;
   const dur=a.getClip().duration;
   const token=++actor.playToken;
   actor.busyUntil=perf+dur*1000;
-  if(['wave','cheering','happy','dance','clap','laugh'].includes(id))actor.openTarget=1;
+  if(['wave','cheering','happy','dance','clap','laugh','excited','joyful_jump','hip_hop_2','chicken_dance'].includes(id))actor.openTarget=1;
   a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.12).play();
   if(actor.current&&actor.current!==a)actor.current.fadeOut(.12);
   actor.current=a;actor.currentId=id;
   const onDone=e=>{if(e.action!==a||actor.playToken!==token)return;actor.mixer.removeEventListener('finished',onDone);
     actor.openTarget=0;
     const back=actor.actions[backTo||actor.homeClip||'idle'];
-    if(back&&!actor.celebrating){back.reset().setLoop(THREE.LoopRepeat,Infinity).fadeIn(.18).play();a.fadeOut(.18);actor.current=back;actor.currentId=backTo||actor.homeClip||'idle';}};
+    if(back&&!actor.celebrating){startLoop(actor,back,backTo||actor.homeClip||'idle');a.fadeOut(.18);}};
   actor.mixer.addEventListener('finished',onDone);
   return dur;
 }
 function playLoop(actor,id){
   const a=actor&&actor.actions[id];if(!a||actor.current===a)return;
   actor.playToken++;actor.busyUntil=0;
-  a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.18).play();
-  if(actor.current)actor.current.fadeOut(.18);
-  actor.current=a;actor.currentId=id;
+  const prev=actor.current;
+  startLoop(actor,a,id);
+  if(prev&&prev!==a)prev.fadeOut(.18);
 }
 function updateActor(actor,dt,phase){
   if(!actor)return;
@@ -398,11 +411,10 @@ function hop(actor,delay=0){
 let chatterFlutterUntil=0,celebrateToken=0;
 function celebrate(big=false){
   const token=++celebrateToken;
-  const picks=(big?['dance','cheering','happy']:['cheering','happy','clap']).slice();
-  for(let i=picks.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[picks[i],picks[j]]=[picks[j],picks[i]];}
-  [mom,bonus,son].forEach((actor,i)=>{
+  const slot=big?'celebrate':'react';
+  [[mom,'mom'],[bonus,'bonus'],[son,'son']].forEach(([actor,key],i)=>{
     if(!actor)return;
-    const id=picks[i%picks.length]; // each crew member a different clip
+    const id=CANNON_PICKS[key][slot]; // Kyle's pick per crew member
     setTimeout(()=>{if(token!==celebrateToken||actor.celebrating)return;playOnce(actor,id);hop(actor);if(big)setTimeout(()=>hop(actor),560);},i*140);
     actor.nextGesture=perf+3200+i*500;
   });
@@ -534,18 +546,19 @@ async function buildScene(){
   chest.position.set(3.15,DECK_Y,.7);chest.visible=false;scene.add(chest);
   // crew: Mom aims (left of cannon, sight/point), Bonus Daughter fires (right), Son loads (far left)
   // Mom away from the cannon aiming up at the sky, Bonus Daughter firing side, Son loading
-  mom=await buildActor('./assets/player_vickie.glb',1.95,['idle','pistol_aim','point','wave','cheering','happy','talking','laugh','clap','dance','surprised']);
-  mom.homeClip='pistol_aim';mom.idlePool=['point','wave','laugh','clap'];
+  mom=await buildActor('./assets/player_vickie.glb',1.95,['idle',CANNON_PICKS.mom.aim,CANNON_PICKS.mom.idle,CANNON_PICKS.mom.celebrate,CANNON_PICKS.mom.react]);
+  mom.homeClip=CANNON_PICKS.mom.idle;mom.idlePool=[];mom.homePhase=0;
   mom.wrap.position.set(-3.05,DECK_Y,.8);mom.baseY=DECK_Y;mom.baseX=-3.05;mom.wrap.rotation.y=.3;
-  playLoop(mom,'pistol_aim');mom.nextGesture=perf+2600;
-  bonus=await buildActor('./assets/player_rochelle.glb',1.95,['idle','interact','wave','cheering','happy','talking','laugh','clap','dance','point']);
-  bonus.homeClip='talking';bonus.idlePool=['talking','laugh','clap','wave','point','happy'];
+  playLoop(mom,mom.homeClip);mom.nextGesture=perf+2600;
+  bonus=await buildActor('./assets/player_rochelle.glb',1.95,['idle',CANNON_PICKS.bonus.fire,CANNON_PICKS.bonus.idle,CANNON_PICKS.bonus.celebrate,CANNON_PICKS.bonus.react]);
+  bonus.homeClip=CANNON_PICKS.bonus.idle;bonus.idlePool=[];
+  bonus.homePhase=bonus.actions[bonus.homeClip]?bonus.actions[bonus.homeClip].getClip().duration/2:0; // half a clip behind Mom
   bonus.wrap.position.set(1.22,DECK_Y,.9);bonus.baseY=DECK_Y;bonus.baseX=1.22;bonus.wrap.rotation.y=-.3;
-  playLoop(bonus,'talking');bonus.nextGesture=perf+1500;
-  son=await buildActor('./assets/player_kyle.glb',2.05,['idle','pickup','interact','wave','cheering','happy','idle_foldarms','talking','laugh','clap','dance','point','carry_heavy']);
-  son.homeClip='idle_foldarms';son.idlePool=['point','laugh','clap','wave'];
+  playLoop(bonus,bonus.homeClip);bonus.nextGesture=perf+1500;
+  son=await buildActor('./assets/player_kyle.glb',2.05,['idle',CANNON_PICKS.son.load,CANNON_PICKS.son.idle,CANNON_PICKS.son.celebrate,CANNON_PICKS.son.react]);
+  son.homeClip=CANNON_PICKS.son.idle;son.idlePool=[];
   son.wrap.position.set(-1.55,DECK_Y,1.0);son.baseY=DECK_Y;son.baseX=-1.55;son.wrap.rotation.y=.5;
-  playLoop(son,'idle_foldarms');son.nextGesture=perf+2000;
+  playLoop(son,son.homeClip);son.nextGesture=perf+2000;
   // Captain Chatter on a post
   chatterPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,1.5,8),ropeMat);
   chatterPost.position.set(2.95,DECK_Y+.75,-.6);scene.add(chatterPost);
@@ -742,7 +755,7 @@ function winLevel(){
   state.coins+=50;
   if(chest){chest.visible=true;chest.scale.setScalar(.2);}
   for(const actor of[mom,bonus,son])if(actor){actor.celebrating=true;actor.openTarget=1;}
-  playLoop(mom,'dance');playLoop(bonus,'happy');playLoop(son,'cheering');
+  playLoop(mom,CANNON_PICKS.mom.celebrate);playLoop(bonus,CANNON_PICKS.bonus.celebrate);playLoop(son,CANNON_PICKS.son.celebrate);
   hop(mom);hop(bonus,180);hop(son,360);
   setTimeout(()=>{hop(mom);hop(bonus,180);hop(son,360);},700);
   setTimeout(()=>{hop(mom);hop(bonus,180);hop(son,360);},1400);
@@ -797,7 +810,7 @@ function setAim(angle){
 let loadSeq=null;
 function loadBall(){
   if(!son||loadSeq)return;
-  const id=state.shots%3===0?'carry_heavy':'pickup';
+  const id=CANNON_PICKS.son.load;
   const dur=(playOnce(son,id)||1.6)*1000;
   loadSeq={start:perf,dur,grabAt:dur*.38,releaseAt:dur*.92,grabbed:false,released:false,rolling:false};
   son.nextGesture=perf+dur+1600;
@@ -842,8 +855,8 @@ function fire(){
   state.flying={mesh,color:state.current,vx:Math.sin(state.aim)*speed,vy:Math.cos(state.aim)*speed};
   state.shots++;
   // Bonus Daughter pulls the fire, Son loads the next ball, Mom keeps aiming
-  playOnce(bonus,'interact');
-  playOnce(mom,'point','pistol_aim');
+  playOnce(bonus,CANNON_PICKS.bonus.fire);
+  playOnce(mom,CANNON_PICKS.mom.aim);
   if(cannonPivot){ // recoil: barrel slides back in the cradle along the aim axis
     cannonPivot.position.x=-Math.sin(state.aim)*.14;
     cannonPivot.position.y=DECK_Y+1.0-Math.cos(state.aim)*.14;
@@ -1073,7 +1086,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),
   testPop(){
     // find a pair, place a matching third next to it, resolve
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
