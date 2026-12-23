@@ -33,6 +33,11 @@
   .variants button.picked{background:#e8a13a;color:#24303a;border-color:#e8a13a;font-weight:700}
   .loopbtn{margin-top:8px;width:100%;font-size:13px;padding:7px}
   .loopbtn.on{background:#2e7d5b;border-color:#2e7d5b}
+  .stored-meta{color:#a8c8d4;font-size:13px;line-height:1.35;margin:-2px 0 9px}
+  .stored-wave{display:block;width:100%;height:54px;background:#081e28;
+    border:1px solid #ffffff1f;border-radius:9px;margin-bottom:9px}
+  .stored-play{width:100%;padding:10px;font-weight:700}
+  .stored-play.playing{background:#2e7d5b;border-color:#2e7d5b}
   #picksOut{width:100%;min-height:64px;background:#081e28;color:#cfe8f0;border:1px solid #ffffff22;
     border-radius:10px;padding:10px;font-size:13px;margin-top:10px}
   @media (max-width:520px){.grid{grid-template-columns:1fr}h1{font-size:18px}}
@@ -41,7 +46,7 @@
 <body>
 <header>
   <h1>Sound Lab</h1>
-  <p class="sub">Procedural sounds, no audio files. Tap a variant to hear it and make it your pick — the game uses your picks.</p>
+  <p class="sub">Stored cannon sounds first, then procedural picks. Tap Play to hear a stored file, or a variant to make it your pick.</p>
   <div class="bar">
     <label>Volume <input id="vol" type="range" min="0" max="100" value="80"></label>
     <button id="muteBtn" data-no-sfx>Mute</button>
@@ -61,6 +66,91 @@ S.sounds.forEach(function(s){
   groups[s.group].push(s);
 });
 var loopOn={};
+/* Stored cannon SFX: real WAV files in assets/sfx/, shown with waveforms. */
+var storedSounds=[
+  {id:'rainbow-wild',label:'Rainbow Wild',file:'assets/sfx/rainbow-wild.wav',duration:'1.00s',note:'Specialty ball — matches any color'},
+  {id:'bomb',label:'Bomb',file:'assets/sfx/bomb.wav',duration:'0.90s',note:'Specialty ball — pops a radius'},
+  {id:'star-row',label:'Star Row',file:'assets/sfx/star-row.wav',duration:'0.95s',note:'Specialty ball — clears its row'},
+  {id:'cannon-fire',label:'Cannon Fire',file:'assets/sfx/cannon-fire.wav',duration:'0.75s',note:'Shot launch'},
+  {id:'bubble-pop',label:'Bubble Pop',file:'assets/sfx/bubble-pop.wav',duration:'0.30s',note:'Match pop'},
+  {id:'win',label:'Win',file:'assets/sfx/win.wav',duration:'1.50s',note:'Board cleared'}
+];
+var storedBuffers={},storedLastPlayed=null;
+function drawWave(canvas,buffer){
+  var dpr=window.devicePixelRatio||1,w=canvas.clientWidth||280,h=54;
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  var c=canvas.getContext('2d');c.scale(dpr,dpr);
+  c.fillStyle='#081e28';c.fillRect(0,0,w,h);
+  c.strokeStyle='#ffffff2b';c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();
+  var data=buffer.getChannelData(0),bars=72,step=Math.max(1,Math.floor(data.length/bars));
+  c.fillStyle='#e8a13a';
+  for(var i=0;i<bars;i++){
+    var peak=0,start=i*step;
+    for(var j=0;j<step;j+=16)peak=Math.max(peak,Math.abs(data[start+j]||0));
+    var bh=Math.max(2,peak*(h-8)),bw=Math.max(1,w/bars-2);
+    c.fillRect(i*(w/bars)+1,(h-bh)/2,bw,bh);
+  }
+}
+function loadStored(item,canvas){
+  if(storedBuffers[item.id])return storedBuffers[item.id];
+  storedBuffers[item.id]=fetch(item.file).then(function(r){
+    if(!r.ok)throw new Error(r.status);
+    return r.arrayBuffer();
+  }).then(function(bytes){
+    var Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    return new Offline(1,44100,44100).decodeAudioData(bytes);
+  }).then(function(buffer){
+    if(canvas)drawWave(canvas,buffer);
+    return buffer;
+  });
+  return storedBuffers[item.id];
+}
+function playStored(item,btn){
+  return loadStored(item).then(function(buffer){
+    var analyser=S.analyser,ctx=S.context;
+    if(!ctx||!analyser)throw new Error('no audio context');
+    if(ctx.resume)ctx.resume();
+    var src=ctx.createBufferSource(),gain=ctx.createGain();
+    src.buffer=buffer;
+    gain.gain.value=S.muted?0:S.volume;
+    src.connect(gain);gain.connect(analyser);
+    storedLastPlayed=item.id;
+    if(btn){btn.textContent='Playing…';btn.classList.add('playing');}
+    src.onended=function(){
+      if(btn){btn.textContent='▶ Play';btn.classList.remove('playing');}
+    };
+    src.start();
+    return true;
+  }).catch(function(){
+    var a=new Audio(item.file);
+    a.volume=S.muted?0:S.volume;
+    storedLastPlayed=item.id;
+    return a.play().then(function(){return true;});
+  });
+}
+(function buildStored(){
+  var h=document.createElement('h2');h.textContent='Stored Cannon';main.appendChild(h);
+  var grid=document.createElement('div');grid.className='grid';main.appendChild(grid);
+  storedSounds.forEach(function(item){
+    var card=document.createElement('div');card.className='card stored-card';
+    card.setAttribute('data-stored-id',item.id);
+    var name=document.createElement('div');name.className='name';
+    name.innerHTML=item.label+'<small>'+item.duration+'</small>';
+    card.appendChild(name);
+    var meta=document.createElement('div');meta.className='stored-meta';
+    meta.textContent=item.note+' · '+item.file.split('/').pop();
+    card.appendChild(meta);
+    var wave=document.createElement('canvas');wave.className='stored-wave';
+    wave.setAttribute('aria-label',item.label+' waveform');
+    card.appendChild(wave);
+    var btn=document.createElement('button');btn.className='stored-play';
+    btn.textContent='▶ Play';btn.setAttribute('data-no-sfx','');
+    btn.onclick=function(){playStored(item,btn);};
+    card.appendChild(btn);
+    grid.appendChild(card);
+    loadStored(item,wave).catch(function(){});
+  });
+})();
 order.forEach(function(g){
   var h=document.createElement('h2');h.textContent=g;main.appendChild(h);
   var grid=document.createElement('div');grid.className='grid';main.appendChild(grid);
@@ -141,7 +231,12 @@ function drawMeter(){
   mctx.fillRect(2,4,w,14);
 }
 drawMeter();
-window.__soundLab={sounds:S.sounds.length};
+window.__soundLab={sounds:S.sounds.length,stored:storedSounds,
+  playStored:function(id){
+    var item=storedSounds.filter(function(x){return x.id===id;})[0];
+    return item?playStored(item,null):Promise.resolve(false);
+  },
+  get lastPlayed(){return storedLastPlayed;}};
 })();
 </script>
 </body>
