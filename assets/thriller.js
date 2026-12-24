@@ -21,7 +21,37 @@ const BACKGROUND = [
   ['npc/tribal_1', 2.6, 1.70, 1.35],
 ];
 
-export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false }) {
+// Simulated root travel: the converted clips are in-place (hips XZ was
+// stripped), so the wrapper steps forward/sideways/back in short beat-length
+// pulses with holds between, returning to formation before each part ends.
+// Waypoints: [fraction of part, sideways x, forward z] (forward = +z, to camera).
+const TRAVEL = {
+  thriller_idle:  [[0,0,0],[.30,.14,.10],[.58,-.14,.10],[.82,0,0]],
+  thriller_part_1:[[0,0,0],[.14,0,.48],[.32,.38,.48],[.50,.38,0],[.68,-.38,0],[.84,0,0]],
+  thriller_part_2:[[0,0,0],[.16,-.42,.12],[.34,-.42,.52],[.52,.42,.52],[.70,.42,0],[.86,0,0]],
+  thriller_part_3:[[0,0,0],[.15,0,.58],[.33,-.36,.58],[.51,-.36,.05],[.69,.36,.05],[.85,0,0]],
+  thriller_part_4:[[0,0,0],[.14,.40,.15],[.30,.40,.60],[.46,-.40,.60],[.62,-.40,.10],[.78,0,0]],
+};
+const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+// Two half-steps with a hold between, so travel reads as steps, not sliding.
+function stepped(u) {
+  if (u <= 0) return 0; if (u >= 1) return 1;
+  if (u < .38) return .5 * smooth01(u / .38);
+  if (u < .62) return .5;
+  return .5 + .5 * smooth01((u - .62) / .38);
+}
+function travelOffset(name, t, dur) {
+  const pts = TRAVEL[name]; if (!pts || !dur) return [0, 0];
+  const f = Math.max(0, Math.min(1, t / dur));
+  let i = 0; while (i + 1 < pts.length && f >= pts[i + 1][0]) i++;
+  if (i === 0) return [pts[0][1], pts[0][2]];
+  const [f1, x1, z1] = pts[i], [f0, x0, z0] = pts[i - 1];
+  // Move in a ~1s stepped pulse starting at the waypoint, then hold.
+  const u = stepped((f - f1) * dur / 1.0);
+  return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u];
+}
+
+export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false, travel = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -60,7 +90,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         const wrap = normalize(model, height);
         wrap.position.set(x, y + height * 0.025, z + dz);
         group.add(wrap);
-        list.push({ wrap, model, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null, offset });
+        list.push({ wrap, model, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null, offset, home: wrap.position.clone(), part: null, partDur: 0 });
       }
       // Preload + retarget every part for every skeleton (no T-pose, no hitch mid-dance).
       for (const actor of list) {
@@ -77,6 +107,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
   }
 
   function playPart(actor, name, speed = 1, { loop = false, fade = 0.35 } = {}) {
+    actor.part = name;
     const action = actor.actions[name];
     if (!action) return 0;
     action.reset();
@@ -93,7 +124,8 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     action.fadeIn(fade).play();
     if (actor.active && actor.active !== action) actor.active.fadeOut(fade);
     actor.active = action;
-    return action.getClip().duration / speed;
+    actor.partDur = action.getClip().duration / speed;
+    return actor.partDur;
   }
 
   function finish() {
@@ -102,7 +134,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     token++;
     group.visible = false;
     if (banner) banner.style.display = 'none';
-    for (const a of actors || []) { a.mixer.stopAllAction(); a.active = null; }
+    for (const a of actors || []) { a.mixer.stopAllAction(); a.active = null; a.wrap.position.copy(a.home); }
     if (resolveDone) { const r = resolveDone; resolveDone = null; r(); }
   }
   function skip() { finish(); }
@@ -180,7 +212,16 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
 
   function update(dt) {
     if (!active || !actors) return;
-    for (const a of actors) a.mixer.update(dt);
+    for (const a of actors) {
+      a.mixer.update(dt);
+      if (travel && a.active && a.part) {
+        // Back row ripples: same steps, slightly delayed and smaller.
+        const delay = a.offset ? .3 : 0, amp = a.offset ? .78 : 1;
+        const t = Math.max(0, a.active.time / (a.active.timeScale || 1) - delay);
+        const [ox, oz] = travelOffset(a.part, t, a.partDur);
+        a.wrap.position.set(a.home.x + ox * amp, a.home.y, a.home.z + oz * amp);
+      }
+    }
   }
 
   // Show the crew frozen in the opening Thriller Idle pose, waiting to
@@ -202,5 +243,5 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     }
   }
 
-  return { play, skip, update, pose, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, parts: PARTS.map(p => p[1]) };
+  return { play, skip, update, pose, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => ({ part: a.part, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), homeX: +a.home.x.toFixed(3), homeZ: +a.home.z.toFixed(3) })); }, parts: PARTS.map(p => p[1]) };
 }
