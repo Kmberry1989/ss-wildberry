@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Thriller Lab — S.S. Wildberry</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#bfe3ee;font-family:Georgia,serif}
+#stage{position:fixed;inset:0}canvas{display:block}
+#panel{position:fixed;top:12px;left:12px;z-index:10;background:rgba(16,48,63,.92);color:#f4ecd8;border-radius:16px;padding:14px 16px;max-width:min(340px,92vw)}
+#panel h1{font-size:21px;margin-bottom:4px}#panel p{font-size:13px;opacity:.85;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;margin:7px 0}
+.row label{flex:0 0 86px;font-size:14px}
+select{flex:1;font-size:15px;padding:7px;border-radius:9px;border:1px solid #d9bd8a;background:#fff8ea;color:#24333d}
+button{font:600 14px Georgia,serif;padding:8px 13px;border-radius:999px;border:2px solid #e8a33d;background:#e8a33d;color:#24333d;cursor:pointer}
+button.ghost{background:transparent;color:#f4ecd8}
+#status{font-size:13px;margin-top:9px;min-height:17px;color:#ffd166}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;color:#24333d;z-index:20}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="stage"></div><div id="loading">Loading skeleton crew…</div>
+<div id="panel"><h1>Thriller Lab</h1><p>Skeleton Mom, Son and Bonus Daughter, all at once. Full sequence is Idle + Parts 1–4.</p>
+<div class="row"><label for="part">Part</label><select id="part">
+<option value="full">Full sequence (Idle + 1–4)</option>
+<option value="thriller_idle">Thriller Idle</option>
+<option value="thriller_part_1">Thriller Part 1</option>
+<option value="thriller_part_2">Thriller Part 2</option>
+<option value="thriller_part_3">Thriller Part 3</option>
+<option value="thriller_part_4">Thriller Part 4</option>
+</select></div>
+<div class="row"><label for="speed">Speed</label><select id="speed">
+<option value="0.5">0.5× slow</option><option value="0.75">0.75×</option>
+<option value="1" selected>1×</option><option value="1.5">1.5×</option>
+</select></div>
+<div class="row"><button id="play">Play</button><button id="stop" class="ghost">Stop</button><button id="copy" class="ghost">Copy</button></div>
+<div id="status"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { createThriller } from './assets/thriller.js';
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbfe3ee);
+scene.fog=new THREE.Fog(0xbfe3ee,18,60);
+const camera=new THREE.PerspectiveCamera(42,1,.1,120);
+function placeCam(){const a=innerWidth/Math.max(1,innerHeight);const k=a<0.75?1.55:a<1.1?1.25:1;
+  camera.position.set(0,1.55,5.3*k);camera.lookAt(0,.92,0);}
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.2));
+scene.add(new THREE.AmbientLight(0xfff4e0,.5));
+const sun=new THREE.DirectionalLight(0xfff0d0,3.0);sun.position.set(6,9,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=4;sun.shadow.bias=-0.0005;
+sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-3;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbcd6ee,1.4);fill.position.set(-6,5,-3);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffe0b3,1.0);rim.position.set(-3,6,7);scene.add(rim);
+const deck=new THREE.Mesh(new THREE.BoxGeometry(12,.35,4.2),new THREE.MeshStandardMaterial({color:0xb07f52,roughness:.9}));
+deck.position.set(0,-.18,0.2);deck.receiveShadow=true;scene.add(deck);
+for(let i=-11;i<=11;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,4.1),new THREE.MeshStandardMaterial({color:0x8f653f}));p.position.set(i*.5,.006,0.2);scene.add(p);}
+const railMat=new THREE.MeshStandardMaterial({color:0x7a5233,roughness:.85});
+const rail=new THREE.Mesh(new THREE.BoxGeometry(12,.14,.14),railMat);rail.position.set(0,1.05,-1.6);scene.add(rail);
+for(let i=-8;i<=8;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.05,.12),railMat);post.position.set(i*.72,.52,-1.6);scene.add(post);}
+const sea=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshStandardMaterial({color:0x35a3c4,roughness:.6}));
+sea.rotation.x=-Math.PI/2;sea.position.y=-.55;scene.add(sea);
+const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
+function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
+// ---------- animation retarget (world-space delta, from index.html) ----------
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+const isBoneLike = o => o.isBone || /^mixamorig/i.test(o.name);
+
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!o.isBone) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isBoneLike(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isBoneLike(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) return null;
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(1200, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        d.x = 0; d.z = 0; // in place
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+
+const clipCache={};
+async function loadClip(file){
+  if(clipCache[file])return clipCache[file];
+  const g=await loader.loadAsync('./'+file);
+  const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
+  clipCache[file]=entry;return entry;
+}
+
+const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35});
+const status=document.getElementById('status');
+const partEl=document.getElementById('part'),speedEl=document.getElementById('speed');
+let playing=false;
+async function playSelection(){
+  if(playing)thriller.skip();
+  playing=true;
+  const speed=+speedEl.value;
+  status.textContent='Playing '+partEl.options[partEl.selectedIndex].text+' at '+speed+'×';
+  await thriller.play({only:partEl.value==='full'?null:partEl.value,speed});
+  playing=false;status.textContent='Done.';
+}
+document.getElementById('play').onclick=playSelection;
+document.getElementById('stop').onclick=()=>{thriller.skip();status.textContent='Stopped.';};
+document.getElementById('copy').onclick=async()=>{
+  const text='Thriller Lab pick: '+partEl.options[partEl.selectedIndex].text+' ('+partEl.value+') speed '+speedEl.value+'x — skeleton Mom, Son, Bonus Daughter';
+  try{await navigator.clipboard.writeText(text);status.textContent='Copied.';}
+  catch(e){status.textContent=text;}
+};
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);thriller.update(dt);renderer.render(scene,camera);}
+window.__thrillerLab={thriller,playSelection};
+thriller.preload().then(async()=>{
+  document.getElementById('loading').style.display='none';
+  frame();
+  status.textContent='Ready — full sequence playing.';
+  await thriller.play();status.textContent='Done. Pick a part and Play.';
+}).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
+</script></body></html>

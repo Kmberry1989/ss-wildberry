@@ -101,6 +101,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { createThriller } from './assets/thriller.js';
 
 // ---------- palette: plain matte colored bubbles (no shine) ----------
 const COLORS=[
@@ -267,7 +268,7 @@ function retargetClip(model, restPose, entry) {
   const srcAction = srcMixer.clipAction(entry.clip);
   srcAction.play();
   const dur = entry.clip.duration;
-  const frames = Math.max(2, Math.min(300, Math.round(dur * 30) + 1));
+  const frames = Math.max(2, Math.min(1200, Math.round(dur * 30) + 1));
   const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
   const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
     ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
@@ -311,7 +312,7 @@ function retargetClip(model, restPose, entry) {
 
 
 const clipCache={};
-const CLIP_ALIAS={"chest_open": "library/double-agent/picking_up_object", "climb_up": "library/double-agent/climbing_ladder", "consume": "library/gestures/sitting_drinking", "crouch_idle": "library/double-agent/crouch_idle", "crouch_walk": "library/double-agent/crouch_walk", "dance": "library/elaines-quest-mixamo/macarena_dance", "death": "library/double-agent/death", "driving": "library/double-agent/driving", "hit_chest": "library/double-agent/hit_reaction", "hit_head": "library/double-agent/medium_hit_to_head", "hit_knockback": "library/double-agent/shoulder_hit_and_fall", "idle": "library/elaines-quest-mixamo/idle", "idle_foldarms": "library/double-agent/standing_idle", "interact": "library/elaines-quest-mixamo/button_pushing", "jog": "jog_gesture", "jump_land": "library/elaines-quest-mixamo/jumping_down", "jump_loop": "library/elaines-quest-mixamo/jumping", "jump_start": "library/elaines-quest-mixamo/jumping_up", "pickup": "library/elaines-quest-mixamo/picking_up_item", "pistol_aim": "library/double-agent/pistol_aim", "pistol_idle": "library/double-agent/pistol_idle", "pistol_reload": "library/double-agent/grabbing_pistol", "pistol_shoot": "library/double-agent/pistol_fire_recoil", "punch_cross": "library/double-agent/jab_cross", "punch_jab": "library/double-agent/lead_jab", "rail_call": "library/gestures/standing_greeting", "rail_idle": "library/double-agent/standing_idle", "roll": "library/double-agent/stand_to_roll", "sitting_enter": "stand_to_sit", "sitting_exit": "sit_to_stand", "sitting_idle": "library/double-agent/sitting_idle", "slide_exit": "library/double-agent/crouch_to_stand", "slide_loop": "library/double-agent/crouch_walk", "slide_start": "library/great-sword/great_sword_slide_attack", "sprint": "sprint_forward", "swim": "library/gestures/swimming_to_edge", "swim_idle": "library/gestures/swimming_to_edge", "sword_a": "library/sword-and-shield/sword_and_shield_slash", "sword_attack": "library/double-agent/sword_attack", "sword_b": "library/sword-and-shield/sword_and_shield_slash_5", "sword_block": "library/sword-and-shield/sword_and_shield_block", "sword_c": "library/great-sword/great_sword_high_spin_attack", "sword_combo": "library/double-agent/sword_and_shield_slash_advancing_combo", "sword_dash": "library/double-agent/sword_and_shield_slash_advancing", "sword_heavy": "library/great-sword/great_sword_attack", "sword_idle": "library/sword-and-shield/sword_and_shield_idle", "talking": "library/gestures/talking", "idle_looking_behind": "library/elaines-quest-mixamo/idle_looking_behind", "looking_around": "library/double-agent/looking_around", "hip_hop_2": "library/elaines-quest-mixamo/hip_hop_dancing_2", "excited": "library/gestures/excited", "pushing": "library/elaines-quest-mixamo/pushing", "chicken_dance": "library/elaines-quest-mixamo/chicken_dance", "joyful_jump": "library/elaines-quest-mixamo/joyful_jump", "taking_item": "library/elaines-quest-mixamo/taking_item", "walk": "walk_unarmed2", "walk_carry": "carry_heavy", "walk_formal": "walk_gesture", "zombie_walk": "library/elaines-quest-enemy/zombie_walk"};
+const CLIP_ALIAS={"chest_open": "library/double-agent/picking_up_object", "climb_up": "library/double-agent/climbing_ladder", "consume": "library/gestures/sitting_drinking", "crouch_idle": "library/double-agent/crouch_idle", "crouch_walk": "library/double-agent/crouch_walk", "dance": "library/elaines-quest-mixamo/macarena_dance", "death": "library/double-agent/death", "driving": "library/double-agent/driving", "hit_chest": "library/double-agent/hit_reaction", "hit_head": "library/double-agent/medium_hit_to_head", "hit_knockback": "library/double-agent/shoulder_hit_and_fall", "idle": "library/elaines-quest-mixamo/idle", "idle_foldarms": "library/double-agent/standing_idle", "interact": "library/elaines-quest-mixamo/button_pushing", "jog": "jog_gesture", "jump_land": "library/elaines-quest-mixamo/jumping_down", "jump_loop": "library/elaines-quest-mixamo/jumping", "jump_start": "library/elaines-quest-mixamo/jumping_up", "pickup": "library/elaines-quest-mixamo/picking_up_item", "pistol_aim": "library/double-agent/pistol_aim", "pistol_idle": "library/double-agent/pistol_idle", "pistol_reload": "library/double-agent/grabbing_pistol", "pistol_shoot": "library/double-agent/pistol_fire_recoil", "punch_cross": "library/double-agent/jab_cross", "punch_jab": "library/double-agent/lead_jab", "rail_call": "library/gestures/standing_greeting", "rail_idle": "library/double-agent/standing_idle", "roll": "library/double-agent/stand_to_roll", "sitting_enter": "stand_to_sit", "sitting_exit": "sit_to_stand", "sitting_idle": "library/double-agent/sitting_idle", "slide_exit": "library/double-agent/crouch_to_stand", "slide_loop": "library/double-agent/crouch_walk", "slide_start": "library/great-sword/great_sword_slide_attack", "sprint": "sprint_forward", "swim": "library/gestures/swimming_to_edge", "swim_idle": "library/gestures/swimming_to_edge", "sword_a": "library/sword-and-shield/sword_and_shield_slash", "sword_attack": "library/double-agent/sword_attack", "sword_b": "library/sword-and-shield/sword_and_shield_slash_5", "sword_block": "library/sword-and-shield/sword_and_shield_block", "sword_c": "library/great-sword/great_sword_high_spin_attack", "sword_combo": "library/double-agent/sword_and_shield_slash_advancing_combo", "sword_dash": "library/double-agent/sword_and_shield_slash_advancing", "sword_heavy": "library/great-sword/great_sword_attack", "sword_idle": "library/sword-and-shield/sword_and_shield_idle", "talking": "library/gestures/talking", "idle_looking_behind": "library/elaines-quest-mixamo/idle_looking_behind", "looking_around": "library/double-agent/looking_around", "hip_hop_2": "library/elaines-quest-mixamo/hip_hop_dancing_2", "excited": "library/gestures/excited", "pushing": "library/elaines-quest-mixamo/pushing", "chicken_dance": "library/elaines-quest-mixamo/chicken_dance", "joyful_jump": "library/elaines-quest-mixamo/joyful_jump", "taking_item": "library/elaines-quest-mixamo/taking_item", "walk": "walk_unarmed2", "walk_carry": "carry_heavy", "walk_formal": "walk_gesture", "zombie_walk": "library/elaines-quest-enemy/zombie_walk", "thriller_idle":"library/thriller/thriller_idle", "thriller_part_1":"library/thriller/thriller_part_1", "thriller_part_2":"library/thriller/thriller_part_2", "thriller_part_3":"library/thriller/thriller_part_3", "thriller_part_4":"library/thriller/thriller_part_4"};
 async function loadClip(id){
   if(clipCache[id])return clipCache[id];
   const path=id==='idle'?'./assets/anim_idle.glb':'./assets/animations/'+(CLIP_ALIAS[id]||id)+'.glb';
@@ -319,6 +320,7 @@ async function loadClip(id){
   const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
   clipCache[id]=entry;return entry;
 }
+const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,clipPath:n=>n,z:.7,y:DECK_Y,heightScale:1.15,spread:2.1});
 // natural fingers: rest curl always, open while waving/cheering
 const REST=[0.45,0.55,0.40,0.28];
 const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
@@ -849,10 +851,21 @@ function winLevel(){
   burst(new THREE.Vector3(0,TOPY-2.1,1),0,26);burst(new THREE.Vector3(-2,TOPY-1.6,1),2,22);burst(new THREE.Vector3(2,TOPY-1.6,1),3,22);
   const nextCfg=boardConfig(state.board+1);
   document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins · Next board: '+nextCfg.name+' (Board '+(state.board+2)+')';
-  setTimeout(()=>document.getElementById('win').style.display='flex',3300);
-  // endless loop: next board sails in on its own if nobody taps
   clearTimeout(autoNextTimer);
-  autoNextTimer=setTimeout(()=>{if(state.over)loadBoard(state.board+1);},6500);
+  if((state.board+1)%3===0){ // milestone board clear: full skeleton Thriller
+    showMsg('Skeleton Thriller celebration!');
+    setTimeout(async()=>{ if(!state.over)return;
+      for(const a of[mom,bonus,son])if(a)a.wrap.visible=false;
+      await thriller.play();
+      for(const a of[mom,bonus,son])if(a)a.wrap.visible=true;
+      if(state.over){document.getElementById('win').style.display='flex';
+        autoNextTimer=setTimeout(()=>{if(state.over)loadBoard(state.board+1);},6500);}
+    },3300);
+  }else{
+    setTimeout(()=>document.getElementById('win').style.display='flex',3300);
+    // endless loop: next board sails in on its own if nobody taps
+    autoNextTimer=setTimeout(()=>{if(state.over)loadBoard(state.board+1);},6500);
+  }
   updateHUD();
 }
 
@@ -1132,7 +1145,7 @@ function layout(){
   if(cannonBase)cannonBase.position.y=DECK_Y+.60;
   if(chatterPost)chatterPost.position.y=DECK_Y+.75;
   if(chatter)chatter.position.y=DECK_Y+1.5;
-  for(const actor of[mom,bonus,son])if(actor){actor.baseY=DECK_Y;actor.wrap.position.y=DECK_Y;}
+  for(const actor of[mom,bonus,son])if(actor){actor.baseY=DECK_Y;actor.wrap.position.y=DECK_Y;} thriller.setY(DECK_Y);
   if(islandObj){
     islandObj.position.set(0,SEA_Y-.1,-10.5-spreadT*1.2);
     islandObj.scale.setScalar(1.05+spreadT*.15);
@@ -1167,7 +1180,7 @@ function frame(){
   stepFlight(dt);
   syncAimAnimation();
   updateActor(mom,dt,0);updateActor(bonus,dt,2.1);updateActor(son,dt,4.2);updateActor(edward,dt,1.3);
-  updateLoadSeq();
+  updateLoadSeq();thriller.update(dt);
   if(cannonPivot){const rk=Math.min(1,dt*7);
     cannonPivot.position.y+=(DECK_Y+1.0-cannonPivot.position.y)*rk;
     cannonPivot.position.x+=(0-cannonPivot.position.x)*rk;}
@@ -1233,7 +1246,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),aimState:()=>({aiming,hoverAim,aimCancelled,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
   giveSpecial(t){state.currentSpecial=t;updateHUD();return document.getElementById('curLabel').textContent;},
   rollSpecial,specials:SPECIALS,
   testPop(){

@@ -1,13 +1,13 @@
 {
- "count": 773,
- "libraryCount": 708,
+ "count": 778,
+ "libraryCount": 713,
  "curatedCount": 65,
- "sourceTotal": 709,
+ "sourceTotal": 714,
  "failed": [
   "sword-and-shield/sword and shield attack (2).fbx",
   "sword-and-shield/sword and shield slash (3).fbx"
  ],
- "totalBytes": 44382960,
+ "totalBytes": 45835952,
  "clips": [
   {
    "name": "backpedal",
@@ -6900,6 +6900,51 @@
    "bytes": 54992,
    "duration": 4.166667,
    "source": "mixamo-new/Standing_Thumbs_Up.fbx"
+  },
+  {
+   "name": "thriller/thriller_idle",
+   "display": "Thriller Idle",
+   "category": "Dance & celebration",
+   "file": "library/thriller/thriller_idle.glb",
+   "bytes": 23152,
+   "duration": 4.333333,
+   "source": "thriller/Thriller Idle.fbx"
+  },
+  {
+   "name": "thriller/thriller_part_1",
+   "display": "Thriller Part 1",
+   "category": "Dance & celebration",
+   "file": "library/thriller/thriller_part_1.glb",
+   "bytes": 369564,
+   "duration": 29.833333,
+   "source": "thriller/Thriller Part 1.fbx"
+  },
+  {
+   "name": "thriller/thriller_part_2",
+   "display": "Thriller Part 2",
+   "category": "Dance & celebration",
+   "file": "library/thriller/thriller_part_2.glb",
+   "bytes": 275632,
+   "duration": 18.833333,
+   "source": "thriller/Thriller Part 2.fbx"
+  },
+  {
+   "name": "thriller/thriller_part_3",
+   "display": "Thriller Part 3",
+   "category": "Dance & celebration",
+   "file": "library/thriller/thriller_part_3.glb",
+   "bytes": 330484,
+   "duration": 25.566667,
+   "source": "thriller/Thriller Part 3.fbx"
+  },
+  {
+   "name": "thriller/thriller_part_4",
+   "display": "Thriller Part 4",
+   "category": "Dance & celebration",
+   "file": "library/thriller/thriller_part_4.glb",
+   "bytes": 454160,
+   "duration": 37.066667,
+   "source": "thriller/Thriller Part 4.fbx"
   }
  ]
 }
