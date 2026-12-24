@@ -80,6 +80,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     const action = actor.actions[name];
     if (!action) return 0;
     action.reset();
+    action.paused = false;
     action.timeScale = speed;
     if (loop || actor.offset) { // Idle hold loops; back row phase-shifted, wraps inside the part
       action.setLoop(THREE.LoopRepeat, Infinity);
@@ -182,5 +183,24 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     for (const a of actors) a.mixer.update(dt);
   }
 
-  return { play, skip, update, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, parts: PARTS.map(p => p[1]) };
+  // Show the crew frozen in the opening Thriller Idle pose, waiting to
+  // start (no T-pose). play() takes over from here.
+  async function pose() {
+    const list = await build();
+    if (!list.length) return;
+    group.visible = true;
+    for (const actor of list) {
+      const action = actor.actions.thriller_idle;
+      if (!action) continue;
+      action.reset();
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      action.paused = true;
+      action.play();
+      actor.mixer.update(0);
+      actor.active = action;
+    }
+  }
+
+  return { play, skip, update, pose, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, parts: PARTS.map(p => p[1]) };
 }
