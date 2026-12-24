@@ -13,8 +13,15 @@ const SKELETONS = [
   ['skeleton_kyle', 0, 1.78],
   ['skeleton_rochelle', 1.7, 1.66],
 ];
+// Background dancers (Thriller page): file, x, height, seconds of phase
+// offset into each part so the back row ripples instead of mirroring.
+const BACKGROUND = [
+  ['npc/skeleton_edward', -2.6, 1.74, 0.45],
+  ['npc/skeleton_pirate_1', 0.85, 1.72, 0.9],
+  ['npc/tribal_1', 2.6, 1.70, 1.35],
+];
 
-export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true }) {
+export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -40,15 +47,20 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     if (building) return building;
     building = (async () => {
       const list = [];
-      for (const [file, x0, h0] of SKELETONS) { const x = x0 / 1.7 * spread, height = h0 * heightScale;
-        const gltf = await loader.loadAsync('./assets/library/characters/players/' + file + '.glb');
+      const cast = SKELETONS.map(([file, x0, h0]) => ({ file: 'players/' + file, x0, h0, dz: 0, offset: 0 }));
+      if (background) for (const [file, x0, h0, offset] of BACKGROUND)
+        cast.push({ file, x0, h0, dz: -1.25, offset });
+      for (const { file, x0, h0, dz, offset } of cast) { const x = x0 / 1.7 * spread, height = h0 * heightScale;
+        const gltf = await loader.loadAsync('./assets/library/characters/' + file + '.glb');
         const model = gltf.scene;
         forceOpaque(model);
+        if (offset) model.traverse(o => { if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of ms) if (m.color) m.color.multiply(new THREE.Color(0.70, 0.77, 0.94)); } }); // night-fog tint, back row
         model.traverse(o => { if (o.isMesh) o.castShadow = true; });
         const wrap = normalize(model, height);
-        wrap.position.set(x, y + height * 0.025, z);
+        wrap.position.set(x, y + height * 0.025, z + dz);
         group.add(wrap);
-        list.push({ wrap, model, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null });
+        list.push({ wrap, model, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null, offset });
       }
       // Preload + retarget every part for every skeleton (no T-pose, no hitch mid-dance).
       for (const actor of list) {
@@ -69,8 +81,14 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     if (!action) return 0;
     action.reset();
     action.timeScale = speed;
-    action.setLoop(THREE.LoopOnce, 1);
-    action.clampWhenFinished = true;
+    if (actor.offset) { // back row: phase-shifted, wraps inside the part
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.clampWhenFinished = false;
+      action.time = actor.offset % action.getClip().duration;
+    } else {
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+    }
     action.fadeIn(0.35).play();
     if (actor.active && actor.active !== action) actor.active.fadeOut(0.35);
     actor.active = action;

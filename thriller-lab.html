@@ -71,7 +71,7 @@ for(const [x,z,w,h] of [[-17,-30,15,3.4],[-24,-36,20,4.6],[19,-34,17,3.8],[27,-2
   const isle=new THREE.Mesh(new THREE.ConeGeometry(w/2,h,7),isleMat);
   isle.scale.z=.45;isle.position.set(x,h/2-.7,z);scene.add(isle);}
 const camera=new THREE.PerspectiveCamera(42,1,.1,120);
-function placeCam(){const a=innerWidth/Math.max(1,innerHeight);const k=a<0.6?2.55:a<0.75?2.0:a<1.1?1.35:1;
+function placeCam(){const a=innerWidth/Math.max(1,innerHeight);const k=a<0.6?2.75:a<0.75?2.15:a<1.1?1.45:1.12;
   camera.position.set(0,1.55,5.3*k);camera.lookAt(0,.92,0);}
 scene.add(new THREE.HemisphereLight(0xbdd2f2,0x5c4a3a,1.15));
 scene.add(new THREE.AmbientLight(0xffe8c8,.38));
@@ -292,7 +292,7 @@ async function loadClip(file){
   clipCache[file]=entry;return entry;
 }
 
-const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35,banner:false});
+const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35,banner:false,background:true});
 const music=createThrillerMusic();
 // ---------- camera director: cuts between everybody and the main three ----------
 // Main row Mom -1.7 / Son 0 / Bonus Daughter 1.7 at z .35; any background
