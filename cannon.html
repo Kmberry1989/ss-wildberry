@@ -85,7 +85,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
   <div id="win"><div id="winCard">
     <h1>Barricade cleared!</h1>
     <div id="winCoins"></div>
-    <div id="chatter">Captain Chatter: "Placeholder question — Kyle picks the real one later."<small>Placeholder dialogue, pending Kyle's veto</small></div>
+    <div id="chatter">Captain Chatter: "Squawk! That barricade never stood a chance!"<small>Chatter has a question for the crew after every board</small></div>
     <div class="row"><span class="tab" id="again">Play again</span><span class="tab" id="nextLevel">Next board</span></div>
   </div></div>
   <div id="loading">Loading the crew</div>
@@ -852,6 +852,20 @@ function winLevel(){
     setTimeout(()=>{if(state.over)playLoop(edward,'walk_enemy');},3100);}
   burst(new THREE.Vector3(0,TOPY-2.1,1),0,26);burst(new THREE.Vector3(-2,TOPY-1.6,1),2,22);burst(new THREE.Vector3(2,TOPY-1.6,1),3,22);
   const nextCfg=boardConfig(state.board+1);
+  const CHATTER_LINES=[
+   'Squawk! That barricade never stood a chance! Quick question, crew — best snack for a long voyage, something salty or something sweet?',
+   'Bubbles popped, chest earned! Tell me, would you rather steer the ship or read the map?',
+   'Edward is doing his surprised face again. Ha! Would you rather nap in a hammock or fish off the stern?',
+   'Clean board, happy crew! Which color feels most like home — ocean blue or leaf green?',
+   'That last bubble had it coming. Would you rather find a secret cove or a hidden treehouse?',
+   'Mom aimed, Bonus Daughter fired, Son loaded — poetry! Best treasure in a chest: gold coins, or a map to more treasure?',
+   'Squawk squawk! Would you rather sail at sunrise or under the stars?',
+   'The gulls are applauding. I taught them that. Which job suits you — captain or lookout?',
+   'Another barricade bites the bubbles! Would you rather swim with turtles or ride a friendly whale?',
+   'I would celebrate with cake AND a dance party. The crew may choose one. Choose wisely.',
+   'Edward says he meant to lose. Sure, Edward. Snowcap Nook or Lava Lump — which island first?',
+   'That cannon sings better than I do, and I am excellent. Parrot who sings, or parrot who tells jokes?'];
+  document.getElementById('chatter').innerHTML='Captain Chatter: "'+CHATTER_LINES[state.board%CHATTER_LINES.length]+'"<small>Answer out loud, crew — Chatter writes it in the Captain\'s Log</small>';
   document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins · Next board: '+nextCfg.name+' (Board '+(state.board+2)+')';
   clearTimeout(autoNextTimer);
   if((state.board+1)%3===0){ // milestone board clear: full skeleton Thriller
