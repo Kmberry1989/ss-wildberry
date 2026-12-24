@@ -57,7 +57,45 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
  function unlock(){if(unlocked)return;unlocked=true;
   Object.keys(cache).forEach(function(k){try{cache[k].load();}catch(e){}});}
  ['pointerdown','touchstart','keydown'].forEach(function(ev){window.addEventListener(ev,unlock,{passive:true});});
+ /* Bubble pops play through a gain node at 1.3x so each pop in the
+    chain is slightly amplified (an <audio> element caps at volume 1).
+    Pitch rises a touch with each step of the chain. */
+ var popCtx=null,popBuf=null,popLoading=false,popQueueSfx=[];
+ function ensurePopCtx(){
+  if(popCtx)return popCtx;
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  try{popCtx=new AC();}catch(e){return null;}
+  var comp=popCtx.createDynamicsCompressor();
+  comp.threshold.value=-14;comp.knee.value=20;comp.ratio.value=8;
+  comp.attack.value=0.002;comp.release.value=0.12;
+  comp.connect(popCtx.destination);popCtx._out=comp;
+  return popCtx;}
+ function loadPopBuf(){
+  if(popBuf||popLoading)return;popLoading=true;
+  var c=ensurePopCtx();if(!c){popLoading=false;return;}
+  fetch(FILES.pop).then(function(r){return r.arrayBuffer();})
+   .then(function(ab){return c.decodeAudioData(ab);})
+   .then(function(buf){popBuf=buf;popLoading=false;
+    var q=popQueueSfx;popQueueSfx=[];
+    q.forEach(function(step){window.playPopSfx(step);});})
+   .catch(function(){popLoading=false;});}
+ window.playPopSfx=function(step){
+  if(window.WildberrySFX&&WildberrySFX.muted)return false;
+  var c=ensurePopCtx();
+  if(!c||!popBuf){loadPopBuf();if(c&&popQueueSfx.length<24)popQueueSfx.push(step||0);
+   if(!c&&window.WildberrySFX)WildberrySFX.play('bubblePop');
+   return !!c;}
+  try{
+   if(c.state==='suspended')c.resume();
+   var src=c.createBufferSource();src.buffer=popBuf;
+   src.playbackRate.value=Math.min(1.22,0.96+(step||0)*0.035);
+   var g=c.createGain();
+   g.gain.value=1.3*(window.WildberrySFX?Math.max(.5,WildberrySFX.volume):0.9);
+   src.connect(g);g.connect(c._out);src.start(0);
+   return true;}catch(e){
+   if(window.WildberrySFX)WildberrySFX.play('bubblePop');return false;}};
  window.playStoredSfx=function(name){
+  if(name==='pop')return window.playPopSfx(0);
   if(window.WildberrySFX&&WildberrySFX.muted)return false;
   var base=cache[name];
   if(base){try{var a=base.cloneNode();a.volume=window.WildberrySFX?Math.max(.5,WildberrySFX.volume):0.9;var p=a.play();
@@ -531,6 +569,13 @@ function showMsg(text){
 
 // particles + falling bubbles + splash rings
 const particles=[],fallers=[],rings=[];
+// Pop cascade: matched bubbles do not vanish all at once. They pop in
+// succession outward from where the shot landed, layer by layer through
+// touching neighbors (BFS over the hex adjacency), each with its own
+// slightly amplified pop sound. popQueue holds bubbles still waiting
+// their turn; they swell a little, then burst.
+const popQueue=[];
+let lastCascadeMs=0,lastPopChain=null;
 const particleGeo=new THREE.SphereGeometry(.09,8,6);
 function burst(pos,color,n=14){
   for(let i=0;i<n;i++){
@@ -690,6 +735,7 @@ function loadLevel(idx,config){
   // is left stacked at the muzzle after a level switch mid-shot
   if(state.flying){scene.remove(state.flying.mesh);state.flying=null;}
   for(const f of fallers)gridGroup.remove(f.mesh);fallers.length=0;
+  for(const q of popQueue)gridGroup.remove(q.mesh);popQueue.length=0;
   for(const pt of particles)scene.remove(pt.mesh);particles.length=0;
   for(const r of rings)scene.remove(r.mesh);rings.length=0;
   clearTimeout(autoNextTimer);autoNextTimer=null;
@@ -749,36 +795,79 @@ function anchoredSet(){
   }
   return seen;
 }
-function dropDisconnected(){
-  // disconnected clusters fall with a splash
+function dropDisconnected(delayMs=0){
+  // disconnected clusters fall with a splash, after the pop cascade
+  // has travelled through the bubbles that were holding them up
   let dropped=0;
   const anchored=anchoredSet();
   for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++){
     const fcell=state.grid[rr][cc];
     if(fcell&&!anchored.has(rr+','+cc)){
       state.grid[rr][cc]=null;
-      fallers.push({mesh:fcell.mesh,color:fcell.color,vy:0,spin:(Math.random()-.5)*3});
+      fallers.push({mesh:fcell.mesh,color:fcell.color,vy:0,spin:(Math.random()-.5)*3,
+        delayUntil:performance.now()+delayMs});
       dropped++;
     }
   }
   return dropped;
 }
-function popCell(r,c){
-  const cell=state.grid[r][c];if(!cell)return 0;
-  burst(cell.mesh.position.clone(),cell.color);
-  gridGroup.remove(cell.mesh);state.grid[r][c]=null;
-  return 1;
+// Order a set of cells by how they touch each other: BFS layers outward
+// from the landing cell through hex neighbors inside the set. Cells the
+// BFS cannot reach (a gap in a bomb/star clear) trail by distance.
+function popOrder(keys,or,oc){
+  const inSet=new Set(keys),layer=new Map(),order=[];
+  const origin=or+','+oc;
+  const queue=[];
+  if(inSet.has(origin)){layer.set(origin,0);queue.push([or,oc]);}
+  while(queue.length){
+    const[r,c]=queue.shift(),l=layer.get(r+','+c);
+    for(const[nr,nc]of neighbors(r,c)){
+      const k=nr+','+nc;
+      if(inSet.has(k)&&!layer.has(k)){layer.set(k,l+1);queue.push([nr,nc]);}
+    }
+  }
+  let maxLayer=0;for(const l of layer.values())maxLayer=Math.max(maxLayer,l);
+  const rest=[...inSet].filter(k=>!layer.has(k))
+    .sort((a,b)=>{
+      const[ar,ac]=a.split(',').map(Number),[br,bc]=b.split(',').map(Number);
+      return cellPos(ar,ac).distanceTo(cellPos(or,oc))-cellPos(br,bc).distanceTo(cellPos(or,oc));});
+  rest.forEach((k,i)=>layer.set(k,maxLayer+1+Math.floor(i/3)));
+  const perLayer={};
+  for(const k of inSet){
+    const l=layer.get(k),idx=perLayer[l]=(perLayer[l]||0)+1;
+    const[r,c]=k.split(',').map(Number);
+    order.push({r,c,layer:l,delay:l*70+(idx-1)*16});
+  }
+  order.sort((a,b)=>a.delay-b.delay);
+  order.forEach((o,i)=>o.step=i);
+  return order;
+}
+// Queue every cell in the set to pop in touching succession. The grid
+// clears logically right away; each mesh stays visible, swells, then
+// bursts with its own pop sound when its turn comes.
+function popChain(keys,or,oc){
+  const order=popOrder(keys,or,oc);
+  const t0=performance.now();
+  let count=0;
+  for(const o of order){
+    const cell=state.grid[o.r][o.c];if(!cell)continue;
+    state.grid[o.r][o.c]=null;
+    popQueue.push({mesh:cell.mesh,color:cell.color,at:t0+o.delay,
+      start:t0,delay:o.delay,layer:o.layer,step:o.step});
+    count++;
+  }
+  lastCascadeMs=order.length?order[order.length-1].delay:0;
+  lastPopChain={count,layers:order.length?Math.max(...order.map(o=>o.layer))+1:0,
+    delays:order.map(o=>o.delay),playedAt:[],startedAt:t0};
+  return count;
 }
 function resolveAt(r,c){
   const cell=state.grid[r][c];if(!cell)return 0;
   const group=flood(r,c,cell.color);
   let popped=0;
   if(group.size>=3){
-    for(const key of group){
-      const[gr,gc]=key.split(',').map(Number);
-      popped+=popCell(gr,gc);
-    }
-    popped+=dropDisconnected();
+    popped+=popChain([...group],r,c);
+    popped+=dropDisconnected(lastCascadeMs+60);
   }
   return popped;
 }
@@ -794,26 +883,34 @@ function resolveSpecial(r,c,special){
     if(cell&&best){cell.color=+best[0];cell.mesh.children[0].material=bubbleMats[cell.color];}
     return resolveAt(r,c);
   }
-  let popped=0;
+  const keys=[];
   if(special==='bomb'){
-    // pop everything within a small radius of the landing spot
+    // pop everything within a small radius of the landing spot, chained
+    // outward through touching bubbles from the blast center
     const center=cellPos(r,c);
     for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++)
-      if(state.grid[rr][cc]&&cellPos(rr,cc).distanceTo(center)<=DX*2.1)popped+=popCell(rr,cc);
+      if(state.grid[rr][cc]&&cellPos(rr,cc).distanceTo(center)<=DX*2.1)keys.push(rr+','+cc);
   }else if(special==='star'){
     // clears the whole row it lands in — if it snapped into an empty row
-    // under the cluster, clear the nearest occupied row above instead
+    // under the cluster, clear the nearest occupied row above instead.
+    // The clear ripples along the row from the landing column.
     let row=r;
     while(row>0&&state.grid[row].filter(Boolean).length<=1)row--;
-    for(let cc=0;cc<COLS;cc++)popped+=popCell(row,cc);
-    if(row!==r)popped+=popCell(r,c);
+    for(let cc=0;cc<COLS;cc++)if(state.grid[row][cc])keys.push(row+','+cc);
+    if(row!==r&&state.grid[r][c])keys.push(r+','+c);
   }
-  if(popped)popped+=dropDisconnected();
+  let popped=0;
+  if(keys.length){
+    popped+=popChain(keys,r,c);
+    popped+=dropDisconnected(lastCascadeMs+60);
+  }
   return popped;
 }
 function afterShot(popped,specialType){if(specialType&&window.playSpecialSfx)playSpecialSfx(specialType);
   state.popped+=popped;
-  if(popped>0){playStoredSfx('pop');if(popped>=6&&window.WildberrySFX)setTimeout(()=>WildberrySFX.play('clusterSplash'),180);}
+  // no single pop sound here: each bubble in the cascade plays its own
+  // amplified pop as its turn comes (see popChain / frame loop)
+  if(popped>=6&&window.WildberrySFX)setTimeout(()=>WildberrySFX.play('clusterSplash'),lastCascadeMs+160);
   if(popped>0){
     state.coins+=popped*5;
     celebrate(popped>=6);
@@ -836,7 +933,11 @@ function afterShot(popped,specialType){if(specialType&&window.playSpecialSfx)pla
     if(!state.nextSpecial&&!cols.includes(state.next))state.next=pickBall();
   }
   updateHUD();
-  if(remaining()===0&&!state.over)winLevel();
+  if(remaining()===0&&!state.over){
+    // let the last bubbles finish popping in succession before the win
+    if(lastCascadeMs>0)setTimeout(()=>{if(remaining()===0&&!state.over)winLevel();},lastCascadeMs+220);
+    else winLevel();
+  }
 }
 function winLevel(){
   state.over=true;edwardWin=true;celebrateToken++;edwardRevealStart=perf;playStoredSfx('win');if(window.WildberrySFX)setTimeout(()=>WildberrySFX.play('chatterQuestion'),900);
@@ -1258,8 +1359,23 @@ function frame(){
     p.mesh.scale.setScalar(Math.max(.01,p.life/.75));
     if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1);}
   }
+  // pop cascade: swell while waiting, burst + own pop sound on its turn
+  for(let i=popQueue.length-1;i>=0;i--){
+    const q=popQueue[i];
+    if(perf>=q.at){
+      burst(q.mesh.position.clone(),q.color,11);
+      gridGroup.remove(q.mesh);popQueue.splice(i,1);
+      if(window.playPopSfx)playPopSfx(q.step);
+      if(lastPopChain)lastPopChain.playedAt.push(Math.round(perf-lastPopChain.startedAt));
+    }else{
+      const t=q.delay>0?Math.min(1,(perf-q.start)/q.delay):1;
+      q.mesh.scale.setScalar(1+.16*Math.sin(t*Math.PI));
+    }
+  }
   for(let i=fallers.length-1;i>=0;i--){
-    const f=fallers[i];f.vy-=11*dt;
+    const f=fallers[i];
+    if(f.delayUntil&&perf<f.delayUntil)continue; // held until cascade passes
+    f.vy-=11*dt;
     f.mesh.position.y+=f.vy*dt;f.mesh.rotation.z+=f.spin*dt;
     if(f.mesh.position.y<SEA_Y+.2){splash(f.mesh.position,f.color);gridGroup.remove(f.mesh);fallers.splice(i,1);}
   }
@@ -1275,6 +1391,7 @@ function frame(){
 // debug hooks for headless verification
 window.__cannon={
   state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
+  popChainState:()=>({queued:popQueue.length,lastCascadeMs,last:lastPopChain}),
   giveSpecial(t){state.currentSpecial=t;updateHUD();return document.getElementById('curLabel').textContent;},
   rollSpecial,specials:SPECIALS,
   testPop(){
