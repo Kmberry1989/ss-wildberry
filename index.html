@@ -14,13 +14,14 @@
   #stage canvas { display: block; }
   .chip { position: fixed; z-index: 10; background: rgba(16,42,58,.82); color: #f4ecd8;
     border: 1px solid rgba(244,236,216,.35); border-radius: 12px; padding: 8px 12px; }
-  #title { top: calc(10px + env(safe-area-inset-top)); left: 10px; padding:4px 8px; }
+  #title { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); padding:6px 10px 7px; }
+  #title .crewrow { display:flex; gap:8px; align-items:center; margin-top:3px; }
   #title img { display:block; height:34px; width:auto; }
   #banner { top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     font-size: 17px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
   #banner.show { opacity: 1; }
-  #assetsBtn { top: calc(10px + env(safe-area-inset-top)); right: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
-  #assets { top: calc(56px + env(safe-area-inset-top)); right: 10px; max-width: min(78vw, 320px);
+  #assetsBtn { top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); font-size: 13px; font-weight: 600; cursor: pointer; }
+  #assets { top: calc(56px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); max-width: min(78vw, 320px);
     max-height: 62dvh; overflow-y: auto; font-size: 11.5px; line-height: 1.5; display: none; }
   #assets.open { display: block; }
   #assets table { border-collapse: collapse; width: 100%; }
@@ -40,12 +41,11 @@
   }
 
   /* Phase 2 */
-  #hud2 { top: calc(52px + env(safe-area-inset-top)); left: 10px; display:flex; gap:6px; padding:6px; align-items:center; }
-  #hud2 button, #logBtn { background:#1d4e63; color:#f4ecd8; border:1px solid rgba(244,236,216,.4); border-radius:8px; padding:6px 9px; font-size:12.5px; font-weight:700; cursor:pointer; }
+
   #coins { font-size:12.5px; font-weight:700; color:#ffd97a; padding:0 4px; }
-  #logBtn { top: calc(52px + env(safe-area-inset-top)); right: 10px; position:fixed; z-index:10; }
-  #recap { top: calc(96px + env(safe-area-inset-top)); left:10px; font-size:12px; display:none; max-width:70vw; }
-  .card { position:fixed; z-index:30; left:50%; transform:translateX(-50%); bottom:calc(76px + env(safe-area-inset-bottom));
+
+  #recap { top: calc(92px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); font-size:12px; display:none; max-width:70vw; }
+  .card { position:fixed; z-index:30; left:50%; transform:translateX(-50%); bottom:calc(92px + env(safe-area-inset-bottom));
     width:min(94vw,430px); background:rgba(13,36,50,.96); color:#f4ecd8; border:1px solid rgba(244,236,216,.45);
     border-radius:16px; padding:16px; display:none; box-shadow:0 10px 34px rgba(0,0,0,.4); }
   .card.open { display:block; }
@@ -69,18 +69,15 @@
   #logCard { bottom:auto; top:calc(150px + env(safe-area-inset-top)); max-height:66dvh; overflow-y:auto; }
   .logentry { border-top:1px solid rgba(244,236,216,.25); padding:9px 0; font-size:13px; line-height:1.45; }
   .answers div { padding:8px 0; font-size:14px; }
-  #puzzleBtn { bottom:calc(76px + env(safe-area-inset-bottom)); right:10px; position:fixed; z-index:10;
-    background:#b7791f; color:#fff; border:1px solid #e0a83c; border-radius:11px; padding:11px 14px; font-size:14px; font-weight:800; cursor:pointer; display:none; }
-  #weatherBtn{top:calc(96px + env(safe-area-inset-top));right:10px;position:fixed;z-index:10;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:8px;padding:6px 9px;font-size:12.5px;font-weight:700;cursor:pointer}
-  @media (max-width:560px){#weatherBtn{top:calc(132px + env(safe-area-inset-top))}}
-  #playBtn{bottom:calc(76px + env(safe-area-inset-bottom));left:10px;position:fixed;z-index:11;background:#b7791f;color:#fff;border:1px solid #e0a83c;border-radius:11px;padding:11px 16px;font-size:14px;font-weight:800;cursor:pointer}
+  #puzzleBtn { display:none; }
+
+
   #islandCard .gamegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   #islandCard .gamegrid button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:10px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer}
   #islandCard .gamegrid button.primary{background:#b7791f;color:#fff;border-color:#e0a83c}
-  #boatBtn{bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);position:fixed;z-index:11;
-    background:#b7791f;color:#fff;border:1px solid #e0a83c;border-radius:11px;padding:11px 22px;font-size:15px;font-weight:800;cursor:pointer}
+
   #hulls{display:none}
-  #studioCard{bottom:calc(64px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
+  #studioCard{bottom:calc(92px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
   #studioTabs{display:flex;gap:6px;margin:10px 0}
   #studioTabs button{flex:1;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:8px;padding:8px 2px;font-size:12.5px;font-weight:700;cursor:pointer}
   #studioTabs button.on{background:#b7791f;color:#fff}
@@ -98,7 +95,33 @@
   #albumGrid img{width:100%;border-radius:9px;display:block;cursor:pointer}
   #albumGrid figcaption{font-size:10.5px;color:#cfe3ee;padding:3px 1px;line-height:1.35}
   #albumBig{width:100%;border-radius:10px;display:none;margin-bottom:8px}
-  @media (max-width:560px){ #hud2{top:calc(88px + env(safe-area-inset-top))} #logBtn{top:calc(88px + env(safe-area-inset-top))} #recap{top:calc(132px + env(safe-area-inset-top))} }
+
+
+  /* grouped bottom bar */
+  #bottomBar { position:fixed; z-index:11; display:flex; gap:8px; align-items:stretch;
+    left:calc(10px + env(safe-area-inset-left)); right:calc(10px + env(safe-area-inset-right));
+    bottom:calc(10px + env(safe-area-inset-bottom)); max-width:680px; margin:0 auto;
+    background:rgba(16,42,58,.88); border:1px solid rgba(244,236,216,.35);
+    border-radius:16px; padding:8px; box-shadow:0 8px 26px rgba(0,0,0,.35); }
+  #bottomBar button { flex:1 1 0; min-width:0; min-height:48px; background:#1d4e63; color:#f4ecd8;
+    border:1px solid rgba(244,236,216,.4); border-radius:11px; padding:8px 4px;
+    font-size:14px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  #bottomBar button.primary { background:#b7791f; color:#fff; border-color:#e0a83c; flex:1.25 1 0; font-size:15px; }
+  #bottomBar .barsep { width:1px; background:rgba(244,236,216,.3); margin:4px 0; }
+  @media (max-width:560px) {
+    #banner { top: calc(96px + env(safe-area-inset-top)); }
+    #bottomBar { gap:6px; padding:7px; }
+    #bottomBar button { font-size:12.5px; min-height:46px; padding:6px 2px; }
+    #bottomBar button.primary { font-size:13.5px; }
+    #bottomBar #soundToggle { font-size:11px; flex:1.35 1 0; padding:6px 0; }
+  }
+  @media (max-height:500px) {
+    #title img { height:26px; }
+    #bottomBar { padding:6px; gap:6px; }
+    #bottomBar button { min-height:42px; font-size:13px; }
+    #bottomBar button.primary { font-size:14px; }
+    .card { bottom:calc(76px + env(safe-area-inset-bottom)); }
+  }
 </style>
 <script src="assets/wildberry-sfx.js"></script>
 <script src="assets/voyage-bridge.js"></script>
@@ -111,7 +134,7 @@
 </head>
 <body>
 <div id="stage"></div>
-<div id="title" class="chip"><img src="./assets/hub/wordmark-v3.webp" alt="S.S. Wildberry"></div>
+<div id="title" class="chip"><img src="./assets/hub/wordmark-v3.webp" alt="S.S. Wildberry"><div class="crewrow"><span id="crewLabel">Crew</span><span id="coins">0 coins</span></div></div>
 <div id="banner" class="chip"></div>
 <button id="assetsBtn" class="chip">Assets</button>
 <div id="assets" class="chip"></div>
@@ -121,15 +144,7 @@
   <button data-hull="c">Hull C</button>
 </div>
 <div id="loading">Loading</div>
-<div id="hud2" class="chip">
-  <span id="crewLabel">Crew</span>
-  <span id="coins">0 coins</span>
-</div>
-<button id="logBtn">Log</button>
-<button id="weatherBtn">Clear</button>
 <div id="recap" class="chip"></div>
-<button id="puzzleBtn">Puzzle</button>
-<button id="playBtn">Play</button>
 <div id="islandCard" class="card">
   <h2 id="islandTitle">Island</h2>
   <div class="sub" id="islandSub"></div>
@@ -140,7 +155,15 @@
   </div>
 </div>
 
-<button id="boatBtn">Boat</button>
+<nav id="bottomBar" aria-label="Voyage">
+  <button id="playBtn" class="primary">Play</button>
+  <button id="puzzleBtn" class="primary">Puzzle</button>
+  <button id="boatBtn" class="primary">Boat</button>
+  <span class="barsep"></span>
+  <button id="logBtn">Log</button>
+  <button id="weatherBtn">Clear</button>
+  <button id="soundToggle">Sound on</button>
+</nav>
 <div id="studioCard" class="card">
   <h2>Boat Studio</h2>
   <div class="sub" id="studioCoins"></div>
@@ -846,7 +869,7 @@ const ISLANDS = [
 const ISLAND_W = 27;      // island width in world units
 const DOCK_DIST = 24.5;
 const BOAT_SCALE = 1.45;  // ship reads big against the islands
-const FLOAT_Y = 6.6;      // island base floats this far above the water
+const FLOAT_Y = 3.6;      // island base floats just above the water
 
 const islandObjs = [];
 let boat, crew = {}, npcs = [];
@@ -1588,7 +1611,7 @@ function animate() {
   // floating islands: gentle independent bob + slow sway; labels ride along
   for (const isl of ISLANDS) {
     if (!isl.wrap) continue;
-    const bob = Math.sin(elapsed * 0.45 + isl.phase) * 0.55;
+    const bob = Math.sin(elapsed * 0.45 + isl.phase) * 0.35;
     isl.wrap.position.y = isl.baseY + bob;
     isl.wrap.rotation.x = Math.sin(elapsed * 0.3 + isl.phase * 1.7) * 0.008;
     isl.wrap.rotation.z = Math.cos(elapsed * 0.26 + isl.phase) * 0.008;
@@ -1983,6 +2006,13 @@ function startGame(){
     }
   },250);
 }
+(function(){const b=$('soundToggle');if(!b)return;
+  const paint=()=>{b.textContent=(window.WildberrySFX&&window.WildberrySFX.muted)?'Sound off':'Sound on';};
+  b.onclick=()=>{const s=window.WildberrySFX;if(!s)return;s.unlock();
+    s.setMuted(!s.muted);
+    if(window.__voyageBridge){if(s.muted)window.__voyageBridge.stopAmbience();else window.__voyageBridge.startAmbience();}
+    if(!s.muted)s.play('coin');paint();};
+  paint();setTimeout(paint,600);})();
 $('puzzleBtn').onclick=openPuzzle;
 $('playBtn').onclick=openIslandCard;
 $('islandLater').onclick=()=>$('islandCard').classList.remove('open');
