@@ -84,6 +84,10 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         const gltf = await loader.loadAsync('./assets/library/characters/' + file + '.glb');
         const model = gltf.scene;
         forceOpaque(model);
+        // No swords in the dance: pirate models carry a separate sword
+        // mesh (skeleton Edward / skeleton pirate) — hide it here only,
+        // the library models keep their swords everywhere else.
+        model.traverse(o => { if (/sword/i.test(o.name || '')) o.visible = false; });
         if (offset) model.traverse(o => { if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material];
           for (const m of ms) if (m.color) m.color.multiply(new THREE.Color(0.70, 0.77, 0.94)); } }); // night-fog tint, back row
         model.traverse(o => { if (o.isMesh) o.castShadow = true; });
