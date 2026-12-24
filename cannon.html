@@ -21,7 +21,10 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 #progressLabel{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.95;margin-bottom:5px}
 #progressTrack{height:18px;background:rgba(244,236,216,.18);border:1.5px solid rgba(244,236,216,.35);border-radius:9px;overflow:hidden}
 #progressFill{height:100%;width:0%;background:linear-gradient(90deg,#35b6d9,#7fd08a 60%,#ffd23f);border-radius:9px;transition:width .4s}
-.ballPrev{width:48px;height:48px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:3px solid rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.4),inset -5px -7px 12px rgba(0,0,0,.2)}
+.ballPrev{position:relative;width:48px;height:48px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:3px solid rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.4),inset -5px -7px 12px rgba(0,0,0,.2);font-size:24px;color:#fff8dc;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.ballPrev.bombPrev::before{content:'';position:absolute;top:-11px;left:55%;width:5px;height:14px;border-radius:3px;background:#8a6a42;transform:rotate(24deg);transform-origin:bottom center}
+.ballPrev.bombPrev::after{content:'';position:absolute;top:-17px;left:calc(55% + 5px);width:9px;height:9px;border-radius:50%;background:radial-gradient(circle,#fff3b0,#ff9a2e 65%,rgba(255,154,46,0));animation:fuseSpark .35s infinite alternate}
+@keyframes fuseSpark{from{transform:scale(.7);opacity:.75}to{transform:scale(1.35);opacity:1}}
 .ballPrev.small{width:36px;height:36px}
 .prevLabel{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.95;text-align:center;margin-top:3px}
 #bar .prevTap{cursor:pointer}
@@ -491,13 +494,83 @@ const specialMats={};
   const g=cv.getContext('2d');const cols=['#e64545','#f2a03d','#ffd23f','#7fd08a','#35b6d9','#7a5fd0'];
   cols.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*64/6,128,64/6+1);});
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
-  specialMats.rainbow=new THREE.MeshStandardMaterial({map:tex,roughness:.95,metalness:0});
+  specialMats.rainbow=new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.38,roughness:.95,metalness:0});
   specialMats.bomb=new THREE.MeshStandardMaterial({color:0x23272e,roughness:.85,metalness:0});
   specialMats.star=new THREE.MeshStandardMaterial({color:0xffd23f,roughness:.9,metalness:0,emissive:0x8a5f00,emissiveIntensity:.35});
+}
+// specialty decor so each ball reads at a glance, loaded or flying:
+// bomb = iron cap + curled fuse + flickering spark + rising smoke puffs,
+// star = raised gold star on the face, rainbow = striped ball + halo ring.
+const bombFx=[]; // live bomb decor groups, animated in frame()
+let smokeTex=null;
+function getSmokeTex(){
+  if(smokeTex)return smokeTex;
+  const cv=document.createElement('canvas');cv.width=cv.height=64;
+  const g=cv.getContext('2d');
+  const grad=g.createRadialGradient(32,32,2,32,32,30);
+  grad.addColorStop(0,'rgba(235,238,240,.85)');grad.addColorStop(.55,'rgba(190,198,204,.45)');grad.addColorStop(1,'rgba(170,180,188,0)');
+  g.fillStyle=grad;g.fillRect(0,0,64,64);
+  smokeTex=new THREE.CanvasTexture(cv);return smokeTex;
+}
+function makeSpecialDecor(type){
+  const grp=new THREE.Group();
+  if(type==='bomb'){
+    const iron=new THREE.MeshStandardMaterial({color:0x3a4048,roughness:.55,metalness:.35});
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,.16,14),iron);
+    cap.position.y=R-.02;cap.castShadow=true;grp.add(cap);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.155,.035,8,18),iron);
+    rim.rotation.x=Math.PI/2;rim.position.y=R+.05;grp.add(rim);
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,R+.04,0),new THREE.Vector3(.05,R+.24,.02),
+      new THREE.Vector3(.2,R+.36,.03),new THREE.Vector3(.34,R+.3,.02)]);
+    const fuse=new THREE.Mesh(new THREE.TubeGeometry(curve,16,.035,7),
+      new THREE.MeshStandardMaterial({color:0x8a6a42,roughness:.95,metalness:0}));
+    fuse.castShadow=true;grp.add(fuse);
+    const tip=curve.getPoint(1);
+    const spark=new THREE.Group();spark.position.copy(tip);
+    const core=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),
+      new THREE.MeshBasicMaterial({color:0xffd23f}));
+    spark.add(core);
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:getSmokeTex(),color:0xff9a2e,transparent:true,opacity:.9,depthWrite:false}));
+    glow.scale.setScalar(.55);spark.add(glow);
+    for(let i=0;i<6;i++){ // spark spikes
+      const spike=new THREE.Mesh(new THREE.ConeGeometry(.022,.2,5),
+        new THREE.MeshBasicMaterial({color:0xffb03a}));
+      const a=i/6*Math.PI*2;
+      spike.position.set(Math.cos(a)*.13,Math.sin(a)*.13,0);
+      spike.rotation.z=a-Math.PI/2;spark.add(spike);
+    }
+    grp.add(spark);
+    const puffs=[];
+    for(let i=0;i<5;i++){
+      const puff=new THREE.Sprite(new THREE.SpriteMaterial({map:getSmokeTex(),transparent:true,opacity:0,depthWrite:false}));
+      puff.userData.phase=i/5;grp.add(puff);puffs.push(puff);
+    }
+    grp.userData.fx={spark,glow,puffs,tip};
+    bombFx.push(grp);
+  }else if(type==='star'){
+    const shape=new THREE.Shape();
+    for(let i=0;i<10;i++){
+      const a=i/10*Math.PI*2-Math.PI/2,rad=i%2?.13:.3;
+      const x=Math.cos(a)*rad,y=Math.sin(a)*rad;
+      if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);
+    }
+    shape.closePath();
+    const star=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.07,bevelEnabled:true,bevelSize:.02,bevelThickness:.02}),
+      new THREE.MeshStandardMaterial({color:0xfff3b0,roughness:.6,metalness:0,emissive:0xa87400,emissiveIntensity:.45}));
+    star.position.z=R-.06;star.castShadow=true;grp.add(star);
+  }else if(type==='rainbow'){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(R+.09,.045,10,36),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7,metalness:0,emissive:0x666666,emissiveIntensity:.35}));
+    ring.rotation.x=Math.PI/2.6;grp.add(ring);
+    grp.userData.ring=ring;
+  }
+  return grp;
 }
 function makeBubble(color,special=null){
   const grp=new THREE.Group();
   const ball=new THREE.Mesh(bubbleGeo,special?specialMats[special]:bubbleMats[color]);ball.castShadow=true;grp.add(ball);
+  if(special)grp.add(makeSpecialDecor(special));
   grp.userData.color=color;
   return grp;
 }
@@ -539,11 +612,14 @@ function updateHUD(){
       ['nextPrev','nextLabel',state.next,state.nextSpecial,'Next']]){
     const el=document.getElementById(id);
     el.style.background=special?SPECIALS[special].css:COLORS[color].css;
-    el.innerHTML='';el.title=special?SPECIALS[special].label:COLORS[color].name;
+    el.classList.toggle('bombPrev',special==='bomb');
+    el.innerHTML=special==='star'?'★':'';el.title=special?SPECIALS[special].label:COLORS[color].name;
     document.getElementById(labelId).textContent=special?SPECIALS[special].label:fallback;
   }
   if(loadedBall){loadedBall.visible=!state.flying&&!state.over;
-    loadedBall.children[0].material=state.currentSpecial?specialMats[state.currentSpecial]:bubbleMats[state.current];}
+    loadedBall.children[0].material=state.currentSpecial?specialMats[state.currentSpecial]:bubbleMats[state.current];
+    if(loadedBall.userData.decors)for(const t in loadedBall.userData.decors)
+      loadedBall.userData.decors[t].visible=state.currentSpecial===t;}
 }
 let msgTimer=null;
 function showMsg(text){
@@ -603,6 +679,11 @@ async function buildScene(){
   cannonPivot=new THREE.Group();cannonPivot.position.set(0,DECK_Y+1.0,.35);
   cannonWrap.position.set(0,-.8,0);cannonPivot.add(cannonWrap);scene.add(cannonPivot);
   loadedBall=makeBubble(0);loadedBall.scale.setScalar(.92);
+  loadedBall.userData.decors={};
+  for(const t of['rainbow','bomb','star']){
+    const decor=makeSpecialDecor(t);decor.visible=false;
+    loadedBall.add(decor);loadedBall.userData.decors[t]=decor;
+  }
   loadedBall.position.set(0,.98,0);cannonPivot.add(loadedBall);
   // cannonball pile by Son, on the crew's back layer behind the cannon
   const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
@@ -1302,6 +1383,24 @@ function frame(){
     const s=1+(0.8-r.life)*3.2;r.mesh.scale.setScalar(s);
     r.mesh.material.opacity=Math.max(0,r.life);
     if(r.life<=0){scene.remove(r.mesh);rings.splice(i,1);}
+  }
+  // bomb fuse: spark flickers, smoke puffs rise and fade from the tip
+  for(let i=bombFx.length-1;i>=0;i--){
+    const decor=bombFx[i];
+    let root=decor;while(root.parent)root=root.parent;
+    if(root!==scene){bombFx.splice(i,1);continue;}
+    if(!decor.visible)continue;
+    const fx=decor.userData.fx,t=perf*.001;
+    const flick=.8+Math.abs(Math.sin(t*23+i))*0.55+Math.random()*.25;
+    fx.spark.scale.setScalar(flick);
+    fx.spark.rotation.z=t*7+i;
+    fx.glow.material.opacity=.55+Math.random()*.4;
+    for(const puff of fx.puffs){
+      const p=((t*.45+puff.userData.phase)%1+1)%1;
+      puff.position.set(fx.tip.x+p*.22,fx.tip.y+.08+p*.75,fx.tip.z);
+      puff.scale.setScalar(.22+p*.6);
+      puff.material.opacity=Math.sin(p*Math.PI)*.5;
+    }
   }
   renderer.render(scene,camera);
 }

@@ -33,7 +33,9 @@
   .variants button.picked{background:#e8a13a;color:#24303a;border-color:#e8a13a;font-weight:700}
   .loopbtn{margin-top:8px;width:100%;font-size:13px;padding:7px}
   .loopbtn.on{background:#2e7d5b;border-color:#2e7d5b}
-  .stored-meta{color:#a8c8d4;font-size:13px;line-height:1.35;margin:-2px 0 9px}
+  .stored-meta{color:#a8c8d4;font-size:13px;line-height:1.35;margin:-2px 0 4px}
+  .stored-when{color:#e8f4f8;font-size:13px;line-height:1.4;margin:0 0 9px}
+  .stored-when b{color:#e8a13a}
   .stored-wave{display:block;width:100%;height:54px;background:#081e28;
     border:1px solid #ffffff1f;border-radius:9px;margin-bottom:9px}
   .stored-play{width:100%;padding:10px;font-weight:700}
@@ -46,7 +48,7 @@
 <body>
 <header>
   <h1>Sound Lab</h1>
-  <p class="sub">Stored cannon sounds first, then procedural picks. Tap Play to hear a stored file, or a variant to make it your pick.</p>
+  <p class="sub">Stored cannon sounds first, then procedural picks. Tap Play to hear a stored file, or a variant to make it your pick. Specialty sounds play when the ball lands and triggers — not when it is loaded or fired.</p>
   <div class="bar">
     <label>Volume <input id="vol" type="range" min="0" max="100" value="80"></label>
     <button id="muteBtn" data-no-sfx>Mute</button>
@@ -68,12 +70,18 @@ S.sounds.forEach(function(s){
 var loopOn={};
 /* Stored cannon SFX: real WAV files in assets/sfx/, shown with waveforms. */
 var storedSounds=[
-  {id:'rainbow-wild',label:'Rainbow Wild',file:'assets/sfx/rainbow-wild.wav',duration:'1.00s',note:'Specialty ball — matches any color'},
-  {id:'bomb',label:'Bomb',file:'assets/sfx/bomb.wav',duration:'0.90s',note:'Specialty ball — pops a radius'},
-  {id:'star-row',label:'Star Row',file:'assets/sfx/star-row.wav',duration:'0.95s',note:'Specialty ball — clears its row'},
-  {id:'cannon-fire',label:'Cannon Fire',file:'assets/sfx/cannon-fire.wav',duration:'0.75s',note:'Shot launch'},
-  {id:'bubble-pop',label:'Bubble Pop',file:'assets/sfx/bubble-pop.wav',duration:'0.30s',note:'Match pop'},
-  {id:'win',label:'Win',file:'assets/sfx/win.wav',duration:'1.50s',note:'Board cleared'}
+  {id:'rainbow-wild',label:'Rainbow Wild',file:'assets/sfx/rainbow-wild.wav',duration:'1.00s',note:'Specialty ball — matches any color',
+   when:'Plays when the Rainbow ball lands and touches the cluster: it becomes the most common color it is touching, then that match pops. Silent while loaded and while flying.'},
+  {id:'bomb',label:'Bomb',file:'assets/sfx/bomb.wav',duration:'0.90s',note:'Specialty ball — pops a radius',
+   when:'Plays when the Bomb ball lands and goes off where it touches: everything in a radius around that spot pops. Silent while loaded (fuse smoking) and while flying.'},
+  {id:'star-row',label:'Star Row',file:'assets/sfx/star-row.wav',duration:'0.95s',note:'Specialty ball — clears its row',
+   when:'Plays when the Star ball lands and triggers: the whole row it lands in clears. Silent while loaded and while flying.'},
+  {id:'cannon-fire',label:'Cannon Fire',file:'assets/sfx/cannon-fire.wav',duration:'0.75s',note:'Shot launch',
+   when:'Plays the moment you fire — click release on desktop, drag release on touch — as the ball leaves the cannon.'},
+  {id:'bubble-pop',label:'Bubble Pop',file:'assets/sfx/bubble-pop.wav',duration:'0.30s',note:'Match pop',
+   when:'Plays when bubbles actually pop, right after a match of 3+ or a specialty trigger clears them.'},
+  {id:'win',label:'Win',file:'assets/sfx/win.wav',duration:'1.50s',note:'Board cleared',
+   when:'Plays when the last bubble clears and the board is won, with the celebration and win card.'}
 ];
 var storedBuffers={},storedLastPlayed=null;
 function drawWave(canvas,buffer){
@@ -140,6 +148,9 @@ function playStored(item,btn){
     var meta=document.createElement('div');meta.className='stored-meta';
     meta.textContent=item.note+' · '+item.file.split('/').pop();
     card.appendChild(meta);
+    var when=document.createElement('p');when.className='stored-when';
+    when.innerHTML='<b>When it plays:</b> '+item.when;
+    card.appendChild(when);
     var wave=document.createElement('canvas');wave.className='stored-wave';
     wave.setAttribute('aria-label',item.label+' waveform');
     card.appendChild(wave);
