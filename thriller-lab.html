@@ -331,6 +331,94 @@ function updateAmbience(dt){
     if(mo.firefly)mo.mat.opacity=Math.min(1,mo.baseOp*(.55+.45*Math.sin(t*2.2))*(1+endingK*1.2));}
 }
 
+// ---------- fireworks over the bay ----------
+// Rockets rise from behind the dock and burst in the background sky.
+// A few go up when the groove kicks in (Part 1), singles now and then
+// through the dance, and the finale builds to a grand barrage — the
+// epic ending instead of a fade to black (Kyle, Dec 24).
+const FW_MAX=4200;
+const fwPos=new Float32Array(FW_MAX*3),fwCol=new Float32Array(FW_MAX*3);
+const fwVel=new Float32Array(FW_MAX*3),fwLife=new Float32Array(FW_MAX),fwMaxLife=new Float32Array(FW_MAX);
+const fwBase=new Float32Array(FW_MAX*3),fwGrav=new Float32Array(FW_MAX),fwDrag=new Float32Array(FW_MAX);
+let fwHead=0,fwAlive=0;
+const fwGeo=new THREE.BufferGeometry();
+fwGeo.setAttribute('position',new THREE.BufferAttribute(fwPos,3));
+fwGeo.setAttribute('color',new THREE.BufferAttribute(fwCol,3));
+const fwPoints=new THREE.Points(fwGeo,new THREE.PointsMaterial({size:.30,map:glowTex,vertexColors:true,
+  transparent:true,depthWrite:false,alphaTest:.01,blending:THREE.AdditiveBlending,fog:false}));
+fwPoints.frustumCulled=false;scene.add(fwPoints);
+const fwFlash=new THREE.PointLight(0xffe9bd,0,60,1.4);fwFlash.position.set(0,9,-16);scene.add(fwFlash);
+const FW_COLORS=[[1.7,1.15,.35],[1.8,.45,.38],[.4,1.6,1.35],[1.15,.65,1.8],[1.8,.7,1.35],[.65,1.05,1.8],[1.7,1.55,1.1],[.7,1.7,.75]];
+function fwSpawn(x,y,z,vx,vy,vz,life,col,grav,drag){
+  const i=fwHead;fwHead=(fwHead+1)%FW_MAX;
+  fwPos.set([x,y,z],i*3);fwVel.set([vx,vy,vz],i*3);fwBase.set(col,i*3);
+  fwLife[i]=life;fwMaxLife[i]=life;fwGrav[i]=grav;fwDrag[i]=drag;}
+const rockets=[];
+function launchFirework(big=1){
+  const x=(Math.random()-.5)*18,z=-16-Math.random()*5;
+  rockets.push({x,y:-.4,z,vy:6.8+Math.random()*1.6,burstY:4.2+Math.random()*2.1,big,
+    col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)],trail:0});}
+function burstFirework(r){
+  const kind=Math.random();           // sphere / ring / willow
+  const n=Math.round((kind<.55?150:kind<.8?110:90)*r.big);
+  const speed=(kind<.8?3.4:2.5)*(.85+.45*r.big);
+  const ringTilt=Math.random()*Math.PI,ringAxis=Math.random()*Math.PI*2;
+  for(let i=0;i<n;i++){
+    let dx,dy,dz;
+    if(kind>=.55&&kind<.8){            // ring, randomly tilted
+      const a=i/n*Math.PI*2;
+      dx=Math.cos(a);dy=Math.sin(a)*Math.cos(ringTilt);dz=Math.sin(a)*Math.sin(ringTilt);
+      const ca=Math.cos(ringAxis),sa=Math.sin(ringAxis);
+      const rx=dx*ca-dz*sa,rz=dx*sa+dz*ca;dx=rx;dz=rz;
+    }else{                             // sphere shell, slight fill
+      const th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1),rr=.82+.18*Math.random();
+      dx=Math.sin(ph)*Math.cos(th)*rr;dy=Math.cos(ph)*rr;dz=Math.sin(ph)*Math.sin(th)*rr*.55;}
+    const sp=speed*(.9+.2*Math.random());
+    const col=Math.random()<.12?[1.6,1.5,1.3]:r.col;   // white-hot core sparks
+    fwSpawn(r.x,r.y,r.z,dx*sp,dy*sp,dz*sp,
+      kind>=.8?2.6+Math.random()*1.1:1.5+Math.random()*.9,col,
+      kind>=.8?1.15:.55,kind>=.8?.55:.85);}
+  fwFlash.color.setRGB(r.col[0],r.col[1],r.col[2]);
+  fwFlash.position.set(r.x*.6,r.y,-14);
+  fwFlash.intensity=Math.min(160,55*r.big);}
+let fwTimer=2.5,fwQueue=0,fwQueueT=0;
+function updateFireworks(dt){
+  // scheduler: pickup barrage queued by the director, sparse singles
+  // mid-dance, finale rate ramps with endingK to a grand barrage
+  if(begun&&director.part&&director.part!=='thriller_idle'){
+    if(fwQueue>0){fwQueueT-=dt;if(fwQueueT<=0){launchFirework(1.15);fwQueue--;fwQueueT=.45;}}
+    fwTimer-=dt;
+    if(fwTimer<=0){
+      if(director.last){
+        const remain=director.partDur-(performance.now()/1000-director.partStart);
+        if(remain<2.6){launchFirework(1.5);launchFirework(1.25);fwTimer=.16+Math.random()*.12;}
+        else{launchFirework(1+endingK*.6);fwTimer=Math.max(.3,2.3-endingK*2)*(0.7+Math.random()*.6);}
+      }else{launchFirework(.9);fwTimer=6+Math.random()*6;}
+    }
+  }
+  for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];
+    r.y+=r.vy*dt;r.vy-=3.2*dt;r.trail-=dt;
+    if(r.trail<=0){r.trail=.016;
+      fwSpawn(r.x+(Math.random()-.5)*.08,r.y,r.z,(Math.random()-.5)*.3,-.6,(Math.random()-.5)*.3,
+        .5,[1,.8,.45],.2,.9);}
+    if(r.y>=r.burstY||r.vy<1.2){burstFirework(r);rockets.splice(i,1);}}
+  fwAlive=0;
+  for(let i=0;i<FW_MAX;i++){
+    if(fwLife[i]<=0){fwCol[i*3]=fwCol[i*3+1]=fwCol[i*3+2]=0;continue;}
+    fwAlive++;fwLife[i]-=dt;
+    const d=Math.pow(fwDrag[i],dt*3);
+    fwVel[i*3]*=d;fwVel[i*3+2]*=d;fwVel[i*3+1]=fwVel[i*3+1]*d-fwGrav[i]*dt;
+    fwPos[i*3]+=fwVel[i*3]*dt;fwPos[i*3+1]+=fwVel[i*3+1]*dt;fwPos[i*3+2]+=fwVel[i*3+2]*dt;
+    const k=Math.max(0,fwLife[i]/fwMaxLife[i]);
+    const tw=k<.35?(Math.random()<.55?1:.15):1;   // crackle as sparks die
+    const b=Math.min(1,k*1.6)*tw;
+    fwCol[i*3]=fwBase[i*3]*b;fwCol[i*3+1]=fwBase[i*3+1]*b;fwCol[i*3+2]=fwBase[i*3+2]*b;}
+  fwGeo.attributes.position.needsUpdate=true;
+  fwGeo.attributes.color.needsUpdate=true;
+  fwFlash.intensity*=Math.pow(.02,dt);          // fast decay
+  if(fwFlash.intensity<.05)fwFlash.intensity=0;
+}
+
 const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 const loader=new GLTFLoader();loader.setDRACOLoader(draco);
 // enemy pirate ship sailing by behind the dock, through the fog
@@ -530,6 +618,8 @@ const director={part:null,partStart:0,partDur:0,shot:'wide',fade:0,endedOnce:fal
 function directorOnPart({name,dur,last}){
   director.part=name;director.partStart=performance.now()/1000;director.partDur=dur;director.last=last;
   if(name==='thriller_idle')director.cycle++;
+  if(name==='thriller_part_1'){fwQueue=3;fwQueueT=0;}   // groove pickup barrage
+  if(last)fwTimer=Math.min(fwTimer,1.2);                // finale starts promptly
 }
 function updateDirector(){
   if(!director.part)return;
@@ -564,22 +654,17 @@ function updateDirector(){
     s.p[1]+(s.q[1]-s.p[1])*u+Math.sin(ambT*.9)*.015,
     director.center.z+oz);
   camera.lookAt(director.center.x,s.look[1],director.center.z);
-  // ---- fantastic ending: last part, final ~9 seconds ----
+  // ---- epic ending: last part, final ~9 seconds ----
+  // No fade to black (Kyle, Dec 24): torches flare, mist lifts, and
+  // the fireworks build to a grand barrage as the dance ends; the
+  // next cycle's Idle intro starts under the last bursts.
   const remain=director.partDur-t;
   if(director.last){
     endingK=smooth((9-remain)/9);
-    // fade to black over the last 6.5s, fully black before the loop restarts
-    director.fade=smooth((6.5-remain)/5.5);
-    if(director.fade>.98)director.endedOnce=true;
-    music.setLevel(1-director.fade*.88);
-  }else{
-    endingK=0;
-    if(director.part==='thriller_idle'&&director.endedOnce){
-      director.fade=1-smooth(t/2.8);           // fade back in on the new cycle
-      music.setLevel(.12+.88*smooth(t/2.8));
-    }else{director.fade=0;music.setLevel(1);}
-  }
-  fadeEl.style.opacity=director.fade.toFixed(3);
+    if(remain<.1)director.endedOnce=true;
+  }else endingK=0;
+  director.fade=0;music.setLevel(1);
+  fadeEl.style.opacity='0';
 }
 const soundBtn=document.getElementById('sound');
 const playBtn=document.getElementById('play');
@@ -644,8 +729,8 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   // If a blocked autoplay attempt's music slips in late, start the
   // dance with it rather than leaving music playing to an empty deck.
   if(!begun&&music.playing)markBegun();
-  thriller.update(dt);updateAmbience(dt);updateMeteors(dt);updateDirector();renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music,director,camera,timing:TIMING,meteors:meteorState,spawnMeteor,get begun(){return begun;},get started(){return begun;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;}};
+  thriller.update(dt);updateAmbience(dt);updateMeteors(dt);updateDirector();updateFireworks(dt);renderer.render(scene,camera);}
+window.__thrillerLab={thriller,music,director,camera,timing:TIMING,meteors:meteorState,spawnMeteor,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get begun(){return begun;},get started(){return begun;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   if(!begun)await thriller.pose().catch(()=>{});
