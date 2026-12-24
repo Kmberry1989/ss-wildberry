@@ -239,17 +239,35 @@ for(const [x,tz] of [[-3.1,-5.2],[3.95,-5.2],[-3.1,0.4],[3.95,0.4],[-3.1,6.2],[3
     const band=new THREE.Mesh(new THREE.TorusGeometry(.105+i*.033,.013,6,16),
       new THREE.MeshStandardMaterial({color:i%2?0x5d4028:0xc7a15e,roughness:.9}));
     band.rotation.x=Math.PI/2;band.position.y=2.06+i*.12;torch.add(band);}
-  // flame: layered teardrops, animated in updateAmbience
+  // flame: many small red/orange/yellow triangles (Kyle, Dec 24:
+  // smaller triangles, twice as many, all three colours on each
+  // torch) clustered into a teardrop; each shard flickers on its
+  // own in updateAmbience. One merged geometry per torch.
   const flame=new THREE.Group();flame.position.set(0,2.34,0);torch.add(flame);
-  const outer=new THREE.Mesh(new THREE.ConeGeometry(.21,.82,12),
-    new THREE.MeshBasicMaterial({color:0xff7a26,transparent:true,opacity:.82}));
-  outer.position.y=.24;flame.add(outer);
-  const inner=new THREE.Mesh(new THREE.ConeGeometry(.12,.58,10),
-    new THREE.MeshBasicMaterial({color:0xffc63d,transparent:true,opacity:.95}));
-  inner.position.y=.19;flame.add(inner);
-  const core=new THREE.Mesh(new THREE.ConeGeometry(.038,.24,8),
-    new THREE.MeshBasicMaterial({color:0xfff3c4}));
-  core.position.y=.13;flame.add(core);
+  const shardCount=42,shards=[];
+  const fpos=new Float32Array(shardCount*9),fcol=new Float32Array(shardCount*9);
+  const flameCols=[new THREE.Color(0xd92b08),new THREE.Color(0xff6a00),new THREE.Color(0xffc21f)]; // red, orange, yellow
+  let seed=lanterns.length*97+13;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let i=0;i<shardCount;i++){
+    const hFrac=Math.pow(rnd(),.72);                    // denser low in the flame
+    const y=hFrac*.52;                                  // base height in the teardrop
+    const prof=Math.sin(Math.PI*Math.min(1,.16+hFrac*.92)); // wide low, narrow tip
+    const r=.145*prof*Math.sqrt(rnd());
+    const a=rnd()*Math.PI*2;
+    const ci=r<.030?2:(r<.078?1:0);                    // yellow core, orange mid, red edge
+    const col=flameCols[(ci+(rnd()<.18?1:0))%3];
+    shards.push({x:Math.cos(a)*r,z:Math.sin(a)*r,y,a,
+      w:.030+rnd()*.030,                               // small triangles
+      h:(.15+rnd()*.15)*(1-hFrac*.42),
+      lean:.25+rnd()*.75,phase:rnd()*Math.PI*2,speed:7+rnd()*9});
+    for(let v=0;v<3;v++){fcol.set([col.r,col.g,col.b],(i*3+v)*3);}
+  }
+  const fgeo=new THREE.BufferGeometry();
+  fgeo.setAttribute('position',new THREE.BufferAttribute(fpos,3).setUsage(THREE.DynamicDrawUsage));
+  fgeo.setAttribute('color',new THREE.BufferAttribute(fcol,3));
+  const flameMesh=new THREE.Mesh(fgeo,new THREE.MeshBasicMaterial({vertexColors:true,
+    transparent:true,opacity:.96,side:THREE.DoubleSide,depthWrite:false,fog:false}));
+  flameMesh.frustumCulled=false;flame.add(flameMesh);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:.6,depthWrite:false}));
   glow.scale.set(2.5,2.5,1);glow.position.set(x,2.62,tz);scene.add(glow);
   const pt=new THREE.PointLight(0xff9a3d,11,10,1.8);pt.position.set(x,2.58,tz);scene.add(pt);
@@ -259,7 +277,7 @@ for(const [x,tz] of [[-3.1,-5.2],[3.95,-5.2],[-3.1,0.4],[3.95,0.4],[-3.1,6.2],[3
   const sparks=new THREE.Points(sgeo,new THREE.PointsMaterial({color:0xffb36b,size:.045,map:glowTex,
     transparent:true,opacity:.9,depthWrite:false,alphaTest:.01,blending:THREE.AdditiveBlending}));
   sparks.position.set(x,2.52,tz);scene.add(sparks);
-  lanterns.push({pt,glow,flame,outer,sparks,sn,phase:Math.random()*7});}
+  lanterns.push({pt,glow,flame,flameMesh,shards,sparks,sn,phase:Math.random()*7});}
 const deck=new THREE.Mesh(new THREE.BoxGeometry(16,.35,14.5),new THREE.MeshStandardMaterial({color:0x5f3f27,roughness:.78}));
 deck.position.set(0,-.18,0.2);deck.receiveShadow=true;scene.add(deck);
 for(let i=-15;i<=15;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,14.3),new THREE.MeshStandardMaterial({color:0x52351f}));p.position.set(i*.5,.006,0.2);scene.add(p);}
@@ -541,7 +559,21 @@ function updateAmbience(dt){
     const gs=2.5*(1+endingK*.9);L.glow.scale.set(gs,gs,1);
     L.flame.scale.set((1.08-f*.16)*(1+endingK*.35),(0.92+.22*Math.sin(t*11+L.phase)+.10*Math.sin(t*27+L.phase*3))*(1+endingK*1.15),1);
     L.flame.rotation.z=.10*Math.sin(t*6.3+L.phase)+.05*Math.sin(t*15+L.phase*2);
-    L.outer.material.opacity=.68+.22*f;
+    L.flameMesh.material.opacity=.82+.16*f;
+    { // per-shard flicker: sway grows with height, tips dance
+      const fp=L.flameMesh.geometry.attributes.position.array;
+      for(let i=0;i<L.shards.length;i++){const sh=L.shards[i];
+        const fl=.82+.30*Math.sin(t*sh.speed+sh.phase)+.12*Math.sin(t*sh.speed*2.7+sh.phase*3);
+        const sway=Math.sin(t*5.2+sh.phase+L.phase)*(.012+sh.y*.075);
+        const swayZ=Math.cos(t*4.4+sh.phase*1.7+L.phase)*(.010+sh.y*.060);
+        const tx=-Math.sin(sh.a),tz=Math.cos(sh.a);       // tangent = triangle base direction
+        const bx=sh.x+sway*.35,bz=sh.z+swayZ*.35;
+        const tipX=sh.x+Math.cos(sh.a)*sh.lean*.045+sway;
+        const tipZ=sh.z+Math.sin(sh.a)*sh.lean*.045+swayZ;
+        fp.set([bx-tx*sh.w,sh.y,bz-tz*sh.w,
+                bx+tx*sh.w,sh.y,bz+tz*sh.w,
+                tipX,sh.y+sh.h*fl,tipZ],i*9);}
+      L.flameMesh.geometry.attributes.position.needsUpdate=true;}
     const sp=L.sparks.geometry.attributes.position.array;
     for(let i=0;i<L.sn;i++){const life=((t*.45+i/L.sn+L.phase)%1);
       sp[i*3]=Math.sin(i*7.3+t*2)*.09*(1+life*2);
