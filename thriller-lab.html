@@ -760,7 +760,7 @@ async function loadClip(file){
   clipCache[file]=entry;return entry;
 }
 
-const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:HOME_Z,banner:false,background:true,rootTravel:true,aliveEnding:true});
+const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:HOME_Z,banner:false,background:true,rootTravel:true,aliveCast:true});
 const music=createThrillerMusic();
 // ---------- camera director: cuts between everybody and the main three ----------
 // Main row Mom -1.7 / Son 0 / Bonus Daughter 1.7 at z HOME_Z; background
@@ -799,6 +799,7 @@ function shotPresets(){
 }
 // cuts per part: [fraction of part, shot]
 const CUT_PLAN={
+  alive_intro:    [[0,'wide'],[.45,'duoLeft'],[.75,'son']],
   thriller_idle:  [[0,'wide'],[.55,'son']],
   thriller_part_1:[[0,'wideLow'],[.24,'mom'],[.47,'wide'],[.70,'bonus'],[.88,'duoLeft']],
   thriller_part_2:[[0,'son'],[.30,'wideHigh'],[.58,'duoRight'],[.82,'wide']],
@@ -809,7 +810,7 @@ const CUT_PLAN={
 const director={part:null,partStart:0,partDur:0,shot:'wide',endedOnce:false,cycle:0,center:null,centerShot:null};
 function directorOnPart({name,dur,last}){
   director.part=name;director.partStart=performance.now()/1000;director.partDur=dur;director.last=last;
-  if(name==='thriller_idle')director.cycle++;
+  if(name==='alive_intro'||name==='thriller_idle')director.cycle++;
   if(name==='thriller_part_1'){fwQueue=3;fwQueueT=0;}   // groove pickup barrage
   if(last)fwTimer=Math.min(fwTimer,1.2);                // finale starts promptly
 }
@@ -871,9 +872,9 @@ let begun=false,beginning=false,userMuted=false,danceGen=0,currentPart=null,part
 let readyResolve;const ready=new Promise(r=>readyResolve=r);
 // Dance-to-music timing (MIDI is 120 BPM): the song opens with sparse
 // chords at 0 / 4.07 / 8.13 / 12.20s and the groove kicks in at 16.248s.
-// The skeletons stay in Thriller Idle for that whole intro — four Idle
-// loops time-scaled to fill it, one per chord — so Part 1 lands exactly
-// on the groove. Each part is then time-scaled a hair to an exact beat
+// The alive cast animates casually (a different animation each) for
+// that whole intro, then transforms into skeleton selves so Part 1
+// lands exactly on the groove. Each part is then time-scaled a hair to an exact beat
 // count (60/38/51/74.5 beats) so every part starts on the beat and the
 // full cycle is 128s (64 bars), lining the next Idle intro up with the
 // music again.
@@ -882,21 +883,15 @@ const ALIVE_SECONDS=14;
 async function danceLoop(gen,firstIdleSeconds){
   let idleSeconds=firstIdleSeconds;
   while(gen===danceGen){
-    await thriller.play({idleSeconds,idleLoops:TIMING.idleLoops,bpm:TIMING.bpm,beatCounts:TIMING.beatCounts,syncNow:()=>music.position,onPart:info=>{currentPart=info.name;partStartedAt=music.position;directorOnPart(info);}});
+    // Structure (Kyle, Dec 24): alive casual intro -> transform into
+    // skeleton selves when the music picks up -> Parts 1-4 -> epic
+    // ending transform back alive, song stops, casual animations.
+    await thriller.play({idleSeconds,idleLoops:TIMING.idleLoops,bpm:TIMING.bpm,beatCounts:TIMING.beatCounts,endingSeconds:ALIVE_SECONDS,
+      syncNow:()=>music.position,
+      onEnding:()=>{aliveEnding=true;music.stop();music.setLevel(1);reflectSound();},
+      onPart:info=>{currentPart=info.name;partStartedAt=music.position;if(info.name==='alive_intro')aliveEnding=false;directorOnPart(info);}});
     if(gen!==danceGen)break;
-    // Very end: song stops, whole cast transforms alive and idles
-    // casually (a different animation each), then the loop restarts.
-    aliveEnding=true;
-    music.stop();music.setLevel(1);reflectSound();
-    currentPart='alive_ending';
-    directorOnPart({name:'alive_ending',dur:ALIVE_SECONDS,last:false});
-    await thriller.transformAlive();
-    const holdUntil=performance.now()+ALIVE_SECONDS*1000;
-    while(gen===danceGen&&performance.now()<holdUntil)
-      await new Promise(r=>setTimeout(r,100));
     aliveEnding=false;
-    if(gen!==danceGen)break;
-    thriller.skip();
     if(!userMuted){await music.start().catch(()=>{});reflectSound();}
     idleSeconds=Math.max(0.5,TIMING.grooveAt-music.position);
   }

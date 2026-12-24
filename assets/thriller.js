@@ -13,6 +13,18 @@ const SKELETONS = [
   ['skeleton_kyle', 0, 1.78],
   ['skeleton_rochelle', 1.7, 1.66],
 ];
+// Alive counterparts + a different casual clip for each (Thriller page
+// structure, Kyle Dec 24): alive cast casual in the intro, transform
+// into skeleton selves when the groove picks up, transform back alive
+// at the epic ending while the song stops.
+const ALIVE = {
+  'players/skeleton_vickie': ['players/player_vickie', 'assets/animations/clap.glb'],
+  'players/skeleton_kyle': ['players/player_kyle', 'assets/animations/library/mixamo-new/standing_thumbs_up.glb'],
+  'players/skeleton_rochelle': ['players/player_rochelle', 'assets/animations/wave.glb'],
+  'npc/skeleton_edward': ['npc/edward', 'assets/animations/library/mixamo-new/quick_informal_bow.glb'],
+  'npc/skeleton_pirate_1': ['npc/pirate_1', 'assets/animations/laugh.glb'],
+  'npc/skeleton_tribal': ['npc/tribal_1', 'assets/animations/library/mixamo-new/salute.glb'],
+};
 // Background dancers (Thriller page): file, x, height, seconds of phase
 // offset into each part. Kyle: no real delay, very slight at most, and
 // they fill the space between the main three — Edward in the Mom/Son
@@ -22,18 +34,6 @@ const BACKGROUND = [
   ['npc/skeleton_edward', -0.85, 1.74, 0.02],
   ['npc/skeleton_pirate_1', 0.85, 1.72, 0.04],
   ['npc/skeleton_tribal', 2.55, 1.70, 0.06],
-];
-// Alive counterparts for the very end (Kyle, Dec 24): the whole cast
-// transforms back to life, the song stops, and each one idles
-// casually with a different animation. Order matches the cast:
-// Mom, Son, Bonus Daughter, Edward, Pirate, Tribal.
-const ALIVE = [
-  ['players/player_vickie', 'assets/animations/clap.glb', 'clap'],
-  ['players/player_kyle', 'assets/animations/library/mixamo-new/standing_thumbs_up.glb', 'thumbs up'],
-  ['players/player_rochelle', 'assets/animations/wave.glb', 'wave'],
-  ['npc/edward', 'assets/animations/library/mixamo-new/quick_informal_bow.glb', 'bow'],
-  ['npc/pirate_1', 'assets/animations/laugh.glb', 'laugh'],
-  ['npc/tribal_1', 'assets/animations/library/mixamo-new/salute.glb', 'salute'],
 ];
 
 // Full original travel (Kyle, Dec 24): the reconverted clips preserve
@@ -46,12 +46,12 @@ const ALIVE = [
 // Cannon/Sword celebrations leave rootTravel off and their retarget
 // pins hips X/Z, so those dances stay in place.
 
-export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false, rootTravel = false, aliveEnding = false }) {
+export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false, rootTravel = false, aliveCast = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
-  let actors = null, aliveActors = null, building = null, active = false, token = 0, resolveDone = null;
-  let aliveActive = false, transformT = 99; const transformFx = [];
+  let actors = null, building = null, active = false, waiting = false, token = 0, resolveDone = null;
+  const bursts = [];
   let banner = null;
 
   function ensureBanner() {
@@ -76,7 +76,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
       const cast = SKELETONS.map(([file, x0, h0]) => ({ file: 'players/' + file, x0, h0, dz: 0, offset: 0 }));
       if (background) for (const [file, x0, h0, offset] of BACKGROUND)
         cast.push({ file, x0, h0, dz: -1.25, offset });
-      for (const { file, x0, h0, dz, offset } of cast) { const x = x0 / 1.7 * spread, height = h0 * heightScale;
+      async function loadForm(file, x, height, dz, offset) {
         const gltf = await loader.loadAsync('./assets/library/characters/' + file + '.glb');
         const model = gltf.scene;
         forceOpaque(model);
@@ -94,7 +94,17 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         model.traverse(o => { if (!hips && o.isBone && /hips$/i.test(o.name)) hips = o; });
         group.updateMatrixWorld(true);
         const homeHips = hips ? hips.getWorldPosition(new THREE.Vector3()) : wrap.position.clone();
-        list.push({ wrap, model, hips, homeHips, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null, offset, home: wrap.position.clone(), part: null, partDur: 0, carryEnds: {} });
+        return { file, wrap, model, hips, homeHips, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null, home: wrap.position.clone() };
+      }
+      for (const { file, x0, h0, dz, offset } of cast) { const x = x0 / 1.7 * spread, height = h0 * heightScale;
+        const skel = await loadForm(file, x, height, dz, offset);
+        const actor = { ...skel, skeleton: skel, alive: null, form: 'skeleton', offset, part: null, partDur: 0, carryEnds: {}, transformT: 1 };
+        if (aliveCast && ALIVE[file]) {
+          actor.alive = await loadForm(ALIVE[file][0], x, height, dz, offset);
+          actor.alive.casualPath = ALIVE[file][1];
+          actor.alive.wrap.visible = false;
+        }
+        list.push(actor);
       }
       // Preload + retarget every part for every skeleton (no T-pose, no hitch mid-dance).
       for (const actor of list) {
@@ -102,6 +112,19 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
           const entry = await loadClip(clipPath(name));
           const clip = entry && retargetClip(actor.model, actor.rest, entry);
           if (clip) actor.actions[name] = actor.mixer.clipAction(clip);
+        }
+      }
+      if (aliveCast) for (const actor of list) {
+        if (!actor.alive) continue;
+        const entry = await loadClip(actor.alive.casualPath);
+        const clip = entry && retargetClip(actor.alive.model, actor.alive.rest, entry);
+        if (clip) {
+          // Casual clips stay in place: pin hips X/Z to the first frame.
+          const track = clip.tracks.find(t => /hips\.position$/i.test(t.name));
+          if (track) for (let k = 0; k < track.values.length; k += 3) {
+            track.values[k] = track.values[0]; track.values[k + 2] = track.values[2];
+          }
+          actor.alive.actions.casual = actor.alive.mixer.clipAction(clip);
         }
       }
       if (rootTravel) {
@@ -127,56 +150,6 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
           }
         }
       }
-      if (aliveEnding) {
-        // Preload the alive cast hidden, standing at the same home
-        // spots; transformAlive() moves each one to wherever their
-        // skeleton finished the dance and swaps them in.
-        aliveActors = [];
-        for (let i = 0; i < list.length && i < ALIVE.length; i++) {
-          const [file, clipFile, clipName] = ALIVE[i];
-          const home = list[i].home;
-          const gltf = await loader.loadAsync('./assets/library/characters/' + file + '.glb');
-          const model = gltf.scene;
-          forceOpaque(model);
-          model.traverse(o => { if (/sword/i.test(o.name || '')) o.visible = false; });
-          if (list[i].offset) model.traverse(o => { if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material];
-            for (const m of ms) if (m.color) m.color.multiply(new THREE.Color(0.82, 0.86, 1.0)); } });
-          model.traverse(o => { if (o.isMesh) o.castShadow = true; });
-          const height = (i < SKELETONS.length ? SKELETONS[i][2] : BACKGROUND[i - SKELETONS.length][2]) * heightScale;
-          const wrap = normalize(model, height);
-          wrap.position.copy(home);
-          wrap.visible = false;
-          group.add(wrap);
-          const entry = await loadClip(clipFile);
-          const clip = entry && retargetClip(model, snapshotRest(model), entry);
-          const mixer = new THREE.AnimationMixer(model);
-          let action = null;
-          if (clip) {
-            // Casual clips stay in place: pin hips X/Z to the first
-            // frame so nobody drifts off their spot while idling.
-            const track = clip.tracks.find(t => /hips\.position$/i.test(t.name));
-            if (track) for (let k = 0; k < track.values.length; k += 3) {
-              track.values[k] = track.values[0]; track.values[k + 2] = track.values[2];
-            }
-            action = mixer.clipAction(clip);
-            action.setLoop(THREE.LoopRepeat, Infinity);
-          }
-          aliveActors.push({ wrap, model, mixer, action, clipName, file, home: home.clone() });
-        }
-        // Golden burst rings + flash for the transformation moment.
-        for (let i = 0; i < aliveActors.length; i++) {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 8, 40),
-            new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0 }));
-          ring.rotation.x = Math.PI / 2;
-          ring.visible = false;
-          group.add(ring);
-          transformFx.push(ring);
-        }
-        const flash = new THREE.PointLight(0xffe2a8, 0, 14, 1.6);
-        flash.position.set(0.4, 2.2, z + 2.5);
-        group.add(flash);
-        transformFx.flash = flash;
-      }
       actors = list;
       return list;
     })();
@@ -185,6 +158,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
 
   function playPart(actor, name, speed = 1, { loop = false, fade = 0.35 } = {}) {
     actor.part = name;
+    if (actor.alive) { actor.form = 'skeleton'; actor.skeleton.wrap.visible = true; actor.alive.wrap.visible = false; }
     const action = actor.actions[name];
     if (!action) return 0;
     action.reset();
@@ -208,17 +182,75 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     return actor.partDur;
   }
 
+  function burstAt(pos, color = 0xffe2a8) {
+    // Soft mist/glow burst covering the swap — no fade to black.
+    if (!burstAt.tex) {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const rg = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+      rg.addColorStop(0, 'rgba(255,244,214,1)'); rg.addColorStop(.4, 'rgba(230,235,255,.55)'); rg.addColorStop(1, 'rgba(230,235,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+      burstAt.tex = new THREE.CanvasTexture(c);
+    }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: burstAt.tex, color, transparent: true, opacity: .72, depthWrite: false }));
+    sp.position.copy(pos); sp.position.y = Math.max(.8, pos.y);
+    sp.scale.set(.6, .6, 1); group.add(sp);
+    bursts.push({ sp, t: 0 });
+  }
+  function playCasual(actor, index = 0) {
+    if (!actor.alive) return 0;
+    actor.part = 'casual';
+    actor.form = 'alive';
+    actor.skeleton.wrap.visible = false;
+    actor.alive.wrap.visible = true;
+    const action = actor.alive.actions.casual;
+    if (!action) return 0;
+    action.reset(); action.paused = false; action.timeScale = 1;
+    action.setLoop(THREE.LoopRepeat, Infinity); action.clampWhenFinished = false;
+    const dur = action.getClip().duration;
+    action.time = (index * 0.83 + actor.offset) % dur; // desync the cast
+    action.fadeIn(.3).play();
+    if (actor.alive.active && actor.alive.active !== action) actor.alive.active.fadeOut(.3);
+    actor.alive.active = action;
+    return dur;
+  }
+  // Swap every cast member between alive and skeleton form in place.
+  // Ending swap carries the dance travel into the alive wrap so nobody
+  // snaps back to formation; intro swap starts the dance from home.
+  function transform(form) {
+    for (const actor of actors || []) {
+      if (!actor.alive || actor.form === form) continue;
+      const from = form === 'alive' ? actor.skeleton : actor.alive;
+      const to = form === 'alive' ? actor.alive : actor.skeleton;
+      group.updateMatrixWorld(true);
+      const hipsPos = from.hips ? from.hips.getWorldPosition(new THREE.Vector3()) : from.wrap.position.clone();
+      if (form === 'alive') {
+        to.wrap.position.set(
+          to.home.x + (hipsPos.x - from.homeHips.x),
+          to.home.y,
+          to.home.z + (hipsPos.z - from.homeHips.z));
+      } else {
+        to.wrap.position.copy(to.home);
+      }
+      from.wrap.visible = false;
+      to.wrap.visible = true;
+      actor.form = form;
+      actor.transformT = 0;
+      burstAt(hipsPos, form === 'alive' ? 0xffd98a : 0xbdd2f2);
+    }
+  }
+
   function finish() {
     if (!active) return;
     active = false;
     token++;
     group.visible = false;
     if (banner) banner.style.display = 'none';
-    aliveActive = false;
-    for (const a of actors || []) { a.mixer.stopAllAction(); a.active = null; a.wrap.position.copy(a.home); a.wrap.visible = true; }
-    for (const a of aliveActors || []) { a.mixer.stopAllAction(); a.wrap.visible = false; a.wrap.scale.setScalar(1); }
-    for (const ring of transformFx) ring.visible = false;
-    if (transformFx.flash) transformFx.flash.intensity = 0;
+    waiting = false;
+    for (const a of actors || []) {
+      a.mixer.stopAllAction(); a.active = null; a.wrap.position.copy(a.home); a.wrap.scale.setScalar(1);
+      if (a.alive) { a.alive.mixer.stopAllAction(); a.alive.active = null; a.alive.wrap.position.copy(a.alive.home); a.alive.wrap.scale.setScalar(1); a.alive.wrap.visible = false; a.skeleton.wrap.visible = true; a.form = 'skeleton'; }
+    }
     if (resolveDone) { const r = resolveDone; resolveDone = null; r(); }
   }
   function skip() { finish(); }
@@ -228,13 +260,10 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
   // long (idleLoops passes, gently time-scaled) so Part 1 can land on a
   // musical cue; beatCounts + bpm time-scale each dance part to an exact
   // number of beats so every part starts on the beat.
-  async function play({ only = null, speed = 1, idleSeconds = 0, idleLoops = 4, bpm = 0, beatCounts = null, onPart = null, syncNow = null } = {}) {
+  async function play({ only = null, speed = 1, idleSeconds = 0, idleLoops = 4, bpm = 0, beatCounts = null, onPart = null, syncNow = null, endingSeconds = 12, onTransform = null, onEnding = null } = {}) {
     const list = await build();
     if (!list.length || !list[0].actions.thriller_part_1) return;
-    active = true;
-    aliveActive = false;
-    for (const a of list) a.wrap.visible = true;
-    for (const a of aliveActors || []) { a.mixer.stopAllAction(); a.wrap.visible = false; }
+    active = true; waiting = false;
     const my = ++token;
     group.visible = true;
     if (showBanner) ensureBanner().style.display = 'block';
@@ -260,7 +289,24 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
       }
     };
     (async () => {
-      const sequence = PARTS.map((p, i) => [...p, i]).filter(p => !only || p[0] === only);
+      const structured = aliveCast && !only;
+      if (structured) {
+        // Alive intro: whole cast casual, each a different animation,
+        // for the music intro. When the groove picks up they transform
+        // into their skeleton selves and Part 1 lands on the beat.
+        for (const actor of list) { actor.alive.wrap.position.copy(actor.alive.home); }
+        transform('alive');
+        list.forEach((actor, i) => playCasual(actor, i));
+        const introDur = idleSeconds > 0 ? idleSeconds : 8;
+        if (onPart) onPart({ name: 'alive_intro', label: 'Alive Intro', dur: introDur, index: 0, total: 6, last: false });
+        elapsedTarget += introDur;
+        if (syncNow) await waitUntil(elapsedTarget);
+        else await new Promise(r => setTimeout(r, introDur * 1000));
+        if (!active || token !== my) return;
+        transform('skeleton');
+        if (onTransform) onTransform('skeleton');
+      }
+      const sequence = PARTS.map((p, i) => [...p, i]).filter(p => structured ? p[2] > 0 : (!only || p[0] === only));
       for (let pi = 0; pi < sequence.length; pi++) {
         const [name, label, index] = sequence[pi];
         if (!active || token !== my) return;
@@ -292,75 +338,57 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         if (synced && syncNow) await waitUntil(elapsedTarget);
         else await new Promise(r => setTimeout(r, Math.max(0, dur * 1000 - (synced ? 0 : 300))));
       }
+      if (structured && active && token === my) {
+        // Epic ending, no fade: transform back alive where the dance
+        // ended, song stops (page callback), casual different
+        // animations each while the finale ambience plays out.
+        transform('alive');
+        if (onTransform) onTransform('alive');
+        if (onEnding) onEnding();
+        list.forEach((actor, i) => playCasual(actor, i));
+        if (onPart) onPart({ name: 'alive_ending', label: 'Alive Ending', dur: endingSeconds, index: 5, total: 6, last: false });
+        const endAt = performance.now() + endingSeconds * 1000;
+        while (active && token === my && performance.now() < endAt)
+          await new Promise(r => setTimeout(r, Math.min(100, Math.max(5, endAt - performance.now()))));
+      }
       if (active && token === my) finish();
     })();
     return done;
   }
 
   function update(dt) {
-    if (!active || !actors) return;
-    if (aliveActive) {
-      transformT += dt;
-      const k = Math.min(1, transformT / 0.55);
-      const pop = 0.82 + 0.26 * Math.sin(k * Math.PI * 0.72) + 0.10 * k; // overshoot, settle at 1
-      (aliveActors || []).forEach((a, i) => {
-        a.mixer.update(dt);
-        a.wrap.scale.setScalar(transformT < 0.55 ? pop : 1);
-        const ring = transformFx[i];
-        if (ring) {
-          const rk = Math.min(1, Math.max(0, (transformT - i * 0.05) / 0.9));
-          ring.visible = rk > 0 && rk < 1;
-          ring.position.set(a.wrap.position.x, 0.06 + rk * 1.5, a.wrap.position.z);
-          const rs = 0.5 + rk * 1.7;
-          ring.scale.set(rs, rs, 1);
-          ring.material.opacity = 0.95 * (1 - rk);
-        }
-      });
-      if (transformFx.flash) transformFx.flash.intensity = 60 * Math.max(0, 1 - transformT / 0.8);
-      return;
-    }
-    for (const a of actors) a.mixer.update(dt);
-  }
-
-  // The very end: skeletons transform into their alive counterparts
-  // right where the dance finished, each settling into a different
-  // casual animation. The caller stops the song; this holds until
-  // skip()/play() resets the cast for the next cycle.
-  async function transformAlive() {
-    const list = await build();
-    if (!aliveActors || !aliveActors.length) return false;
-    group.visible = true;
-    active = true;
-    aliveActive = true;
-    transformT = 0;
-    list.forEach((skel, i) => {
-      const alive = aliveActors[i];
-      if (!alive) return;
-      const h = hipsWorld(skel);
-      alive.wrap.position.set(
-        alive.home.x + (h.x - skel.homeHips.x),
-        alive.home.y,
-        alive.home.z + (h.z - skel.homeHips.z));
-      skel.mixer.stopAllAction();
-      skel.active = null;
-      skel.wrap.visible = false;
-      alive.wrap.visible = true;
-      if (alive.action) {
-        alive.action.reset();
-        alive.action.time = (i * 0.37) % Math.max(0.1, alive.action.getClip().duration);
-        alive.action.fadeIn(0.25).play();
+    if ((!active && !waiting) || !actors) return;
+    for (const a of actors) {
+      const cur = a.form === 'alive' && a.alive ? a.alive : a.skeleton;
+      cur.mixer.update(dt);
+      if (a.transformT < 1) {
+        a.transformT = Math.min(1, a.transformT + dt / .55);
+        cur.wrap.scale.setScalar(1 + .16 * Math.sin(Math.PI * a.transformT));
+        if (a.transformT >= 1) cur.wrap.scale.setScalar(1);
       }
-      alive.mixer.update(0);
-    });
-    return true;
+    }
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i]; b.t += dt / .9;
+      const k = Math.min(1, b.t);
+      const sc = .6 + 2.1 * k;
+      b.sp.scale.set(sc, sc * 1.25, 1);
+      b.sp.material.opacity = .72 * (1 - k);
+      if (b.t >= 1) { group.remove(b.sp); b.sp.material.dispose(); bursts.splice(i, 1); }
+    }
   }
 
-  // Show the crew frozen in the opening Thriller Idle pose, waiting to
-  // start (no T-pose). play() takes over from here.
+  // Waiting to start (no T-pose): alive cast casual behind the play
+  // button on the Thriller page; skeleton Idle pose in celebrations.
   async function pose() {
     const list = await build();
     if (!list.length) return;
     group.visible = true;
+    if (aliveCast) {
+      waiting = true;
+      transform('alive');
+      list.forEach((actor, i) => playCasual(actor, i));
+      return;
+    }
     for (const actor of list) {
       const action = actor.actions.thriller_idle;
       if (!action) continue;
@@ -374,9 +402,11 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     }
   }
 
+  function current(actor) { return actor.form === 'alive' && actor.alive ? actor.alive : actor.skeleton; }
   function hipsWorld(actor) {
     group.updateMatrixWorld(true);
-    return actor.hips ? actor.hips.getWorldPosition(new THREE.Vector3()) : actor.wrap.position.clone();
+    const cur = current(actor);
+    return cur.hips ? cur.hips.getWorldPosition(new THREE.Vector3()) : cur.wrap.position.clone();
   }
   // How far the formation has travelled from its home spots, in world
   // units — the camera director follows this so framing holds while
@@ -384,15 +414,15 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
   function travelOffset() {
     if (!actors || !actors.length) return { x: 0, z: 0 };
     let x = 0, z = 0;
-    for (const a of actors) { const h = hipsWorld(a); x += h.x - a.homeHips.x; z += h.z - a.homeHips.z; }
+    for (const a of actors) { const h = hipsWorld(a), cur = current(a); x += h.x - cur.homeHips.x; z += h.z - cur.homeHips.z; }
     return { x: x / actors.length, z: z / actors.length };
   }
   function actorTravel(i) {
     const a = actors && actors[i];
     if (!a) return { x: 0, z: 0 };
-    const h = hipsWorld(a);
-    return { x: h.x - a.homeHips.x, z: h.z - a.homeHips.z };
+    const h = hipsWorld(a), cur = current(a);
+    return { x: h.x - cur.homeHips.x, z: h.z - cur.homeHips.z };
   }
 
-  return { play, skip, update, pose, transformAlive, travelOffset, actorTravel, get aliveActive() { return aliveActive; }, aliveState() { return (aliveActors || []).map(a => ({ file: a.file, clip: a.clipName, visible: a.wrap.visible, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), time: a.action ? +a.action.time.toFixed(3) : null })); }, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { if (aliveActive && aliveActors) return aliveActors.map(a => ({ part: 'alive_ending', offset: 0, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), homeX: +a.home.x.toFixed(3), homeZ: +a.home.z.toFixed(3), hipsX: +a.wrap.position.x.toFixed(3), hipsY: 0.85, hipsZ: +a.wrap.position.z.toFixed(3), travelX: +(a.wrap.position.x - a.home.x).toFixed(3), travelZ: +(a.wrap.position.z - a.home.z).toFixed(3) })); return (actors || []).map(a => { const h = hipsWorld(a); return { part: a.part, offset: a.offset, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), homeX: +a.home.x.toFixed(3), homeZ: +a.home.z.toFixed(3), hipsX: +h.x.toFixed(3), hipsY: +h.y.toFixed(3), hipsZ: +h.z.toFixed(3), travelX: +(h.x - a.homeHips.x).toFixed(3), travelZ: +(h.z - a.homeHips.z).toFixed(3) }; }); }, parts: PARTS.map(p => p[1]) };
+  return { play, skip, update, pose, transform, travelOffset, actorTravel, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => { const h = hipsWorld(a), cur = current(a); return { part: a.part, form: a.form, file: cur.file, offset: a.offset, x: +cur.wrap.position.x.toFixed(3), z: +cur.wrap.position.z.toFixed(3), homeX: +cur.home.x.toFixed(3), homeZ: +cur.home.z.toFixed(3), hipsX: +h.x.toFixed(3), hipsY: +h.y.toFixed(3), hipsZ: +h.z.toFixed(3), travelX: +(h.x - cur.homeHips.x).toFixed(3), travelZ: +(h.z - cur.homeHips.z).toFixed(3) }; }); }, parts: PARTS.map(p => p[1]) };
 }
