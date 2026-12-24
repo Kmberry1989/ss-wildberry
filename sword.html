@@ -13,9 +13,27 @@ canvas{display:block}
 #title{font-size:clamp(19px,4.5vw,27px);font-weight:bold;color:#5b3a1e}
 #sub{font-size:clamp(13px,3vw,16px);color:#4d6a76}
 #score{font-size:clamp(17px,4vw,23px);font-weight:bold;color:#5b3a1e;line-height:1.35}
-#prompt{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;pointer-events:none;
-  background:#17323fd9;color:#fff8e6;border:3px solid #e8a33d;border-radius:999px;padding:16px 34px;
-  font-size:clamp(24px,6vw,36px);font-weight:bold;text-align:center;min-width:min(78vw,430px)}
+#prompt{position:fixed;left:50%;bottom:calc(164px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;cursor:pointer;
+  background:#17323fd9;color:#fff8e6;border:3px solid #e8a33d;border-radius:999px;padding:13px 30px;font-family:Georgia,serif;
+  font-size:clamp(22px,5.5vw,34px);font-weight:bold;text-align:center;min-width:min(84vw,520px)}
+#pads{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:min(96vw,780px)}
+.pad{min-height:118px;border:4px solid #fff8e6;border-radius:22px;color:#fff;font-family:Georgia,serif;cursor:pointer;
+  font-size:clamp(21px,5vw,30px);font-weight:bold;line-height:1.15;box-shadow:0 6px 0 #17323f66;transition:transform .12s,filter .12s,opacity .12s}
+.pad small{display:block;font-size:34px;line-height:1}
+.pad:active{transform:translateY(4px)}
+.pad[data-dir=high]{background:#c94f6d}.pad[data-dir=low]{background:#2e7d6b}
+.pad[data-dir=left]{background:#3867b8}.pad[data-dir=right]{background:#d9822b}
+.pad.flash{filter:brightness(1.55);transform:scale(1.06)}
+.pad.good{outline:6px solid #ffd166}
+#pads.waiting .pad{opacity:.55;pointer-events:none}
+#moveBadge{position:fixed;left:50%;top:19%;transform:translateX(-50%) scale(.8);z-index:6;pointer-events:none;opacity:0;
+  color:#fff;border:4px solid #fff8e6;border-radius:999px;padding:10px 34px;font-size:clamp(30px,7vw,46px);font-weight:bold;
+  transition:opacity .15s,transform .15s;text-shadow:0 2px 3px #0006}
+#moveBadge.show{opacity:1;transform:translateX(-50%) scale(1)}
+@media(max-width:560px){#prompt{bottom:calc(142px + env(safe-area-inset-bottom));padding:10px 16px}
+#pads{gap:8px}.pad{min-height:104px;border-width:3px}.pad small{font-size:28px}
+#hud{padding:8px}.panel{padding:6px 10px}}
 #prompt.pulse{animation:p .55s ease-in-out infinite alternate}
 @keyframes p{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
 #stars{font-size:clamp(20px,5vw,28px);letter-spacing:5px;color:#e8a33d}
@@ -25,10 +43,17 @@ canvas{display:block}
 </head><body>
 <div id="stage"></div>
 <div id="hud">
-  <div class="panel"><div id="title">Pirate Sword Play</div><div id="sub">Tap anywhere. Friendly fencing, nobody gets hurt.</div></div>
+  <div class="panel"><div id="title">Pirate Sword Play</div><div id="sub">Watch the pirate, then tap the same moves. No hurry.</div></div>
   <div class="panel"><div id="score">Round 1 · 0 coins</div><div id="stars">☆☆☆☆☆</div></div>
 </div>
-<div id="prompt">Get ready…</div>
+<button id="prompt">Get ready…</button>
+<div id="moveBadge"></div>
+<div id="pads" class="waiting">
+  <button class="pad" data-dir="high"><small>▲</small>High</button>
+  <button class="pad" data-dir="low"><small>▼</small>Low</button>
+  <button class="pad" data-dir="left"><small>◀</small>Left</button>
+  <button class="pad" data-dir="right"><small>▶</small>Right</button>
+</div>
 <div id="loading">Sailing to the duel deck…</div>
 <script src="assets/wildberry-sfx.js"></script>
 <script type="module">
@@ -204,6 +229,9 @@ const CLIPS={
   spin:A+'library/great-sword/great_sword_high_spin_attack.glb',
   great:A+'library/great-sword/great_sword_attack.glb',
   block:A+'library/sword-and-shield/sword_and_shield_block.glb',
+  slash2:A+'library/sword-and-shield/sword_and_shield_slash_2.glb',
+  slash4:A+'library/sword-and-shield/sword_and_shield_slash_4.glb',
+  crouchBlock:A+'library/sword-and-shield/sword_and_shield_crouch_block.glb',
   impact:A+'library/sword-and-shield/sword_and_shield_impact.glb',
   idle:'assets/anim_idle.glb',cheer:A+'cheering.glb',clap:A+'clap.glb',
   laugh:A+'laugh.glb',happy:A+'happy.glb',bow:A+'library/mixamo-new/quick_informal_bow.glb',
@@ -335,18 +363,46 @@ function updateCreatures(dt){
     setRot(geckoC,'tail_2',0,Math.sin(t*2.4+.7)*.3,0);
   }
 }
-// ---------- game: gentle timing, no losing ----------
+// ---------- game: pattern play, no reflex, no timing, no losing ----------
 const promptEl=document.getElementById('prompt'),scoreEl=document.getElementById('score'),starsEl=document.getElementById('stars');
-let coins=0,round=1,touches=0,comboIdx=0,phase='boot',tapResolve=null;
+const padsEl=document.getElementById('pads'),badgeEl=document.getElementById('moveBadge');
+const padEls={};document.querySelectorAll('.pad').forEach(el=>padEls[el.dataset.dir]=el);
+// Each move is shown by the pirate's animation, a big badge, and its pad lighting up.
+const MOVES={
+  high:{label:'High',clip:'spin',color:'#c94f6d'},
+  low:{label:'Low',clip:'crouchBlock',color:'#2e7d6b'},
+  left:{label:'Left',clip:'slash2',color:'#3867b8'},
+  right:{label:'Right',clip:'slash4',color:'#d9822b'},
+};
+const DIRS=Object.keys(MOVES);
+let coins=0,round=1,patternsDone=0,sequence=[],progress=0,phase='boot',pressResolve=null,started=false;
+const pressQueue=[]; // taps during a correct-move animation are kept, never dropped
 const PIRATES=['pirate_1','pirate_2','pirate_3','pirate_4'];
 function hud(){scoreEl.textContent='Round '+round+' · '+coins+' coins';
-  starsEl.textContent='★'.repeat(touches)+'☆'.repeat(5-touches);}
+  starsEl.textContent='★'.repeat(patternsDone)+'☆'.repeat(5-patternsDone);}
 function say(text,pulse=false){promptEl.textContent=text;promptEl.classList.toggle('pulse',pulse);}
-function waitTap(ms){return new Promise(res=>{let done=false;
-  tapResolve=()=>{if(!done){done=true;tapResolve=null;res(true);}};
-  setTimeout(()=>{if(!done){done=true;tapResolve=null;res(false);}},ms);});}
-addEventListener('pointerdown',()=>{if(tapResolve)tapResolve();});
-addEventListener('keydown',e=>{if(e.code==='Space'&&tapResolve){e.preventDefault();tapResolve();}});
+function flashPad(dir,ms=650){const el=padEls[dir];el.classList.add('flash');
+  setTimeout(()=>el.classList.remove('flash'),ms);}
+function showBadge(dir){const m=MOVES[dir];badgeEl.textContent=m.label;
+  badgeEl.style.background=m.color;badgeEl.classList.add('show');}
+function hideBadge(){badgeEl.classList.remove('show');}
+function press(dir){
+  if(phase==='ready'&&pressResolve){const r=pressResolve;pressResolve=null;r(dir);return;}
+  if(phase!=='input')return;
+  if(pressResolve){const r=pressResolve;pressResolve=null;r(dir);}
+  else pressQueue.push(dir);
+}
+document.querySelectorAll('.pad').forEach(el=>
+  el.addEventListener('pointerdown',e=>{e.preventDefault();press(el.dataset.dir);}));
+promptEl.addEventListener('pointerdown',()=>{if(phase==='ready')press('high');});
+addEventListener('keydown',e=>{
+  const map={ArrowUp:'high',KeyW:'high',ArrowDown:'low',KeyS:'low',
+    ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+  if(map[e.code]){e.preventDefault();press(map[e.code]);}
+  else if(e.code==='Space'&&phase==='ready'){e.preventDefault();press('high');}
+});
+function waitPress(){if(pressQueue.length)return Promise.resolve(pressQueue.shift());
+  return new Promise(res=>{pressResolve=res;});} // no timeout, ever
 function sparkle(x,y,z){
   for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),
     new THREE.MeshBasicMaterial({color:i%2?0xffd166:0xffffff}));
@@ -363,54 +419,79 @@ async function crewCheer(){
 async function crewIdle(){
   play(actors.mom,'idle',true);play(actors.bonus,'idle',true);
 }
+function makeSequence(len){
+  const seq=[];
+  while(seq.length<len){
+    const d=DIRS[Math.floor(Math.random()*DIRS.length)];
+    if(seq.length>=2&&seq[seq.length-1]===d&&seq[seq.length-2]===d)continue;
+    seq.push(d);
+  }
+  return seq;
+}
+async function showSequence(){
+  const pirate=actors.pirate;
+  phase='show';progress=0;pressQueue.length=0;padsEl.classList.add('waiting');
+  say('Watch the pirate…');
+  play(actors.son,'swordIdle',true);play(pirate,'swordIdle',true);crewIdle();
+  await wait(900);
+  for(const dir of sequence){
+    showBadge(dir);flashPad(dir,900);sfx('uiTap');
+    play(pirate,MOVES[dir].clip,false,false,.5);
+    await wait(1250);
+    hideBadge();play(pirate,'swordIdle',true);
+    await wait(420);
+  }
+  phase='input';padsEl.classList.remove('waiting');
+  say('Your turn — tap the moves in order',true);
+}
 async function duel(){
-  const son=actors.son,pirate=actors.pirate;
+  const son=actors.son;
   while(true){
-    touches=0;hud();
-    say('Round '+round+' — ready when you are. Tap to begin!',true);
-    phase='ready';await waitTap(60000);
-    play(son,'swordIdle',true);play(pirate,'swordIdle',true);crewIdle();
-    while(touches<5){
-      await wait(1100+Math.random()*900);
-      // pirate winds up slowly — big, gentle tap window
-      phase='parry';say('Tap to parry!',true);
-      play(pirate,COMBO[comboIdx%4],false,false,.45);
-      const parried=await waitTap(2400);
-      if(!parried){
-        // gentle shoulder tap, nobody loses anything
-        play(son,'laugh',false);sfx('chatterChirp');
-        say('A friendly tap! Watch for the next swing.');
-        await wait(1900);play(son,'swordIdle',true);play(pirate,'swordIdle',true);
-        continue;
+    patternsDone=0;hud();
+    say('Round '+round+' — tap here when ready',true);
+    phase='ready';padsEl.classList.add('waiting');
+    await waitPress();
+    started=true;
+    play(son,'swordIdle',true);play(actors.pirate,'swordIdle',true);crewIdle();
+    while(patternsDone<5){
+      sequence=makeSequence(2+patternsDone); // 2,3,4,5,6 moves
+      await showSequence();
+      while(progress<sequence.length){
+        const dir=await waitPress();
+        if(dir!==sequence[progress]){
+          // wrong tap: nothing lost, the pirate shows the pattern again
+          phase='replay';padsEl.classList.add('waiting');
+          say('Not that one — watch again');
+          play(actors.pirate,'laugh',false);sfx('chatterChirp');
+          await wait(1700);
+          await showSequence();
+          continue;
+        }
+        flashPad(dir);padEls[dir].classList.add('good');
+        setTimeout(()=>padEls[dir].classList.remove('good'),650);
+        play(son,MOVES[dir].clip,false,false,.75);sfx('swordSwing');
+        sparkle(-.2,1.45,.45);
+        progress++;coins+=10;hud();animalExcite=1.6;
+        if(progress<sequence.length)say('Yes! '+(sequence.length-progress)+' more');
+        await wait(650);
+        play(son,'swordIdle',true);
+        if(phase==='input')say('Your turn — tap the moves in order',true);
       }
-      play(son,'block',false);sfx('blockImpact');sparkle(0,1.45,.45);
-      play(pirate,'impact',false);
-      say('Clang! Now tap to touch!');
-      phase='touch';
-      const touched=await waitTap(4500);
-      if(!touched){
-        play(pirate,'swordIdle',true);play(son,'swordIdle',true);
-        say('He recovered. Here he comes again…');
-        continue;
-      }
-      const clip=COMBO[comboIdx%4];comboIdx++;
-      play(son,clip,false,false,.8);sfx('swordSwing');
-      await wait(520);sfx('coin');sparkle(.55,1.35,.45);
-      play(pirate,'impact',false);
-      touches++;coins+=10;hud();animalExcite=2.2;
-      say('Touch! +10 coins');
-      crewCheer();await wait(1500);crewIdle();
-      play(son,'swordIdle',true);play(pirate,'swordIdle',true);
+      patternsDone++;hud();animalExcite=2.4;sfx('coin');
+      say('Pattern complete!');
+      crewCheer();play(actors.pirate,'impact',false);
+      await wait(1800);crewIdle();
     }
     coins+=50;hud();animalExcite=3.5;sfx('winFanfare');sfx('chestOpen');
     say('Round '+round+' complete! +50 coins. The pirate bows.');
-    play(pirate,'bow',false);play(son,'happy',false);crewCheer();
+    phase='celebrate';padsEl.classList.add('waiting');
+    play(actors.pirate,'bow',false);play(son,'happy',false);crewCheer();
     sparkle(0,1.8,.4);await wait(3400);
     round++;crewIdle();
     // next friendly pirate steps in — endless loop
     const next=PIRATES[(round-1)%PIRATES.length];
-    scene.remove(pirate.wrap);delete actors.pirate;
-    const p=await buildActor('pirate','assets/library/characters/npc/'+next+'.glb',1.05,.35,-.75);
+    scene.remove(actors.pirate.wrap);delete actors.pirate;
+    await buildActor('pirate','assets/library/characters/npc/'+next+'.glb',1.05,.35,-.75);
   }
 }
 async function build(){
@@ -443,8 +524,9 @@ function frame(){
   updateCreatures(dt);
   renderer.render(scene,camera);
 }
-window.__sword={actors,get state(){return{coins,round,touches,phase};},
-  tap(){if(tapResolve)tapResolve();}};
+window.__sword={actors,press,
+  get state(){return{coins,round,patternsDone,progress,phase,started,
+    sequence:[...sequence],patternLength:sequence.length};}};
 build().then(frame).catch(e=>{console.error(e);
   document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>
