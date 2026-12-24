@@ -8,24 +8,25 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 #app{display:flex;flex-direction:column;height:100%}
 #stage{flex:1;position:relative;min-height:0;background:linear-gradient(#9fd4e6,#cfeaf2 55%,#7fc4d8)}
 #stage canvas{display:block;touch-action:none;cursor:crosshair}
-.chip{position:absolute;background:rgba(16,42,58,.88);border:1px solid rgba(244,236,216,.35);border-radius:11px;padding:6px 10px;font-weight:700;font-size:13px}
+.chip{position:absolute;background:rgba(16,42,58,.92);border:1.5px solid rgba(244,236,216,.5);border-radius:13px;padding:8px 13px;font-weight:800;font-size:15px;box-shadow:0 4px 16px rgba(10,32,44,.35)}
 #title{top:8px;left:8px}
-#title small{display:block;font-weight:600;font-size:11.5px;opacity:.85}
+#title small{display:block;font-weight:700;font-size:12.5px;opacity:.9;margin-top:2px}
 #score{top:8px;right:8px;text-align:right}
 #score small{display:block;font-weight:600;font-size:11.5px;opacity:.85}
 #levels{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
-.tab{color:rgba(244,236,216,.75);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;padding:5px 7px;text-shadow:0 1px 4px rgba(16,42,58,.65)}
+.tab{color:rgba(244,236,216,.85);font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;padding:6px 9px;border-radius:999px;background:rgba(16,42,58,.55);text-shadow:0 1px 4px rgba(16,42,58,.65)}
 .tab.on{color:#fff;text-decoration:underline;text-decoration-color:#e0a83c;text-decoration-thickness:3px;text-underline-offset:5px}
-#bar{flex:none;background:#10303f;padding:7px 10px calc(7px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+#bar{flex:none;background:linear-gradient(180deg,#17455c,#0d2c3d);border-top:2px solid rgba(244,236,216,.25);padding:9px 12px calc(9px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
 #progressWrap{flex:1;min-width:60px}
-#progressLabel{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:4px}
-#progressTrack{height:14px;background:rgba(244,236,216,.15);border-radius:7px;overflow:hidden}
-#progressFill{height:100%;width:0%;background:linear-gradient(90deg,#2e8fb0,#7fd08a);border-radius:7px;transition:width .4s}
-.ballPrev{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.65);box-shadow:inset -4px -6px 10px rgba(0,0,0,.18)}
-.ballPrev.small{width:30px;height:30px}
-.prevLabel{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.8;text-align:center}
+#progressLabel{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.95;margin-bottom:5px}
+#progressTrack{height:18px;background:rgba(244,236,216,.18);border:1.5px solid rgba(244,236,216,.35);border-radius:9px;overflow:hidden}
+#progressFill{height:100%;width:0%;background:linear-gradient(90deg,#35b6d9,#7fd08a 60%,#ffd23f);border-radius:9px;transition:width .4s}
+.ballPrev{width:48px;height:48px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:3px solid rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.4),inset -5px -7px 12px rgba(0,0,0,.2)}
+.ballPrev.small{width:36px;height:36px}
+.prevLabel{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.95;text-align:center;margin-top:3px}
 #bar .prevTap{cursor:pointer}
-#hint{font-size:12px;font-weight:700;opacity:.8;white-space:nowrap}
+#hint{font-size:13px;font-weight:800;opacity:.92;white-space:nowrap}
+#soundToggle{cursor:pointer;font-size:13px;font-weight:800;white-space:nowrap;padding:6px 10px;border-radius:999px;background:rgba(244,236,216,.14);border:1.5px solid rgba(244,236,216,.4)}
 #msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(16,42,58,.9);border:1px solid rgba(244,236,216,.35);border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(13,42,58,.45);z-index:5}
 #winCard{background:#10303f;border:1px solid rgba(244,236,216,.4);border-radius:18px;padding:22px;max-width:min(420px,90vw);text-align:center;display:flex;flex-direction:column;gap:12px}
@@ -57,8 +58,9 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
   Object.keys(cache).forEach(function(k){try{cache[k].load();}catch(e){}});}
  ['pointerdown','touchstart','keydown'].forEach(function(ev){window.addEventListener(ev,unlock,{passive:true});});
  window.playStoredSfx=function(name){
+  if(window.WildberrySFX&&WildberrySFX.muted)return false;
   var base=cache[name];
-  if(base){try{var a=base.cloneNode();a.volume=0.9;var p=a.play();
+  if(base){try{var a=base.cloneNode();a.volume=window.WildberrySFX?Math.max(.5,WildberrySFX.volume):0.9;var p=a.play();
    if(p&&p.catch)p.catch(function(){if(window.WildberrySFX)WildberrySFX.play(FALLBACK[name]);});
    return true;}catch(e){}}
   if(window.WildberrySFX&&FALLBACK[name]){WildberrySFX.play(FALLBACK[name]);return false;}
@@ -89,10 +91,10 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
   <div id="loading">Loading the crew</div>
  </div>
  <div id="bar">
-  <div class="prevTap" id="curTap"><div class="ballPrev" id="curPrev"></div><div class="prevLabel">Loaded</div></div>
-  <div class="prevTap" id="nextTap"><div class="ballPrev small" id="nextPrev"></div><div class="prevLabel">Next</div></div>
+  <div class="prevTap" id="curTap"><div class="ballPrev" id="curPrev"></div><div class="prevLabel" id="curLabel">Loaded</div></div>
+  <div class="prevTap" id="nextTap"><div class="ballPrev small" id="nextPrev"></div><div class="prevLabel" id="nextLabel">Next</div></div>
   <div id="progressWrap"><div id="progressLabel">Barricade cleared</div><div id="progressTrack"><div id="progressFill"></div></div></div>
-  <div id="hint">Drag to aim · release to fire</div>
+  <div id="hint">Drag to aim · release to fire</div><span id="soundToggle">Sound on</span>
  </div>
 </div>
 <script type="module">
@@ -361,11 +363,13 @@ const CANNON_PICKS={
   son:{load:'taking_item',idle:'idle_foldarms',celebrate:'clap',react:'happy'}};
 function startLoop(actor,a,id){
   a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.18).play();
-  // Mom + Bonus Daughter share the Looking Around idle: phase-lock each to
-  // the clock half a clip apart so they never hit the same moment, even
-  // after returning from an aim/fire/react clip at different times.
-  if(id===actor.homeClip&&actor.homePhase!=null)a.time=((perf/1000)+actor.homePhase)%a.getClip().duration;
   actor.current=a;actor.currentId=id;
+}
+// Mom + Bonus Daughter share the Looking Around idle: give Bonus Daughter a
+// natural half-clip offset when she (re)starts it. No phase locking —
+// different animations never need it, and the offset drifts on its own.
+function offsetSharedIdle(actor){
+  if(actor===bonus&&actor.current)actor.current.time=actor.current.getClip().duration/2;
 }
 function playOnce(actor,id,backTo){
   const a=actor&&actor.actions[id];if(!a)return 0;
@@ -450,9 +454,25 @@ let perf=0;
 const COLS=9,ROWS=11,R=.44,DX=.92,WALL=4.32;
 const bubbleGeo=new THREE.SphereGeometry(R,24,18);
 const bubbleMats=COLORS.map(c=>new THREE.MeshStandardMaterial({color:c.hex,roughness:.95,metalness:0}));
-function makeBubble(color){
+// specialty balls, rolled at random into the Loaded/Next slots
+const SPECIALS={
+  rainbow:{label:'Rainbow',css:'conic-gradient(#e64545,#f2a03d,#ffd23f,#7fd08a,#35b6d9,#7a5fd0,#e64545)',msg:'Rainbow wild!'},
+  bomb:{label:'Bomb',css:'radial-gradient(circle at 35% 30%,#6b7280,#23272e 65%)',msg:'Bomb blast!'},
+  star:{label:'Star',css:'radial-gradient(circle at 35% 30%,#fff3b0,#ffd23f 60%,#e0a83c)',msg:'Star row clear!'}};
+function rollSpecial(){const r=Math.random();return r<.06?'rainbow':r<.11?'bomb':r<.15?'star':null;}
+const specialMats={};
+{ // rainbow: striped canvas texture, matte like the other bubbles
+  const cv=document.createElement('canvas');cv.width=128;cv.height=64;
+  const g=cv.getContext('2d');const cols=['#e64545','#f2a03d','#ffd23f','#7fd08a','#35b6d9','#7a5fd0'];
+  cols.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*64/6,128,64/6+1);});
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  specialMats.rainbow=new THREE.MeshStandardMaterial({map:tex,roughness:.95,metalness:0});
+  specialMats.bomb=new THREE.MeshStandardMaterial({color:0x23272e,roughness:.85,metalness:0});
+  specialMats.star=new THREE.MeshStandardMaterial({color:0xffd23f,roughness:.9,metalness:0,emissive:0x8a5f00,emissiveIntensity:.35});
+}
+function makeBubble(color,special=null){
   const grp=new THREE.Group();
-  const ball=new THREE.Mesh(bubbleGeo,bubbleMats[color]);ball.castShadow=true;grp.add(ball);
+  const ball=new THREE.Mesh(bubbleGeo,special?specialMats[special]:bubbleMats[color]);ball.castShadow=true;grp.add(ball);
   grp.userData.color=color;
   return grp;
 }
@@ -469,7 +489,7 @@ const LEVELS=[
  {name:"Edward's Balloon",island:'assets/island-skullbone-bay.glb',rows:[
    '111222334','112233445','122334455','223344551','334455112','445511223','.5511223.']}];
 
-const state={level:0,board:0,boardName:'Lava Lump',grid:[],initial:0,coins:0,current:0,next:1,aim:0,flying:null,over:false,shots:0,popped:0};
+const state={level:0,board:0,boardName:'Lava Lump',grid:[],initial:0,coins:0,current:0,next:1,currentSpecial:null,nextSpecial:null,aim:0,flying:null,over:false,shots:0,popped:0};
 let autoNextTimer=null;
 const gridGroup=new THREE.Group();scene.add(gridGroup);
 let islandObj=null,islandPath=null;
@@ -489,13 +509,16 @@ function updateHUD(){
   const pct=state.initial?Math.round(100*(1-remaining()/state.initial)):0;
   document.getElementById('progressFill').style.width=pct+'%';
   document.getElementById('progressLabel').textContent=state.boardName+' · Board '+(state.board+1)+' · '+pct+'% cleared';
-  for(const [id,color]of[['curPrev',state.current],['nextPrev',state.next]]){
+  for(const [id,labelId,color,special,fallback]of[
+      ['curPrev','curLabel',state.current,state.currentSpecial,'Loaded'],
+      ['nextPrev','nextLabel',state.next,state.nextSpecial,'Next']]){
     const el=document.getElementById(id);
-    el.style.background=COLORS[color].css;
-    el.innerHTML='';el.title=COLORS[color].name;
+    el.style.background=special?SPECIALS[special].css:COLORS[color].css;
+    el.innerHTML='';el.title=special?SPECIALS[special].label:COLORS[color].name;
+    document.getElementById(labelId).textContent=special?SPECIALS[special].label:fallback;
   }
   if(loadedBall){loadedBall.visible=!state.flying&&!state.over;
-    loadedBall.children[0].material=bubbleMats[state.current];}
+    loadedBall.children[0].material=state.currentSpecial?specialMats[state.currentSpecial]:bubbleMats[state.current];}
 }
 let msgTimer=null;
 function showMsg(text){
@@ -571,14 +594,13 @@ async function buildScene(){
   // crew: Mom aims (left of cannon, sight/point), Bonus Daughter fires (right), Son loads (far left)
   // Mom away from the cannon aiming up at the sky, Bonus Daughter firing side, Son loading
   mom=await buildActor('./assets/player_vickie.glb',1.95,['idle',CANNON_PICKS.mom.aim,CANNON_PICKS.mom.idle,CANNON_PICKS.mom.celebrate,CANNON_PICKS.mom.react]);
-  mom.homeClip=CANNON_PICKS.mom.idle;mom.idlePool=[];mom.homePhase=0;
+  mom.homeClip=CANNON_PICKS.mom.idle;mom.idlePool=[];
   mom.wrap.position.set(-3.05,DECK_Y,.8);mom.baseY=DECK_Y;mom.baseX=-3.05;mom.wrap.rotation.y=.3;
   playLoop(mom,mom.homeClip);mom.nextGesture=perf+2600;
   bonus=await buildActor('./assets/player_rochelle.glb',1.95,['idle',CANNON_PICKS.bonus.fire,CANNON_PICKS.bonus.idle,CANNON_PICKS.bonus.celebrate,CANNON_PICKS.bonus.react]);
   bonus.homeClip=CANNON_PICKS.bonus.idle;bonus.idlePool=[];
-  bonus.homePhase=bonus.actions[bonus.homeClip]?bonus.actions[bonus.homeClip].getClip().duration/2:0; // half a clip behind Mom
   bonus.wrap.position.set(1.22,DECK_Y,.9);bonus.baseY=DECK_Y;bonus.baseX=1.22;bonus.wrap.rotation.y=-.3;
-  playLoop(bonus,bonus.homeClip);bonus.nextGesture=perf+1500;
+  playLoop(bonus,bonus.homeClip);offsetSharedIdle(bonus);bonus.nextGesture=perf+1500;
   son=await buildActor('./assets/player_kyle.glb',2.05,['idle',CANNON_PICKS.son.load,CANNON_PICKS.son.idle,CANNON_PICKS.son.celebrate,CANNON_PICKS.son.react]);
   son.homeClip=CANNON_PICKS.son.idle;son.idlePool=[];
   son.wrap.position.set(-1.55,DECK_Y,1.0);son.baseY=DECK_Y;son.baseX=-1.55;son.wrap.rotation.y=.5;
@@ -681,7 +703,7 @@ function loadLevel(idx,config){
   if(chest)chest.visible=false;
   for(const actor of[mom,bonus,son])if(actor){
     actor.celebrating=false;actor.openTarget=0;actor.hopDur=0;
-    playLoop(actor,actor.homeClip);
+    playLoop(actor,actor.homeClip);offsetSharedIdle(actor);
     actor.nextGesture=perf+1400+Math.random()*2200;
   }
   document.getElementById('win').style.display='none';
@@ -698,7 +720,7 @@ function loadLevel(idx,config){
     });
   });
   state.initial=remaining();
-  state.current=pickBall();state.next=pickBall();
+  state.current=pickBall();state.next=pickBall();state.currentSpecial=rollSpecial();state.nextSpecial=rollSpecial();
   document.querySelectorAll('#levels .tab').forEach((b,i)=>b.classList.toggle('on',i===cfg.idx));
   setIsland(cfg.island);
   updateHUD();updateTrajectory();
@@ -723,6 +745,26 @@ function anchoredSet(){
   }
   return seen;
 }
+function dropDisconnected(){
+  // disconnected clusters fall with a splash
+  let dropped=0;
+  const anchored=anchoredSet();
+  for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++){
+    const fcell=state.grid[rr][cc];
+    if(fcell&&!anchored.has(rr+','+cc)){
+      state.grid[rr][cc]=null;
+      fallers.push({mesh:fcell.mesh,color:fcell.color,vy:0,spin:(Math.random()-.5)*3});
+      dropped++;
+    }
+  }
+  return dropped;
+}
+function popCell(r,c){
+  const cell=state.grid[r][c];if(!cell)return 0;
+  burst(cell.mesh.position.clone(),cell.color);
+  gridGroup.remove(cell.mesh);state.grid[r][c]=null;
+  return 1;
+}
 function resolveAt(r,c){
   const cell=state.grid[r][c];if(!cell)return 0;
   const group=flood(r,c,cell.color);
@@ -730,21 +772,39 @@ function resolveAt(r,c){
   if(group.size>=3){
     for(const key of group){
       const[gr,gc]=key.split(',').map(Number);
-      const gcell=state.grid[gr][gc];
-      burst(gcell.mesh.position.clone(),gcell.color);
-      gridGroup.remove(gcell.mesh);state.grid[gr][gc]=null;popped++;
+      popped+=popCell(gr,gc);
     }
-    // disconnected clusters fall with a splash
-    const anchored=anchoredSet();
-    for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++){
-      const fcell=state.grid[rr][cc];
-      if(fcell&&!anchored.has(rr+','+cc)){
-        state.grid[rr][cc]=null;
-        fallers.push({mesh:fcell.mesh,color:fcell.color,vy:0,spin:(Math.random()-.5)*3});
-        popped++;
-      }
-    }
+    popped+=dropDisconnected();
   }
+  return popped;
+}
+function resolveSpecial(r,c,special){
+  if(special==='rainbow'){
+    // wild: become the most common neighboring color, then resolve normally
+    const counts={};
+    for(const[nr,nc]of neighbors(r,c)){
+      const n=state.grid[nr][nc];if(n)counts[n.color]=(counts[n.color]||0)+1;
+    }
+    const best=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+    const cell=state.grid[r][c];
+    if(cell&&best){cell.color=+best[0];cell.mesh.children[0].material=bubbleMats[cell.color];}
+    return resolveAt(r,c);
+  }
+  let popped=0;
+  if(special==='bomb'){
+    // pop everything within a small radius of the landing spot
+    const center=cellPos(r,c);
+    for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++)
+      if(state.grid[rr][cc]&&cellPos(rr,cc).distanceTo(center)<=DX*2.1)popped+=popCell(rr,cc);
+  }else if(special==='star'){
+    // clears the whole row it lands in — if it snapped into an empty row
+    // under the cluster, clear the nearest occupied row above instead
+    let row=r;
+    while(row>0&&state.grid[row].filter(Boolean).length<=1)row--;
+    for(let cc=0;cc<COLS;cc++)popped+=popCell(row,cc);
+    if(row!==r)popped+=popCell(r,c);
+  }
+  if(popped)popped+=dropDisconnected();
   return popped;
 }
 function afterShot(popped,specialType){if(specialType&&window.playSpecialSfx)playSpecialSfx(specialType);
@@ -768,8 +828,8 @@ function afterShot(popped,specialType){if(specialType&&window.playSpecialSfx)pla
   // reshuffle loaded balls to colors still on the board (no dead shots)
   const cols=presentColors();
   if(cols.length){
-    if(!cols.includes(state.current))state.current=pickBall();
-    if(!cols.includes(state.next))state.next=pickBall();
+    if(!state.currentSpecial&&!cols.includes(state.current))state.current=pickBall();
+    if(!state.nextSpecial&&!cols.includes(state.next))state.next=pickBall();
   }
   updateHUD();
   if(remaining()===0&&!state.over)winLevel();
@@ -800,7 +860,7 @@ function winLevel(){
 const muzzle=()=>new THREE.Vector3(Math.sin(state.aim)*1.15,DECK_Y+1.0+Math.cos(state.aim)*1.15,.45);
 const trajDots=[];
 const trajMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85});
-let aiming=false,aimCancelled=false,trajUntil=0;
+let aiming=false,aimCancelled=false,trajUntil=0,hoverAim=false; // desktop: mouse hover aims, no click needed
 {
   const dotGeo=new THREE.SphereGeometry(.075,8,6);
   for(let i=0;i<42;i++){const d=new THREE.Mesh(dotGeo,trajMat);d.visible=false;scene.add(d);trajDots.push(d);}
@@ -818,12 +878,14 @@ function updateTrajectory(){
       if(p.distanceTo(cell.mesh.position)<R*1.85){hit=true;break;}
     }
     trajDots[i].position.copy(p);
-    trajDots[i].visible=!state.flying&&!state.over&&(aiming||perf<trajUntil);
+    trajDots[i].visible=!state.flying&&!state.over&&(aiming||hoverAim||perf<trajUntil);
     shown++;
     if(hit){for(let j=i+1;j<trajDots.length;j++)trajDots[j].visible=false;break;}
   }
   if(cannonPivot)cannonPivot.rotation.z=-state.aim;
   if(mom){mom.aimLean=-state.aim*.38;mom.wrap.rotation.y=.3+state.aim*.4;}
+  if(bonus)bonus.wrap.rotation.y=-.3+state.aim*.28; // whole crew tracks the aim
+  if(son)son.wrap.rotation.y=.5+state.aim*.22;
 }
 function setAim(angle){
   state.aim=THREE.MathUtils.clamp(angle,-1.15,1.15);
@@ -873,10 +935,11 @@ function fire(){
   if(state.flying||state.over)return false;
   playStoredSfx('fire');
   if(loadedBall)loadedBall.visible=false;
-  const mesh=makeBubble(state.current);
+  const special=state.currentSpecial;
+  const mesh=makeBubble(state.current,special);
   mesh.position.copy(muzzle());scene.add(mesh);
   const speed=13.5;
-  state.flying={mesh,color:state.current,vx:Math.sin(state.aim)*speed,vy:Math.cos(state.aim)*speed};
+  state.flying={mesh,color:state.current,special,vx:Math.sin(state.aim)*speed,vy:Math.cos(state.aim)*speed};
   state.shots++;
   // Bonus Daughter pulls the fire, Son loads the next ball, Mom keeps aiming
   playOnce(bonus,CANNON_PICKS.bonus.fire);
@@ -886,12 +949,12 @@ function fire(){
     cannonPivot.position.y=DECK_Y+1.0-Math.cos(state.aim)*.14;
   }
   burst(muzzle(),state.current,7);
-  state.current=state.next;state.next=pickBall();
+  state.current=state.next;state.currentSpecial=state.nextSpecial;state.next=pickBall();state.nextSpecial=rollSpecial();
   setTimeout(loadBall,260);
   updateHUD();updateTrajectory();
   return true;
 }
-function snapAndResolve(pos,color){
+function snapAndResolve(pos,color,special=null){
   // nearest empty cell to the contact point
   let best=null,bestD=1e9;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
@@ -901,10 +964,10 @@ function snapAndResolve(pos,color){
   }
   if(!best)return 0;
   const[r,c]=best;
-  const mesh=makeBubble(color);mesh.position.copy(cellPos(r,c));
+  const mesh=makeBubble(color,special);mesh.position.copy(cellPos(r,c));
   gridGroup.add(mesh);
   state.grid[r][c]={color,mesh};
-  return resolveAt(r,c);
+  return special?resolveSpecial(r,c,special):resolveAt(r,c);
 }
 function stepFlight(dt){
   const f=state.flying;if(!f)return;
@@ -921,9 +984,10 @@ function stepFlight(dt){
     }
     if(contact){
       scene.remove(f.mesh);
-      const popped=snapAndResolve(p.clone(),f.color);
+      const popped=snapAndResolve(p.clone(),f.color,f.special);
       state.flying=null;
-      afterShot(popped);
+      afterShot(popped,f.special);
+      if(f.special&&popped>0)showMsg(SPECIALS[f.special].msg+' +'+(popped*5)+' coins');
       updateTrajectory();
       return;
     }
@@ -940,44 +1004,102 @@ function pointerWorld(e){
   const t=-raycaster.ray.origin.z/raycaster.ray.direction.z;
   return raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(t));
 }
-function aimFromPointer(e){
+function syncAimAnimation(){
+  // Mom plays her aim pick the whole time the player is aiming (desktop
+  // hover or touch drag), not only after firing. Bonus Daughter / Son keep
+  // their idle picks and turn with the aim (see updateTrajectory).
+  if(!mom||mom.celebrating)return;
+  if(hoverAim||aiming){
+    if(perf>=mom.busyUntil&&mom.currentId!==CANNON_PICKS.mom.aim)playLoop(mom,CANNON_PICKS.mom.aim);
+  }else if(mom.currentId===CANNON_PICKS.mom.aim&&perf>=mom.busyUntil){
+    playLoop(mom,mom.homeClip);
+  }
+}
+function aimFromPointer(e,hover=false){
   const p=pointerWorld(e);const m=muzzle();
+  if(hover){
+    // desktop hover: barrel follows the cursor anywhere on the stage,
+    // clamped to the cannon's swing; no drag-down cancel on hover
+    aimCancelled=false;
+    setAim(Math.atan2(p.x-m.x,p.y-m.y));
+    return;
+  }
   // drag back/down past the deck line cancels the shot
   aimCancelled=p.y<DECK_Y+1.35;
   if(!aimCancelled)setAim(Math.atan2(p.x-m.x,Math.max(p.y-m.y,.4)));
   else updateTrajectory();
 }
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(state.flying||state.over)return;
-  const p=pointerWorld(e);
+  if(window.WildberrySFX)WildberrySFX.unlock(); // first gesture primes audio
+  if(state.over)return;
   aiming=true;aimCancelled=false;
-  renderer.domElement.setPointerCapture(e.pointerId);
+  if(e.pointerType==='mouse'||e.pointerType==='pen')hoverAim=true;
+  try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
   aimFromPointer(e);
+  syncAimAnimation();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'||e.pointerType==='pen'){
+    // desktop: moving the mouse aims the cannon and starts the crew aim
+    // animation with no click held; drag-aiming works the same way
+    hoverAim=true;
+    if(!window.__wbMouseHint){window.__wbMouseHint=1;
+      document.querySelector('#title small').textContent='Move mouse to aim · click to fire';
+      document.getElementById('hint').textContent='Move mouse to aim · click to fire';}
+    aimFromPointer(e,!aiming);
+    syncAimAnimation();
+    return;
+  }
   if(!aiming)return;
   aimFromPointer(e);
+  syncAimAnimation();
 });
-renderer.domElement.addEventListener('pointerup',()=>{
+renderer.domElement.addEventListener('pointerup',e=>{
   if(!aiming)return;
   const cancelled=aimCancelled;
   aiming=false;aimCancelled=false;
-  if(!cancelled)fire();else updateTrajectory();
+  // desktop click (or drag) release fires at the hovered aim; touch
+  // drag-release unchanged. Hover aim stays live after the shot.
+  if(!cancelled&&!state.flying)fire();else updateTrajectory();
+  syncAimAnimation();
 });
 renderer.domElement.addEventListener('pointercancel',()=>{
-  aiming=false;aimCancelled=false;updateTrajectory();
+  aiming=false;aimCancelled=false;updateTrajectory();syncAimAnimation();
+});
+renderer.domElement.addEventListener('pointerleave',e=>{
+  if(e.pointerType==='mouse'||e.pointerType==='pen'){
+    hoverAim=false;updateTrajectory();syncAimAnimation();
+  }
 });
 function swapBalls(){
   if(state.flying||state.over)return;
   [state.current,state.next]=[state.next,state.current];
+  [state.currentSpecial,state.nextSpecial]=[state.nextSpecial,state.currentSpecial];
   playOnce(son,'interact');
   updateHUD();updateTrajectory();
 }
 document.getElementById('curTap').onclick=swapBalls;
+{ // visible sound toggle: a stored mute/volume from the Sound Lab must
+  // never leave the cannon silently dead with no way back
+  const st=document.getElementById('soundToggle');
+  const paint=()=>{st.textContent=(window.WildberrySFX&&WildberrySFX.muted)?'Sound off':'Sound on';};
+  paint();
+  st.onclick=()=>{
+    if(!window.WildberrySFX)return;
+    WildberrySFX.unlock();
+    WildberrySFX.setMuted(!WildberrySFX.muted);
+    if(!WildberrySFX.muted){if(WildberrySFX.volume<.5)WildberrySFX.setVolume(.9);WildberrySFX.play('coin');}
+    paint();
+  };
+}
 document.getElementById('nextTap').onclick=swapBalls;
 document.querySelectorAll('#levels .tab').forEach(b=>b.onclick=()=>loadLevel(+b.dataset.level));
 document.getElementById('again').onclick=()=>loadBoard(state.board);
 document.getElementById('nextLevel').onclick=()=>loadBoard(state.board+1);
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+  document.querySelector('#title small').textContent='Move mouse to aim · click to fire';
+  document.getElementById('hint').textContent='Move mouse to aim · click to fire';
+}
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();fire();}
   if(e.code==='ArrowLeft'){setAim(state.aim-.06);trajUntil=perf+1600;updateTrajectory();}
@@ -1043,6 +1165,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05);
   perf=performance.now();
   stepFlight(dt);
+  syncAimAnimation();
   updateActor(mom,dt,0);updateActor(bonus,dt,2.1);updateActor(son,dt,4.2);updateActor(edward,dt,1.3);
   updateLoadSeq();
   if(cannonPivot){const rk=Math.min(1,dt*7);
@@ -1110,7 +1233,9 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),aimState:()=>({aiming,hoverAim,aimCancelled,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
+  giveSpecial(t){state.currentSpecial=t;updateHUD();return document.getElementById('curLabel').textContent;},
+  rollSpecial,specials:SPECIALS,
   testPop(){
     // find a pair, place a matching third next to it, resolve
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){

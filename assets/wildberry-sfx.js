@@ -26,7 +26,7 @@ var SOUNDS=[
 var VARIANT_NAMES=['Classic','Bright','Deep'];
 var LOOP_IDS={wavesLoop:1,danceBeat:1};
 var ctx=null,master=null,analyser=null,noiseBuf=null,whiteBuf=null;
-var picks={},volume=0.8,muted=false;
+var picks={},volume=0.9,muted=false;
 try{picks=JSON.parse(localStorage.getItem('wildberrySfxPicks')||'{}')||{};}catch(e){picks={};}
 try{var v=parseFloat(localStorage.getItem('wildberrySfxVolume'));if(!isNaN(v))volume=Math.min(1,Math.max(0,v));
  muted=localStorage.getItem('wildberrySfxMuted')==='1';}catch(e){}
@@ -39,7 +39,11 @@ function ensure(){
  ctx=new AC();
  master=ctx.createGain();master.gain.value=muted?0:volume;
  analyser=ctx.createAnalyser();analyser.fftSize=256;
- master.connect(analyser);analyser.connect(ctx.destination);
+ /* compressor lets the Deep cannon/pop recipes hit audibly without clipping */
+ var comp=ctx.createDynamicsCompressor();
+ comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=6;
+ comp.attack.value=0.003;comp.release.value=0.18;
+ master.connect(comp);comp.connect(analyser);analyser.connect(ctx.destination);
  var len=ctx.sampleRate*2;noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
  var d=noiseBuf.getChannelData(0),last=0;
  for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=w*0.55+last*1.6;}
@@ -50,7 +54,17 @@ function ensure(){
  for(var j=0;j<len;j++)wd[j]=Math.random()*2-1;
  return ctx;
 }
-function unlock(){var c=ensure();if(c&&c.state==='suspended')c.resume();return c;}
+var primed=false;
+function unlock(){
+ var c=ensure();if(!c)return c;
+ if(c.state==='suspended')c.resume();
+ if(!primed){primed=true;
+  /* silent prime buffer: fully unlocks output on iOS/Safari */
+  try{var b=c.createBuffer(1,1,c.sampleRate),src=c.createBufferSource();
+   src.buffer=b;src.connect(master);src.start(0);}catch(e){}
+ }
+ return c;
+}
 ['pointerdown','keydown','touchstart'].forEach(function(ev){
  window.addEventListener(ev,function h(){unlock();},{passive:true});
 });
@@ -121,9 +135,9 @@ var RECIPES={
    tone(1175*p.m,1568*p.m,0.24,p.soft,0.13*p.g,0.17,0.04);},
  cannonCreak:function(p){noiseSoft(0.14,480,720*p.m,0.016*p.g,0,3);
    tone(175*p.m,135*p.m,0.1,'triangle',0.01*p.g,0,0.035);},
- cannonFire:function(p){noise(0.7,'lowpass',900*p.m,60,0.5*p.g);
-   tone(120*p.m,38,0.65,'sine',0.55*p.g);noise(0.18,'highpass',1200,3000,0.12,0);},
- bubblePop:function(p){tone(520*p.m,980*p.m,0.09,'sine',0.22*p.g);
+ cannonFire:function(p){noise(0.7,'lowpass',900*p.m,60,0.65*p.g);
+   tone(120*p.m,38,0.65,'sine',0.7*p.g);noise(0.18,'highpass',1200,3000,0.16,0);},
+ bubblePop:function(p){tone(520*p.m,980*p.m,0.09,'sine',0.3*p.g);
    noise(0.05,'bandpass',1600*p.m,900,0.08,0,3);},
  clusterSplash:function(p){noiseSoft(0.8,520,1700*p.m,0.14*p.g,0,0.7);
    [0.12,0.24,0.36].forEach(function(d,i){tone((700-i*120)*p.m,420*p.m,0.13,'sine',0.06*p.g,d,0.03);});},
@@ -169,7 +183,15 @@ function play(id,variant){
  var v=(variant!==undefined?variant:(picks[id]!==undefined?picks[id]:2))|0;
  v=Math.min(2,Math.max(0,v));
  var fn=RECIPES[id];if(!fn)return false;
- try{fn(vp(v));}catch(e){return false;}
+ var run=function(){try{fn(vp(v));}catch(e){}};
+ if(c.state!=='running'){
+  /* context still resuming (first click): schedule once it is actually
+     running instead of firing nodes into a suspended clock */
+  var done=false;
+  var go=function(){if(done)return;done=true;run();};
+  try{c.resume().then(go,go);}catch(e){go();}
+  setTimeout(go,350);
+ }else run();
  return true;
 }
 function startLoop(id,variant){
@@ -200,7 +222,9 @@ window.WildberrySFX={
  get muted(){return muted;},
  setMuted:function(m){muted=!!m;save();if(master)master.gain.value=muted?0:volume;},
  get analyser(){unlock();return analyser;},
- get context(){return ctx;}
+ get context(){return ctx;},
+ state:function(){return{ctxState:ctx?ctx.state:'none',volume:volume,muted:muted,
+   defaultVariant:2,primed:primed};}
 };
 /* gentle UI tap on buttons, opt out with data-no-sfx */
 document.addEventListener('click',function(e){
