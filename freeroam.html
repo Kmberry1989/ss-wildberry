@@ -46,6 +46,15 @@
     #duel { top: calc(100px + env(safe-area-inset-top)); font-size: 11.5px; }
     #controls { font-size: 11px; max-width: 50vw; white-space: normal; text-align: center; left: auto; right: 10px; transform: none; }
   }
+
+#select{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(13,42,58,.55)}
+#select h1{color:#fff8e6;font-size:clamp(26px,6vw,40px);text-shadow:0 2px 8px rgba(0,0,0,.45);text-align:center}
+#select .cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+#select .card{background:#fffdf6;border:3px solid #d9bd8a;border-radius:18px;padding:10px;width:min(220px,28vw);min-width:150px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s}
+#select .card:hover,#select .card:focus{transform:translateY(-4px) scale(1.03);border-color:#e8a33d;outline:none}
+#select .card img{width:100%;height:auto;display:block;border-radius:12px}
+#select .card .nm{font-size:clamp(17px,4vw,23px);font-weight:800;color:#5b3a1e;padding-top:8px}
+@media(max-width:640px){#select .card{width:29vw;min-width:104px;padding:6px}#select{gap:10px;padding:10px}}
 </style>
 <script src="assets/wildberry-sfx.js"></script>
 <script type="importmap">
@@ -73,6 +82,7 @@
 <div id="controls" class="chip">Stick move &middot; tap attack, tap again to combo &middot; hold block &middot; swipe up jump &middot; swipe down roll &middot; drag camera &middot; long-press name emote</div>
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="fade"></div>
+<div id="select" style="display:none"><h1>Who is playing?</h1><div class="cards"><div class="card" data-select="vickie" tabindex="0" role="button" aria-label="Play as Mom"><img src="assets/hub/select-mom-v1.webp" alt="Mom"><div class="nm">Mom</div></div><div class="card" data-select="kyle" tabindex="0" role="button" aria-label="Play as Son"><img src="assets/hub/select-son-v1.webp" alt="Son"><div class="nm">Son</div></div><div class="card" data-select="rochelle" tabindex="0" role="button" aria-label="Play as Bonus Daughter"><img src="assets/hub/select-bonus-v1.webp" alt="Bonus Daughter"><div class="nm">Bonus Daughter</div></div></div></div>
 <div id="loading">Loading Bigleaf Bluff</div>
 
 <script type="module">
@@ -1998,6 +2008,11 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+document.querySelectorAll('#select .card').forEach(card=>{
+  const go=()=>{setChar(card.dataset.select);document.getElementById('select').style.display='none';};
+  card.addEventListener('click',go);
+  card.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();go();}});
+});
 build().then(() => {
   initDuels();
   setChar('kyle');
@@ -2005,7 +2020,7 @@ build().then(() => {
   cam.target.copy(P.pos); cam.target.y += 1.55;
   camera.position.set(P.pos.x + 3.4, P.pos.y + 3.2, P.pos.z + 8.2);
   camera.lookAt(cam.target);
-  document.getElementById('loading').remove();
+  document.getElementById('loading').remove();document.getElementById('select').style.display='flex';
   window.__fr.ready = true;
   animate();
 }).catch(err => {

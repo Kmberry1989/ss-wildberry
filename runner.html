@@ -30,6 +30,15 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
  #score{font-size:12px;padding:5px 8px;top:6px;right:6px}
  #hint{font-size:11px}
 }
+
+#select{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(13,42,58,.55)}
+#select h1{color:#fff8e6;font-size:clamp(26px,6vw,40px);text-shadow:0 2px 8px rgba(0,0,0,.45);text-align:center}
+#select .cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+#select .card{background:#fffdf6;border:3px solid #d9bd8a;border-radius:18px;padding:10px;width:min(220px,28vw);min-width:150px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s}
+#select .card:hover,#select .card:focus{transform:translateY(-4px) scale(1.03);border-color:#e8a33d;outline:none}
+#select .card img{width:100%;height:auto;display:block;border-radius:12px}
+#select .card .nm{font-size:clamp(17px,4vw,23px);font-weight:800;color:#5b3a1e;padding-top:8px}
+@media(max-width:640px){#select .card{width:29vw;min-width:104px;padding:6px}#select{gap:10px;padding:10px}}
 </style>
 <script src="assets/wildberry-sfx.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -46,11 +55,12 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
  <div id="card"><div id="cardInner">
   <h1 id="cardTitle">Nice run!</h1>
   <div id="cardText"></div>
-  <div class="row"><span class="tab" id="again">Run again</span></div>
+  <div class="row"><span class="tab" id="again">Run again</span><span class="tab" id="changeChar">Change character</span></div>
  </div></div>
  <span class="tab" id="mute">Sound on</span>
  <div id="hint">Swipe up jump · down roll · sideways lanes</div>
- <div id="loading">Loading the crew</div>
+ <div id="select" style="display:none"><h1>Who is playing?</h1><div class="cards"><div class="card" data-select="0" tabindex="0" role="button" aria-label="Play as Mom"><img src="assets/hub/select-mom-v1.webp" alt="Mom"><div class="nm">Mom</div></div><div class="card" data-select="1" tabindex="0" role="button" aria-label="Play as Son"><img src="assets/hub/select-son-v1.webp" alt="Son"><div class="nm">Son</div></div><div class="card" data-select="2" tabindex="0" role="button" aria-label="Play as Bonus Daughter"><img src="assets/hub/select-bonus-v1.webp" alt="Bonus Daughter"><div class="nm">Bonus Daughter</div></div></div></div>
+<div id="loading">Loading the crew</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -690,7 +700,7 @@ function makeCoin(gem=false){
 }
 // ---------- game state ----------
 let actors=[],actor=null,crewIdx=1;
-let state='ready';
+let state='select';
 let lane=1,laneX=0,playerY=0,airT=-1,airDur=.95,airH=1.45;
 let lowMode=null,lowUntil=0;
 let speed=BASE_SPEED,distance=0,coinCount=0,stumbles=0,invulnUntil=0,stumbleUntil=0;
@@ -747,7 +757,7 @@ function startRun(){
   speed=BASE_SPEED;distance=0;coinCount=0;stumbles=0;invulnUntil=0;stumbleUntil=0;runTime=0;
   celebrateUntil=0;guardUntil=0;nextMilestone=25;
   state='run';
-  document.getElementById('card').style.display='none';
+  document.getElementById('card').style.display='none';document.getElementById('select').style.display='none';
   playLoop(actor,runClip(),runRate(),true);
   updateScore();
   showMsg('Go! Swipe up to jump, down to roll',1800);
@@ -855,21 +865,30 @@ addEventListener('keydown',e=>{
     e.preventDefault();
     if(state==='ready')startRun();else doJump();
   }
-  else if(e.code==='Enter'&&state!=='run')startRun();
+  else if(e.code==='Enter'&&state==='over')startRun();
 });
+async function pickCrew(idx){
+  if(!actors[idx]){showMsg('Loading '+CREW[idx].name,1200);actors[idx]=await buildActor(CREW[idx]);}
+  document.querySelectorAll('#crew .tab').forEach((t,i)=>t.classList.toggle('on',i===idx));
+  if(actor&&actor!==actors[idx])actor.wrap.visible=false;
+  crewIdx=idx;actor=actors[idx];actor.wrap.visible=true;
+  playLoop(actor,'idle',1,true);sfx('tap');
+}
+function showSelect(){
+  state='select';
+  document.getElementById('card').style.display='none';
+  document.getElementById('select').style.display='flex';
+  if(actor)playLoop(actor,'idle',1,true);
+}
 document.querySelectorAll('#crew .tab').forEach(tab=>{
-  tab.addEventListener('click',async()=>{
-    const idx=+tab.dataset.crew;
-    if(idx===crewIdx)return;
-    if(!actors[idx]){showMsg('Loading '+CREW[idx].name,1200);actors[idx]=await buildActor(CREW[idx]);}
-    document.querySelectorAll('#crew .tab').forEach(t=>t.classList.toggle('on',t===tab));
-    if(actor)actor.wrap.visible=false;
-    crewIdx=idx;actor=actors[idx];
-    actor.wrap.visible=true;
-    playLoop(actor,state==='run'?runClip():'idle',state==='run'?runRate():1);
-    sfx('tap');
-  });
+  tab.addEventListener('click',showSelect);
 });
+document.querySelectorAll('#select .card').forEach(card=>{
+  const go=async()=>{await pickCrew(+card.dataset.select);startRun();};
+  card.addEventListener('click',go);
+  card.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();go();}});
+});
+document.getElementById('changeChar').addEventListener('click',showSelect);
 document.getElementById('again').addEventListener('click',startRun);
 const muteEl=document.getElementById('mute');
 function refreshMute(){muteEl.textContent=(window.WildberrySFX&&WildberrySFX.muted)?'Sound off':'Sound on';}
@@ -897,9 +916,9 @@ addEventListener('resize',resize);resize();
   actor.mixer.update(.016);
   actor.wrap.visible=true;
   playLoop(actor,'idle',1,true);
-  document.getElementById('loading').style.display='none';
+  document.getElementById('loading').style.display='none';document.getElementById('select').style.display='flex';
   updateScore();
-  showMsg('Swipe or tap to start running',2600);
+  showMsg('Pick who runs first',2600);
   // other crew build lazily on first switch (retargeting is heavy)
   const islandSpecs=[
     ['./assets/island-bigleaf-bluff.glb',19,-27,-64,.4],
@@ -955,7 +974,7 @@ window.__runner={
   get clip(){return actor&&actor.current?actor.current.getClip().name:null;},
   get chatterVisible(){return !!(chatter&&chatter.visible);},
   get gullWingSides(){return gulls.length?gulls[0].userData.wings.map(w=>w.side):[];},
-  start:startRun,jump:doJump,dive:doJump,roll:doRoll,slide:startLow,endSlide:endLow,
+  start:startRun,pickCrew,showSelect,get crew(){return crewIdx;},jump:doJump,dive:doJump,roll:doRoll,slide:startLow,endSlide:endLow,
   laneTo:n=>{lane=Math.min(2,Math.max(0,n));},
   spawnType:(name,lanePick,z)=>{const B={crate:()=>makeCrate(1),'small crate':()=>makeCrate(.82),
     barrel:makeBarrel,cannonballs:makeCannonballs,puddle:makePuddle,boom:makeBoom,'rope gate':makeRopeGate};

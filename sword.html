@@ -38,6 +38,16 @@ canvas{display:block}
 @keyframes p{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
 #stars{font-size:clamp(20px,5vw,28px);letter-spacing:5px;color:#e8a33d}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;color:#5b3a1e;z-index:9;background:#bfe3ee}
+
+#select{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(13,42,58,.55)}
+#select h1{color:#fff8e6;font-size:clamp(26px,6vw,40px);text-shadow:0 2px 8px rgba(0,0,0,.45);text-align:center}
+#select .cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+#select .card{background:#fffdf6;border:3px solid #d9bd8a;border-radius:18px;padding:10px;width:min(220px,28vw);min-width:150px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s}
+#select .card:hover,#select .card:focus{transform:translateY(-4px) scale(1.03);border-color:#e8a33d;outline:none}
+#select .card img{width:100%;height:auto;display:block;border-radius:12px}
+#select .card .nm{font-size:clamp(17px,4vw,23px);font-weight:800;color:#5b3a1e;padding-top:8px}
+#changeChar{position:fixed;left:14px;bottom:calc(196px + env(safe-area-inset-bottom));z-index:6;cursor:pointer;color:#fff8e6;font-weight:bold;font-size:15px;text-shadow:0 1px 4px rgba(16,42,58,.8);background:rgba(16,42,58,.55);border-radius:999px;padding:6px 12px}
+@media(max-width:640px){#select .card{width:29vw;min-width:104px;padding:6px}#select{gap:10px;padding:10px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
@@ -54,7 +64,8 @@ canvas{display:block}
   <button class="pad" data-dir="left"><small>◀</small>Left</button>
   <button class="pad" data-dir="right"><small>▶</small>Right</button>
 </div>
-<div id="loading">Sailing to the duel deck…</div>
+<div id="select" style="display:none"><h1>Who is fencing?</h1><div class="cards"><div class="card" data-select="mom" tabindex="0" role="button" aria-label="Play as Mom"><img src="assets/hub/select-mom-v1.webp" alt="Mom"><div class="nm">Mom</div></div><div class="card" data-select="son" tabindex="0" role="button" aria-label="Play as Son"><img src="assets/hub/select-son-v1.webp" alt="Son"><div class="nm">Son</div></div><div class="card" data-select="bonus" tabindex="0" role="button" aria-label="Play as Bonus Daughter"><img src="assets/hub/select-bonus-v1.webp" alt="Bonus Daughter"><div class="nm">Bonus Daughter</div></div></div></div>
+<div id="changeChar">Change character</div><div id="loading">Sailing to the duel deck…</div>
 <script src="assets/wildberry-sfx.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -247,7 +258,7 @@ async function attachRapier(actor){
   sword.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   holder.add(sword);holder.position.set(0,.02,.01);
   holder.rotation.set(-Math.PI/2,0,0); // blade forward in side-on duel stance
-  hand.add(holder);
+  hand.add(holder);actor.rapier=holder;
   actor.wrap.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(sword),size=box.getSize(new THREE.Vector3());
   const len=Math.max(size.x,size.y,size.z);
@@ -378,6 +389,47 @@ const DIRS=Object.keys(MOVES);
 let coins=0,round=1,patternsDone=0,sequence=[],progress=0,phase='boot',pressResolve=null,started=false;
 const pressQueue=[]; // taps during a correct-move animation are kept, never dropped
 const PIRATES=['pirate_1','pirate_2','pirate_3','pirate_4'];
+let heroId='son',needPick=true,pickResolve=null;
+const hero=()=>actors[heroId];
+const RAIL=[[-2.9,-.9,.5],[2.9,-.9,-.5]];
+function applyHero(id){
+  heroId=id;let r=0;
+  for(const cid of ['mom','son','bonus']){
+    const a=actors[cid];if(!a)continue;
+    const oldPos=a.wrap.position.clone(),oldRy=a.wrap.rotation.y;
+    if(cid===id){a.wrap.position.set(-1.05,a.wrap.position.y,.35);a.wrap.rotation.y=.75;}
+    else{const[x,z,ry]=RAIL[r++];a.wrap.position.set(x,a.wrap.position.y,z);a.wrap.rotation.y=ry;}
+    // rest pose was snapshot at the build spot; carry it to the new spot
+    const yaw=a.wrap.rotation.y-oldRy,qYaw=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
+    for(const rest of a.rest.values()){
+      rest.worldP.sub(oldPos).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(a.wrap.position);
+      rest.worldQ.premultiply(qYaw);rest.parentWorldQ.premultiply(qYaw);
+    }
+    if(a.rapier)a.rapier.visible=cid===id;
+    a.fingerMode=cid===id?'grip':'rest';
+    // hips tracks bake the build spot; retarget fresh at the new spot
+    a.actions={};a.active=null;a.wrap.updateMatrixWorld(true);
+  }
+}
+function pickHero(){
+  return new Promise(res=>{pickResolve=res;
+    document.getElementById('select').style.display='flex';
+    say('Who is fencing?');});
+}
+document.querySelectorAll('#select .card').forEach(card=>{
+  const go=()=>{applyHero(card.dataset.select);needPick=false;
+    document.getElementById('select').style.display='none';
+    play(hero(),'swordIdle',true);crewIdle();
+    if(pickResolve){const r=pickResolve;pickResolve=null;r();}};
+  card.addEventListener('click',go);
+  card.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();go();}});
+});
+document.getElementById('select').addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('changeChar').addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('changeChar').addEventListener('click',e=>{
+  e.stopPropagation();needPick=true;
+  if(phase==='ready'&&pressResolve){const r=pressResolve;pressResolve=null;r('high');}
+});
 function hud(){scoreEl.textContent='Round '+round+' · '+coins+' coins';
   starsEl.textContent='★'.repeat(patternsDone)+'☆'.repeat(5-patternsDone);}
 function say(text,pulse=false){promptEl.textContent=text;promptEl.classList.toggle('pulse',pulse);}
@@ -414,10 +466,11 @@ function sparkle(x,y,z){
       requestAnimationFrame(anim);})();}
 }
 async function crewCheer(){
-  play(actors.mom,'cheer',true);play(actors.bonus,'clap',true);
+  const others=['mom','son','bonus'].filter(id=>id!==heroId);
+  play(actors[others[0]],'cheer',true);play(actors[others[1]],'clap',true);
 }
 async function crewIdle(){
-  play(actors.mom,'idle',true);play(actors.bonus,'idle',true);
+  for(const id of ['mom','son','bonus'])if(id!==heroId)play(actors[id],'idle',true);
 }
 function makeSequence(len){
   const seq=[];
@@ -432,7 +485,7 @@ async function showSequence(){
   const pirate=actors.pirate;
   phase='show';progress=0;pressQueue.length=0;padsEl.classList.add('waiting');
   say('Watch the pirate…');
-  play(actors.son,'swordIdle',true);play(pirate,'swordIdle',true);crewIdle();
+  play(hero(),'swordIdle',true);play(pirate,'swordIdle',true);crewIdle();
   await wait(900);
   for(const dir of sequence){
     showBadge(dir);flashPad(dir,900);sfx('uiTap');
@@ -445,14 +498,14 @@ async function showSequence(){
   say('Your turn — tap the moves in order',true);
 }
 async function duel(){
-  const son=actors.son;
   while(true){
     patternsDone=0;hud();
+    if(needPick)await pickHero();
     say('Round '+round+' — tap here when ready',true);
     phase='ready';padsEl.classList.add('waiting');
     await waitPress();
     started=true;
-    play(son,'swordIdle',true);play(actors.pirate,'swordIdle',true);crewIdle();
+    play(hero(),'swordIdle',true);play(actors.pirate,'swordIdle',true);crewIdle();
     while(patternsDone<5){
       sequence=makeSequence(2+patternsDone); // 2,3,4,5,6 moves
       await showSequence();
@@ -469,12 +522,12 @@ async function duel(){
         }
         flashPad(dir);padEls[dir].classList.add('good');
         setTimeout(()=>padEls[dir].classList.remove('good'),650);
-        play(son,MOVES[dir].clip,false,false,.75);sfx('swordSwing');
+        play(hero(),MOVES[dir].clip,false,false,.75);sfx('swordSwing');
         sparkle(-.2,1.45,.45);
         progress++;coins+=10;hud();animalExcite=1.6;
         if(progress<sequence.length)say('Yes! '+(sequence.length-progress)+' more');
         await wait(650);
-        play(son,'swordIdle',true);
+        play(hero(),'swordIdle',true);
         if(phase==='input')say('Your turn — tap the moves in order',true);
       }
       patternsDone++;hud();animalExcite=2.4;sfx('coin');
@@ -485,7 +538,7 @@ async function duel(){
     coins+=50;hud();animalExcite=3.5;sfx('winFanfare');sfx('chestOpen');
     say('Round '+round+' complete! +50 coins. The pirate bows.');
     phase='celebrate';padsEl.classList.add('waiting');
-    play(actors.pirate,'bow',false);play(son,'happy',false);crewCheer();
+    play(actors.pirate,'bow',false);play(hero(),'happy',false);crewCheer();
     sparkle(0,1.8,.4);await wait(3400);
     round++;crewIdle();
     // next friendly pirate steps in — endless loop
@@ -499,7 +552,7 @@ async function build(){
   const pirate=await buildActor('pirate','assets/library/characters/npc/pirate_1.glb',1.05,.35,-.75);
   const mom=await buildActor('mom','assets/library/characters/players/player_vickie.glb',-2.9,-.9,.5,1.62,'idle');
   const bonus=await buildActor('bonus','assets/library/characters/players/player_rochelle.glb',2.9,-.9,-.5,1.66,'idle');
-  await attachRapier(son); // pirate keeps his baked cutlass
+  await attachRapier(son);await attachRapier(mom);await attachRapier(bonus);applyHero('son'); // pirate keeps his baked cutlass
   play(mom,'idle',true);play(bonus,'idle',true);
   await buildCreatures();
   document.getElementById('loading').style.display='none';
@@ -526,7 +579,7 @@ function frame(){
 }
 window.__sword={actors,press,
   get state(){return{coins,round,patternsDone,progress,phase,started,
-    sequence:[...sequence],patternLength:sequence.length};}};
+    sequence:[...sequence],patternLength:sequence.length,heroId,needPick};},applyHero};
 build().then(frame).catch(e=>{console.error(e);
   document.getElementById('loading').textContent='Load failed: '+e.message;});
 </script></body></html>
