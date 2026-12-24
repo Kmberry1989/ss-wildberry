@@ -21,10 +21,11 @@ var SOUNDS=[
  ['gullCry','Gull Cry','Creatures'],['dolphinChirp','Dolphin Chirp','Creatures'],
  ['whaleSpout','Whale Spout','Creatures'],['thunder','Thunder','Weather'],
  ['wavesLoop','Ambient Waves Loop','Water'],
- ['danceBeat','Dance Beat','Celebration']
+ ['danceBeat','Dance Beat','Celebration'],
+ ['voyageMusic','Voyage Music','Voyage']
 ];
 var VARIANT_NAMES=['Classic','Bright','Deep'];
-var LOOP_IDS={wavesLoop:1,danceBeat:1};
+var LOOP_IDS={wavesLoop:1,danceBeat:1,voyageMusic:1};
 var ctx=null,master=null,analyser=null,noiseBuf=null,whiteBuf=null;
 var picks={},volume=0.9,muted=false;
 try{picks=JSON.parse(localStorage.getItem('wildberrySfxPicks')||'{}')||{};}catch(e){picks={};}
@@ -167,6 +168,8 @@ var RECIPES={
  /* one soft swell; startLoop spaces these very far apart (18-30s) */
  wavesLoop:function(p){noiseSoft(3.4,420,850*p.m,0.07*p.g,0,0.6);
    noiseSoft(2.8,650,1200*p.m,0.03*p.g,0.6,0.8);},
+ voyageMusic:function(p){arp([392,494,587,494].map(function(n){return n*p.m;}),0.85,p.soft,0.055*p.g,1.5,0.35);
+   tone(196*p.m,196*p.m,3.4,p.soft,0.045*p.g,0,0.6);tone(294*p.m,294*p.m,3.4,p.soft,0.03*p.g,1.7,0.6);},
  danceBeat:function(p){[0,0.25,0.5,0.75].forEach(function(d,i){
    tone(i%2?98*p.m:73*p.m,45,0.16,'sine',0.34*p.g,d);
    if(i%2)noise(0.06,'highpass',5000,7000,0.06,d);
@@ -201,7 +204,7 @@ function startLoop(id,variant){
  var step=function(){
    play(id,variant);
    /* waves: one soft swell, then a long quiet gap (18-30s) */
-   var period=id==='wavesLoop'?(18000+Math.random()*12000):1000;
+   var period=id==='wavesLoop'?(18000+Math.random()*12000):(id==='voyageMusic'?6800:1000);
    loops[id]=setTimeout(step,period);
  };
  step();

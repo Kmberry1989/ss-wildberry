@@ -73,6 +73,10 @@
     background:#b7791f; color:#fff; border:1px solid #e0a83c; border-radius:11px; padding:11px 14px; font-size:14px; font-weight:800; cursor:pointer; display:none; }
   #weatherBtn{top:calc(96px + env(safe-area-inset-top));right:10px;position:fixed;z-index:10;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:8px;padding:6px 9px;font-size:12.5px;font-weight:700;cursor:pointer}
   @media (max-width:560px){#weatherBtn{top:calc(132px + env(safe-area-inset-top))}}
+  #playBtn{bottom:calc(76px + env(safe-area-inset-bottom));left:10px;position:fixed;z-index:11;background:#b7791f;color:#fff;border:1px solid #e0a83c;border-radius:11px;padding:11px 16px;font-size:14px;font-weight:800;cursor:pointer}
+  #islandCard .gamegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  #islandCard .gamegrid button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:10px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer}
+  #islandCard .gamegrid button.primary{background:#b7791f;color:#fff;border-color:#e0a83c}
   #boatBtn{bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);position:fixed;z-index:11;
     background:#b7791f;color:#fff;border:1px solid #e0a83c;border-radius:11px;padding:11px 22px;font-size:15px;font-weight:800;cursor:pointer}
   #hulls{display:none}
@@ -97,6 +101,7 @@
   @media (max-width:560px){ #hud2{top:calc(88px + env(safe-area-inset-top))} #logBtn{top:calc(88px + env(safe-area-inset-top))} #recap{top:calc(132px + env(safe-area-inset-top))} }
 </style>
 <script src="assets/wildberry-sfx.js"></script>
+<script src="assets/voyage-bridge.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -124,6 +129,16 @@
 <button id="weatherBtn">Clear</button>
 <div id="recap" class="chip"></div>
 <button id="puzzleBtn">Puzzle</button>
+<button id="playBtn">Play</button>
+<div id="islandCard" class="card">
+  <h2 id="islandTitle">Island</h2>
+  <div class="sub" id="islandSub"></div>
+  <div class="gamegrid" id="islandGames"></div>
+  <div class="rowbtns" style="margin-top:10px">
+    <button id="islandPuzzle">Word Puzzle</button>
+    <button id="islandLater">Later</button>
+  </div>
+</div>
 
 <button id="boatBtn">Boat</button>
 <div id="studioCard" class="card">
@@ -1746,7 +1761,7 @@ const role='crew'; // player controls Mom, Son and Bonus Daughter together
 const SAVE_KEY='wb-singleplayer-v1';
 let state=null;
 const STARTERS=['hull:a','sail:pirate','flag:a','wheel:wooden','seat:pirate'];
-function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',boat:{hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],weather:'clear',island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{}};}
+function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',boat:{hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],weather:'clear',island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{},games:{}};}
 function migrate(st){
   const base=blank();
   st=(st&&typeof st==='object')?st:{};
@@ -1769,6 +1784,7 @@ function migrate(st){
   st.log=Array.isArray(st.log)?st.log:[];
   st.crew=st.crew||{};
   st.activity=st.activity||{};
+  st.games=(st.games&&typeof st.games==='object')?st.games:{};
   return st;
 }
 function applyWeather(){if(window.__wildberry&&state)window.__wildberry.setWeather(state.weather||'clear');
@@ -1887,6 +1903,49 @@ function renderLog(){
     '<br><span style="color:#9fc3d4">'+new Date(e.at).toLocaleDateString()+'</span></div>').join('')
     :'<div class="logentry">No entries yet. Solve a puzzle and Captain Chatter will ask the first question.</div>';
 }
+
+const ISLAND_GAMES={
+ castleberry:{game:'minigames',label:'Casual Minigames',line:'The cove crew set up the game tables. Pick a favorite.'},
+ sandy:{game:'runner',label:'Boardwalk Runner',line:'A boardwalk stretches down the sand. Who is running?'},
+ bigleaf:{game:'minigames',label:'Casual Minigames',line:'Shade, shells, and game tables under the big leaves.'},
+ gemshine:{game:'cannon',label:'Bubble Cannon',line:'Edward strung a bubble barricade over the gems. Clear it!'},
+ snowcap:{game:'minigames',label:'Casual Minigames',line:'Cocoa first, then games by the fire.'},
+ skullbone:{game:'sword',label:'Pirate Sword Play',line:'A friendly pirate is practicing patterns on the beach.'},
+ lava:{game:'cannon',label:'Bubble Cannon',line:'Bubbles over the lava lump. Mom aims, Bonus Daughter fires, Son loads.'}};
+const ALL_GAMES=[['cannon','Bubble Cannon'],['runner','Boardwalk Runner'],
+ ['sword','Pirate Sword Play'],['minigames','Casual Minigames']];
+function launchGame(game){
+  if(!state)return;
+  save();
+  location.href=game+'.html?from=voyage&island='+encodeURIComponent(state.island)+
+    '&game='+encodeURIComponent(game);
+}
+function openIslandCard(){
+  if(!state)return;
+  const info=ISLAND_GAMES[state.island]||ISLAND_GAMES.castleberry;
+  $('islandTitle').textContent=NAMES[state.island];
+  const played=Object.values(state.games||{}).reduce((a,g)=>a+(g.plays||0),0);
+  $('islandSub').textContent=info.line+(played?' Games played so far: '+played+'.':'');
+  $('islandGames').innerHTML=ALL_GAMES.map(([g,label])=>
+    '<button data-game="'+g+'"'+(g===info.game?' class="primary"':'')+'>'+label+'</button>').join('');
+  document.querySelectorAll('#islandGames button').forEach(b=>b.onclick=()=>launchGame(b.dataset.game));
+  ['puzzleCard','chatterCard','logCard','studioCard','albumCard'].forEach(id=>$(id).classList.remove('open'));
+  $('islandCard').classList.add('open');
+}
+function claimVoyageReturn(){
+  let ret=null;
+  try{ret=JSON.parse(localStorage.getItem('wb-voyage-return')||'null');}catch(e){}
+  if(!ret)return null;
+  try{localStorage.removeItem('wb-voyage-return');}catch(e){}
+  const coins=Math.max(0,Math.floor(+ret.coins||0));
+  if(WORDS[ret.island])state.island=ret.island;
+  state.coins+=coins;
+  const g=state.games[ret.game]||{plays:0,coins:0};
+  g.plays++;g.coins+=coins;g.lastAt=Date.now();state.games[ret.game]=g;
+  act('Crew played '+(ALL_GAMES.find(x=>x[0]===ret.game)||[,'a game'])[1]+
+      ' at '+NAMES[state.island]+(coins?' and banked '+coins+' coins':''));
+  return{coins,game:ret.game};
+}
 function render(){
   if(!state)return;
   $('coins').textContent=state.coins+' coins';
@@ -1897,6 +1956,7 @@ function render(){
 }
 function startGame(){
   state=loadState();
+  const returned=claimVoyageReturn();
   localStorage.removeItem('wb-room');
   localStorage.removeItem('wb-role');
   act('Crew came aboard');
@@ -1910,7 +1970,13 @@ function startGame(){
       applyBoat();applyWeather();
       const isl=window.__wildberry.ISLANDS.find(i=>i.id===state.island);
       if(isl&&window.__wildberry.currentIsland!==state.island)window.__wildberry.sailTo(isl);
-      if(state.chatter&&!state.chatter.logged)openChatter();
+      if(returned){openIslandCard();
+        $('islandSub').textContent='Welcome back aboard! '+
+          (returned.coins?returned.coins+' coins banked. ':'')+
+          'Sail on, or play again right here.';
+        if(window.WildberrySFX){WildberrySFX.play('arrivalChime');
+          setTimeout(()=>WildberrySFX.play('coin'),400);}}
+      else if(state.chatter&&!state.chatter.logged)openChatter();
     }else if(tries>40){
       clearInterval(iv);
       applyWeather();
@@ -1918,6 +1984,9 @@ function startGame(){
   },250);
 }
 $('puzzleBtn').onclick=openPuzzle;
+$('playBtn').onclick=openIslandCard;
+$('islandLater').onclick=()=>$('islandCard').classList.remove('open');
+$('islandPuzzle').onclick=()=>{$('islandCard').classList.remove('open');openPuzzle();};
 $('closePuzzle').onclick=()=>{$('puzzleCard').classList.remove('open');render();};
 $('clearPuzzle').onclick=()=>{if(state.puzzle){state.puzzle.placed=[];save();renderPuzzle();}};
 $('chatterDone').onclick=()=>{$('chatterCard').classList.remove('open');if(state){state.chatter=null;save();}render();};
@@ -1926,7 +1995,7 @@ $('logBtn').onclick=()=>{renderLog();$('logCard').classList.toggle('open');};
 $('closeLog').onclick=()=>$('logCard').classList.remove('open');
 addEventListener('wb:arrive',e=>{if(!state)return;state.island=e.detail.island;
   act('Crew'+' sailed to '+NAMES[state.island]);save();
-  setTimeout(()=>{if(!state.chatter||state.chatter.logged)openPuzzle();},700);});
+  setTimeout(()=>{if(!state.chatter||state.chatter.logged)openIslandCard();},700);});
 addEventListener('wb:part',e=>{if(!state)return;migrate(state);
   if(state.boat[e.detail.cat]===e.detail.id)return;
   state.boat[e.detail.cat]=e.detail.id;state.hull=state.boat.hull;save();});
@@ -1987,7 +2056,7 @@ $('photoBtn').onclick=()=>{if(!state||!window.__wildberry)return;migrate(state);
   act('Crew'+' took a boat photo');
   save();renderAlbum();$('studioCard').classList.remove('open');$('albumCard').classList.add('open');};
 window.__wb3={renderStudio,renderAlbum,tapPart,get tab(){return studioTab},set tab(v){studioTab=v}};
-window.__wb2={get state(){return state},get role(){return role},get room(){return null},singlePlayer:true,saveKey:SAVE_KEY,QUESTIONS,WORDS,openPuzzle,openChatter};
+window.__wb2={get state(){return state},openIslandCard,launchGame,ISLAND_GAMES,get role(){return role},get room(){return null},singlePlayer:true,saveKey:SAVE_KEY,QUESTIONS,WORDS,openPuzzle,openChatter};
 startGame();
 })();
 </script>

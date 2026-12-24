@@ -37,6 +37,8 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 #chatter{background:rgba(244,236,216,.1);border-radius:12px;padding:12px;font-size:14.5px;line-height:1.45}
 #chatter small{display:block;opacity:.7;font-size:11px;margin-top:6px}
 #winCard .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#envFade{position:absolute;inset:0;background:#0d2c3d;opacity:0;pointer-events:none;transition:opacity .45s;z-index:4}
+#envName{position:absolute;left:50%;top:16%;transform:translateX(-50%);font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 14px rgba(10,32,44,.7);opacity:0;transition:opacity .4s;pointer-events:none;z-index:4;white-space:nowrap}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#10303f;font-weight:700;font-size:17px;background:rgba(159,212,230,.55);z-index:6}
 @media(max-width:720px){
  #title{display:none}
@@ -48,6 +50,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 }
 </style>
 <script src="assets/wildberry-sfx.js"></script>
+<script src="assets/voyage-bridge.js"></script>
 <script>
 /* Stored cannon SFX (assets/sfx/*.wav) preferred, synth fallback. */
 (function(){
@@ -129,6 +132,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
     <div id="chatter">Captain Chatter: "Squawk! That barricade never stood a chance!"<small>Chatter has a question for the crew after every board</small></div>
     <div class="row"><span class="tab" id="again">Play again</span><span class="tab" id="nextLevel">Next board</span></div>
   </div></div>
+  <div id="envFade"></div><div id="envName"></div>
   <div id="loading">Loading the crew</div>
  </div>
  <div id="bar">
@@ -168,21 +172,21 @@ stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb5e3f2);
 scene.fog=new THREE.Fog(0xb5e3f2,26,70);
 const camera=new THREE.PerspectiveCamera(50,1,.1,200);
-scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.2));
+const hemi=new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.2);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d0,3.0);sun.position.set(6,10,8);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=9;sun.shadow.camera.bottom=-6;
 scene.add(sun);
 const fill=new THREE.DirectionalLight(0xbcd6ee,1.4);fill.position.set(-7,4,-4);scene.add(fill);
-scene.add(new THREE.AmbientLight(0xfff4e0,.5));
+const amb=new THREE.AmbientLight(0xfff4e0,.5);scene.add(amb);
 const rim=new THREE.DirectionalLight(0xffe0b3,1.0);rim.position.set(-4,8,9);scene.add(rim);
 
 // sea + deck. Layout spreads vertically in portrait so the playfield
 // fills the phone screen instead of leaving empty sea below the deck.
 let DECK_Y=-4.2, SEA_Y=-4.85, TOPY=4.6, DY=.8, spreadT=0;
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(170,36),new THREE.MeshStandardMaterial({color:0x2e8fb0,roughness:.55}));
+const seaMat=new THREE.MeshStandardMaterial({color:0x2e8fb0,roughness:.55});const sea=new THREE.Mesh(new THREE.PlaneGeometry(170,36),seaMat);
 sea.rotation.x=-Math.PI/2;sea.position.set(0,SEA_Y,-20);scene.add(sea);
 const deckGroup=new THREE.Group();scene.add(deckGroup);
-const deck=new THREE.Mesh(new THREE.BoxGeometry(28,.5,3.4),new THREE.MeshStandardMaterial({color:0x9a6b43,roughness:.9}));
+const deckMat=new THREE.MeshStandardMaterial({color:0x9a6b43,roughness:.9});const deck=new THREE.Mesh(new THREE.BoxGeometry(28,.5,3.4),deckMat);
 deck.position.set(0,-.25,.4);deck.receiveShadow=true;deckGroup.add(deck);
 for(let i=-24;i<=24;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.07,.02,3.3),new THREE.MeshStandardMaterial({color:0x7a5233}));p.position.set(i*.58,.01,.4);deckGroup.add(p);}
 const railMat=new THREE.MeshStandardMaterial({color:0x7a5233,roughness:.85});
@@ -192,7 +196,7 @@ for(let i=-13;i<=13;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.13,.95
 // ship hull below the deck front, fills the lower screen in portrait
 const hullGroup=new THREE.Group();scene.add(hullGroup);
 {
-  const hull=new THREE.Mesh(new THREE.BoxGeometry(28,3.6,1.1),new THREE.MeshStandardMaterial({color:0x8e2f3c,roughness:.75}));
+  window.__hullMat=new THREE.MeshStandardMaterial({color:0x8e2f3c,roughness:.75});const hull=new THREE.Mesh(new THREE.BoxGeometry(28,3.6,1.1),window.__hullMat);
   hull.position.set(0,-2.25,1.75);hullGroup.add(hull);
   const stripe=new THREE.Mesh(new THREE.BoxGeometry(28,.5,1.14),new THREE.MeshStandardMaterial({color:0xf4ecd8,roughness:.7}));
   stripe.position.set(0,-1.15,1.75);hullGroup.add(stripe);
@@ -207,7 +211,7 @@ const hullGroup=new THREE.Group();scene.add(hullGroup);
 // puffy clouds fill the sky, especially portrait top
 const clouds=[];
 {
-  const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0x8899aa,emissiveIntensity:.18});
+  const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0x8899aa,emissiveIntensity:.18});window.__cloudMat=cloudMat;
   const spots=[[-7.5,1.5,-7,1.15],[-3.2,2.3,-8,.85],[1.8,1.7,-7.5,1.3],[6.4,2.5,-8,.95],[10.5,1.4,-7,1.2],[-11,2.6,-8,1.0],[-5.9,-3.4,-8,.8],[6.0,-4.1,-8,.9]];
   for(const[cx,cy,cz,cs]of spots){
     const cloud=new THREE.Group();
@@ -579,6 +583,89 @@ function neighbors(r,c){
   const dirs=r%2?[[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]]:[[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]];
   return dirs.map(([dr,dc])=>[r+dr,c+dc]).filter(([rr,cc])=>rr>=0&&rr<ROWS&&cc>=0&&cc<COLS);
 }
+
+// ---------- environments: distinct sky/light/sea/props per place ----------
+// Gradient sky dome + smooth color transitions between boards.
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(90,24,14),
+  new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+   uniforms:{top:{value:new THREE.Color(0x6fc3e7)},mid:{value:new THREE.Color(0xb5e3f2)},bot:{value:new THREE.Color(0xe8f6ee)}},
+   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;'+
+    'void main(){float h=normalize(vP).y;vec3 c=h>0.?mix(mid,top,pow(h,.65)):mix(mid,bot,pow(-h,.6));gl_FragColor=vec4(c,1.);}'}));
+skyDome.position.z=-30;scene.add(skyDome);
+const ENVS={
+ lava:{name:'Lava Lump',island:'assets/island-lava-lump.glb',top:0x5a4a7a,mid:0xf2a65a,bot:0xffd9a0,sea:0x3a6ea8,deck:0x7a4a35,hull:0x6e2430,cloud:0xf7c8a0,sun:0xffb066,sunI:3.1,hemi:0xffd9b0,rim:0xff8a4d,props:'ember'},
+ skullbone:{name:'Skullbone Bay',island:'assets/island-skullbone-bay.glb',top:0x3d5a80,mid:0x98c1d9,bot:0xe0fbfc,sea:0x2a7a9e,deck:0x8a6a4d,hull:0x4a3a5a,cloud:0xdfe9f2,sun:0xfff0d0,sunI:2.7,hemi:0xdcecf5,rim:0xbcd6ee,props:'bones'},
+ balloon:{name:"Edward's Balloon",island:'assets/island-skullbone-bay.glb',top:0x4aa3df,mid:0xa8ddf0,bot:0xfff3d6,sea:0x35a0c0,deck:0xa8794d,hull:0xb03a4a,cloud:0xffffff,sun:0xfff6da,sunI:3.2,hemi:0xeaf6ff,rim:0xffe0b3,props:'pennants'},
+ castleberry:{name:'Castleberry Cove',island:'assets/island-castleberry-cove.glb',top:0x5fb8dd,mid:0xbfe8f2,bot:0xfdf3d8,sea:0x2e9db8,deck:0x9a6b43,hull:0x8e2f3c,cloud:0xffffff,sun:0xfff0d0,sunI:3.0,hemi:0xeaf6ff,rim:0xffe0b3,props:'flags'},
+ sandy:{name:'Sandy Steps Isle',island:'assets/island-sandy-steps-isle.glb',top:0x63c7e8,mid:0xc4ecf5,bot:0xfff0c8,sea:0x38b8c8,deck:0xb08a58,hull:0xc06038,cloud:0xfffaf0,sun:0xfff6da,sunI:3.3,hemi:0xfff4e0,rim:0xffd9a0,props:'shells'},
+ bigleaf:{name:'Bigleaf Bluff',island:'assets/island-bigleaf-bluff.glb',top:0x4fb286,mid:0xb8e6c8,bot:0xf2f8d8,sea:0x2a9e8e,deck:0x7a5a38,hull:0x3e6e46,cloud:0xf4fff4,sun:0xfff0c8,sunI:3.0,hemi:0xe4f5dc,rim:0xc8e6a0,props:'leaves'},
+ gemshine:{name:'Gemshine Cay',island:'assets/island-gemshine-cay.glb',top:0x7a5fc0,mid:0xc8b8f0,bot:0xffe8f4,sea:0x4a7ec2,deck:0x8a6a58,hull:0x5a3a8e,cloud:0xf4ecff,sun:0xffe8ff,sunI:3.0,hemi:0xeadcff,rim:0xd8b8ff,props:'crystals'},
+ snowcap:{name:'Snowcap Nook',island:'assets/island-snowcap-nook.glb',top:0x8fc8e8,mid:0xd8eef8,bot:0xffffff,sea:0x5aa8c8,deck:0xa8b8c0,hull:0x3a6e8e,cloud:0xffffff,sun:0xffffff,sunI:3.1,hemi:0xf0f8ff,rim:0xc8e4ff,props:'snow'}};
+const ENV_ORDER=['lava','skullbone','balloon','castleberry','sandy','bigleaf','gemshine','snowcap'];
+let envTarget=null,envName='lava';
+const envProps=new THREE.Group();scene.add(envProps);
+function buildEnvProps(kind){
+  envProps.clear();
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+  const add=(mesh,x,y,z)=>{mesh.position.set(x,y,z);mesh.userData.baseY=y;
+    mesh.userData.phase=Math.random()*6.28;envProps.add(mesh);return mesh;};
+  for(const side of[-1,1])for(let i=0;i<4;i++){
+    const x=side*(6.1+i*.9),z=-3.2-i*1.1,y=SEA_Y+.35;
+    if(kind==='ember'){const m=add(new THREE.Mesh(new THREE.ConeGeometry(.42,1.15,7),mat(0x4a3436)),x,y+.4,z);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),
+        new THREE.MeshStandardMaterial({color:0xff7a2a,emissive:0xff5500,emissiveIntensity:1.6})),x,y+1.02,z);}
+    else if(kind==='bones'){const b=add(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1.25,7),mat(0xf2ead8)),x,y+.45,z);
+      b.rotation.z=side*.7;add(new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),mat(0xf2ead8)),x,y+.95,z);}
+    else if(kind==='pennants'){const cols=[0xd63a4e,0xe8a81c,0x1f8fa8,0x4da653];
+      const t=add(new THREE.Mesh(new THREE.ConeGeometry(.34,.8,3),mat(cols[i])),x,TOPY-.4-i*.55,-4.5);
+      t.rotation.x=Math.PI;t.scale.z=.18;}
+    else if(kind==='flags'){const pole=add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.7,6),mat(0x7a5233)),x,y+.8,z);
+      const f=add(new THREE.Mesh(new THREE.BoxGeometry(.72,.42,.04),mat(i%2?0xd63a4e:0xe8a81c)),x+side*.38,y+1.42,z);}
+    else if(kind==='shells'){const sh=add(new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),mat(i%2?0xffc8d8:0xfff0d8)),x,y+.12,z);
+      sh.scale.set(1,.55,.8);
+      const st=add(new THREE.Mesh(new THREE.OctahedronGeometry(.24),mat(0xff9e5e)),x+side*.55,y+.12,z+.5);st.scale.y=.4;}
+    else if(kind==='leaves'){const lf=add(new THREE.Mesh(new THREE.SphereGeometry(.62,12,8),mat(i%2?0x3e9e52:0x62c46e)),x,y+.75,z);
+      lf.scale.set(1.25,.16,.55);lf.rotation.z=side*.45;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,1.1,6),mat(0x6e4a2e)),x,y+.35,z);}
+    else if(kind==='crystals'){const cols=[0xb88aff,0x6ed8e8,0xff9ed8,0xffe27a];
+      const cr=add(new THREE.Mesh(new THREE.OctahedronGeometry(.4),
+        new THREE.MeshStandardMaterial({color:cols[i],roughness:.25,emissive:cols[i],emissiveIntensity:.35})),x,y+.55,z);
+      cr.scale.y=1.9;cr.rotation.z=side*.18;}
+    else if(kind==='snow'){add(new THREE.Mesh(new THREE.SphereGeometry(.5,14,10),mat(0xffffff)),x,y+.28,z);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.34,14,10),mat(0xffffff)),x,y+.82,z);
+      add(new THREE.Mesh(new THREE.ConeGeometry(.3,.75,8),mat(0x3e7e6e)),x+side*.7,y+.5,z+.4);}
+  }
+}
+function applyEnvironment(key,announce=true){
+  const e=ENVS[key]||ENVS.lava;envName=key in ENVS?key:'lava';
+  envTarget={top:new THREE.Color(e.top),mid:new THREE.Color(e.mid),bot:new THREE.Color(e.bot),
+    sea:new THREE.Color(e.sea),deck:new THREE.Color(e.deck),hull:new THREE.Color(e.hull),
+    cloud:new THREE.Color(e.cloud),sun:new THREE.Color(e.sun),sunI:e.sunI,
+    hemi:new THREE.Color(e.hemi),rim:new THREE.Color(e.rim)};
+  buildEnvProps(e.props);
+  const stageEl=document.getElementById('stage');
+  stageEl.style.background='linear-gradient(#'+e.top.toString(16).padStart(6,'0')+
+    ',#'+e.mid.toString(16).padStart(6,'0')+' 55%,#'+e.bot.toString(16).padStart(6,'0')+')';
+  if(announce){const f=document.getElementById('envFade'),n=document.getElementById('envName');
+    n.textContent=e.name;f.style.opacity=.55;n.style.opacity=1;
+    setTimeout(()=>{f.style.opacity=0;},380);
+    setTimeout(()=>{n.style.opacity=0;},1900);}
+}
+function stepEnvironment(dt){
+  if(!envTarget)return;const k=Math.min(1,dt*1.7),u=skyDome.material.uniforms;
+  u.top.value.lerp(envTarget.top,k);u.mid.value.lerp(envTarget.mid,k);u.bot.value.lerp(envTarget.bot,k);
+  scene.background.copy(u.mid.value);scene.fog.color.copy(u.mid.value);
+  seaMat.color.lerp(envTarget.sea,k);deckMat.color.lerp(envTarget.deck,k);
+  window.__hullMat.color.lerp(envTarget.hull,k);
+  if(window.__cloudMat)window.__cloudMat.color.lerp(envTarget.cloud,k);
+  sun.color.lerp(envTarget.sun,k);sun.intensity+=(envTarget.sunI-sun.intensity)*k;
+  hemi.color.lerp(envTarget.hemi,k);rim.color.lerp(envTarget.rim,k);
+  for(const m of envProps.children){
+    m.position.y=m.userData.baseY+Math.sin(perf*.0016+m.userData.phase)*.09;
+    m.rotation.y+=dt*.25;}
+}
+
 const LEVELS=[
  {name:'Lava Lump',island:'assets/island-lava-lump.glb',rows:[
    '111222333','112223332','122333221','222333111','.2233111.']},
@@ -744,7 +831,8 @@ async function setIsland(path){
 // same board. Coins keep accumulating; there is no final board.
 function boardConfig(board){
   const idx=board%LEVELS.length;
-  if(board<LEVELS.length)return{idx,name:LEVELS[idx].name,island:LEVELS[idx].island,rows:LEVELS[idx].rows};
+  const envKey=ENV_ORDER[board%ENV_ORDER.length];
+  if(board<LEVELS.length)return{idx,env:envKey,name:LEVELS[idx].name,island:LEVELS[idx].island,rows:LEVELS[idx].rows};
   let seed=(board*2654435761)>>>0;
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const colorCount=3+(board%3);
@@ -762,7 +850,7 @@ function boardConfig(board){
     if(r===rowCount-1&&rnd()<.7)line='.'+line.slice(1,-1)+'.';
     rows.push(line);
   }
-  return{idx,name:LEVELS[idx].name,island:LEVELS[idx].island,rows};
+  const env=ENVS[envKey];return{idx,env:envKey,name:env.name,island:env.island,rows};
 }
 function loadBoard(board){
   state.board=board;
@@ -780,7 +868,7 @@ function loadLevel(idx,config){
   clearTimeout(autoNextTimer);autoNextTimer=null;
   const cfg=config||boardConfig(idx);
   if(!config)state.board=idx;
-  state.level=cfg.idx;state.boardName=cfg.name;state.over=false;state.shots=0;state.popped=0;
+  state.level=cfg.idx;state.boardName=cfg.name;state.env=cfg.env||ENV_ORDER[cfg.idx];applyEnvironment(state.env);state.over=false;state.shots=0;state.popped=0;
   celebrateToken++;
   if(chest)chest.visible=false;
   for(const actor of[mom,bonus,son])if(actor){
@@ -1374,7 +1462,7 @@ function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
   perf=performance.now();
-  stepFlight(dt);
+  stepFlight(dt);stepEnvironment(dt);
   syncAimAnimation();
   updateActor(mom,dt,0);updateActor(bonus,dt,2.1);updateActor(son,dt,4.2);
   updateLoadSeq();thriller.update(dt);
@@ -1447,7 +1535,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq?{phase:loadSeq.phase,grabbed:loadSeq.grabbed,released:loadSeq.released,sonX:son?son.baseX:null,sonClip:son?son.currentId:null,heldVisible:heldBall?heldBall.visible:false,heldPos:heldBall?heldBall.position.toArray():null,loadedVisible:loadedBall?loadedBall.visible:false}:null,crew:()=>({mom,bonus,son}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,applyEnvironment,get env(){return envName},envs:ENVS,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq?{phase:loadSeq.phase,grabbed:loadSeq.grabbed,released:loadSeq.released,sonX:son?son.baseX:null,sonClip:son?son.currentId:null,heldVisible:heldBall?heldBall.visible:false,heldPos:heldBall?heldBall.position.toArray():null,loadedVisible:loadedBall?loadedBall.visible:false}:null,crew:()=>({mom,bonus,son}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
   popChainState:()=>({queued:popQueue.length,lastCascadeMs,last:lastPopChain}),
   giveSpecial(t){state.currentSpecial=t;updateHUD();return document.getElementById('curLabel').textContent;},
   rollSpecial,specials:SPECIALS,
@@ -1480,7 +1568,10 @@ window.__cannon={
 
 buildScene().then(()=>{
   resize();
-  loadLevel(0);
+  const q=new URLSearchParams(location.search);
+  const startEnv=q.get('env')||q.get('island');
+  const startBoard=startEnv&&ENV_ORDER.includes(startEnv)?ENV_ORDER.indexOf(startEnv):0;
+  loadBoard(startBoard);
   document.getElementById('loading').style.display='none';
   frame();
 }).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
