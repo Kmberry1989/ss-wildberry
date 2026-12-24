@@ -337,8 +337,9 @@ async function loadClip(file){
 const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35,banner:false,background:true,travel:true});
 const music=createThrillerMusic();
 // ---------- camera director: cuts between everybody and the main three ----------
-// Main row Mom -1.7 / Son 0 / Bonus Daughter 1.7 at z .35; any background
-// dancers sit behind at z ~-.9, x to +-2.6 — wide shots frame them all.
+// Main row Mom -1.7 / Son 0 / Bonus Daughter 1.7 at z .35; background
+// dancers fill the gaps behind at z ~-.9 (x -.85 / .85 / 2.55), so all
+// six are evenly spaced — wide shots frame them all.
 const fadeEl=document.getElementById('fade');
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 function shotPresets(){

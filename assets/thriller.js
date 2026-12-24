@@ -14,11 +14,14 @@ const SKELETONS = [
   ['skeleton_rochelle', 1.7, 1.66],
 ];
 // Background dancers (Thriller page): file, x, height, seconds of phase
-// offset into each part so the back row ripples instead of mirroring.
+// offset into each part. Kyle: no real delay, very slight at most, and
+// they fill the space between the main three — Edward in the Mom/Son
+// gap, pirate in the Son/Bonus Daughter gap, tribal closing the row,
+// so all six sit evenly spaced (front/back alternating) across the dock.
 const BACKGROUND = [
-  ['npc/skeleton_edward', -2.6, 1.74, 0.45],
-  ['npc/skeleton_pirate_1', 0.85, 1.72, 0.9],
-  ['npc/tribal_1', 2.6, 1.70, 1.35],
+  ['npc/skeleton_edward', -0.85, 1.74, 0.02],
+  ['npc/skeleton_pirate_1', 0.85, 1.72, 0.04],
+  ['npc/tribal_1', 2.55, 1.70, 0.06],
 ];
 
 // Simulated root travel: the converted clips are in-place (hips XZ was
@@ -219,8 +222,8 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     for (const a of actors) {
       a.mixer.update(dt);
       if (travel && a.active && a.part) {
-        // Back row ripples: same steps, slightly delayed and smaller.
-        const delay = a.offset ? .3 : 0, amp = a.offset ? .78 : 1;
+        // Back row steps with the main three: barely delayed, near-full size.
+        const delay = a.offset ? .04 : 0, amp = a.offset ? .9 : 1;
         const t = Math.max(0, a.active.time / (a.active.timeScale || 1) - delay);
         const [ox, oz] = travelOffset(a.part, t, a.partDur);
         a.wrap.position.set(a.home.x + ox * amp, a.home.y, a.home.z + oz * amp);
@@ -247,5 +250,5 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     }
   }
 
-  return { play, skip, update, pose, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => ({ part: a.part, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), homeX: +a.home.x.toFixed(3), homeZ: +a.home.z.toFixed(3) })); }, parts: PARTS.map(p => p[1]) };
+  return { play, skip, update, pose, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => ({ part: a.part, offset: a.offset, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), homeX: +a.home.x.toFixed(3), homeZ: +a.home.z.toFixed(3) })); }, parts: PARTS.map(p => p[1]) };
 }
