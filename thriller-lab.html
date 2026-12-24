@@ -28,6 +28,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { createThriller } from './assets/thriller.js';
 import { createThrillerMusic } from './assets/thriller-music.js';
 const stage=document.getElementById('stage');
@@ -267,10 +268,10 @@ for(const [n,color,size,op,area] of [[70,0xffd98a,.075,.9,1],[130,0xdfe8ff,.04,.
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const mat=new THREE.PointsMaterial({color,size,map:glowTex,transparent:true,opacity:op,depthWrite:false,alphaTest:.01,blending:THREE.AdditiveBlending});
   const pts=new THREE.Points(geo,mat);scene.add(pts);motes.push({geo,mat,seed,n,firefly:!!area,baseOp:op});}
-let ambT=0,endingK=0; // endingK 0..1 drives the finale flare/mist/fog
+let ambT=0,endingK=0; // endingK 0..1 drives the finale flare/mist/fog (no fade to black — Kyle, Dec 24)
 let pirateShip=null,shipInner=null,shipX=null; // enemy pirate ship sails by in the fog (Kyle, Dec 24)
 function updateAmbience(dt){
-  ambT+=dt;const t=ambT;
+  ambT+=dt;const t=ambT;updateAnimals(dt,t);
   for(const m of mists){m.sp.position.x+=m.speed*dt*(1+endingK);if(m.sp.position.x>15)m.sp.position.x=-15;
     m.sp.position.y=m.baseY+Math.sin(t*.25+m.phase)*.07+endingK*.35;
     m.sp.material.opacity=Math.min(.85,m.baseOp*(1+endingK*1.8));}
@@ -445,6 +446,197 @@ loader.loadAsync('./assets/library/boats/boat_enemy_pirate.glb').then(g=>{
 }).catch(e=>console.error('pirate ship',e));
 function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
 function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
+// ---------- animal cameos (Kyle, Dec 24) ----------
+// No fade to black. Instead: when the music picks up and the dance
+// gets going (Part 1, right after the groove lands) a big whale
+// breaches with a splash in the background behind the dock, voyage
+// style; dolphins arc through, seagulls fly through, and Captain
+// Chatter flies through, spread across the parts, with a whale +
+// dolphins + gulls celebration in the finale instead of a fade.
+// Real creature GLBs, code-driven bones, same as the voyage.
+const animals={ready:false,whale:null,dolphins:[],gulls:[],chatter:null,
+  active:{},fired:new Set(),splashes:0};
+const setBone=(c,bone,x,y,z)=>{const b=c&&c.bones[bone];if(b)b.rotation.set(x,y,z);};
+function flapBird(c,t,freq,amp){
+  const glide=.35+.65*Math.max(0,Math.sin(t*.45+c.phase*3));
+  const a=Math.sin(t*freq+c.phase*7)*amp*glide+.12;
+  setBone(c,'wing_l_1',0,0,-a);setBone(c,'wing_r_1',0,0,a);
+  setBone(c,'wing_l_2',0,0,-a*.55);setBone(c,'wing_r_2',0,0,a*.55);
+  setBone(c,'tail',Math.sin(t*2.1+c.phase)*.12,0,0);
+  setBone(c,'head',0,Math.sin(t*.7+c.phase*5)*.3,0);
+}
+// splash particles + expanding foam rings, pooled (voyage style)
+const SPLASH_N=900,splashPos=new Float32Array(SPLASH_N*3).fill(-999),
+  splashVel=new Float32Array(SPLASH_N*3),splashLife=new Float32Array(SPLASH_N);
+const splashGeo=new THREE.BufferGeometry();
+splashGeo.setAttribute('position',new THREE.BufferAttribute(splashPos,3));
+const splashPts=new THREE.Points(splashGeo,new THREE.PointsMaterial({color:0xf4fcff,
+  size:.42,map:glowTex,transparent:true,opacity:.95,depthWrite:false,alphaTest:.02}));
+splashPts.frustumCulled=false;scene.add(splashPts);
+let splashCursor=0;const splashRings=[];let ringCursor=0;
+for(let i=0;i<14;i++){
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.82,1,40),
+    new THREE.MeshBasicMaterial({color:0xeaf8ff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=-.42;ring.visible=false;
+  ring.userData={life:0,max:1,grow:6};scene.add(ring);splashRings.push(ring);}
+function splash(x,z,power=1){
+  animals.splashes++;
+  const n=Math.round(52*power);
+  for(let k=0;k<n;k++){
+    const i=splashCursor;splashCursor=(splashCursor+1)%SPLASH_N;
+    const a=Math.random()*Math.PI*2,r=Math.random()*1.1*power;
+    splashPos.set([x+Math.cos(a)*r,-.45,z+Math.sin(a)*r],i*3);
+    const sp=(.7+Math.random()*1.9)*power;
+    splashVel.set([Math.cos(a)*sp,(3.4+Math.random()*3.6)*Math.sqrt(power),Math.sin(a)*sp],i*3);
+    splashLife[i]=.7+Math.random()*.55;}
+  const ring=splashRings[ringCursor];ringCursor=(ringCursor+1)%splashRings.length;
+  ring.position.x=x;ring.position.z=z;ring.scale.setScalar(.9*power);
+  ring.userData={life:1.3,max:1.3,grow:5.5*power};ring.visible=true;
+}
+function updateSplash(dt){
+  for(let i=0;i<SPLASH_N;i++){
+    if(splashLife[i]<=0)continue;
+    splashLife[i]-=dt;splashVel[i*3+1]-=dt*9.5;
+    splashPos[i*3]+=splashVel[i*3]*dt;
+    splashPos[i*3+1]+=splashVel[i*3+1]*dt;
+    splashPos[i*3+2]+=splashVel[i*3+2]*dt;
+    if(splashLife[i]<=0||splashPos[i*3+1]<-.7)splashPos[i*3+1]=-999;}
+  splashGeo.attributes.position.needsUpdate=true;
+  for(const ring of splashRings){
+    if(!ring.visible)continue;
+    ring.userData.life-=dt;ring.scale.addScalar(ring.userData.grow*dt);
+    ring.material.opacity=Math.max(ring.userData.life/ring.userData.max,0)*.75;
+    if(ring.userData.life<=0)ring.visible=false;}
+}
+// whale spout
+const SPOUT_N=150,spoutPos=new Float32Array(SPOUT_N*3).fill(-999),spoutVel=new Float32Array(SPOUT_N*3);
+const spoutGeo=new THREE.BufferGeometry();
+spoutGeo.setAttribute('position',new THREE.BufferAttribute(spoutPos,3));
+const spoutPts=new THREE.Points(spoutGeo,new THREE.PointsMaterial({color:0xeaf7ff,size:.3,
+  map:glowTex,transparent:true,opacity:0,depthWrite:false,alphaTest:.02}));
+spoutPts.frustumCulled=false;scene.add(spoutPts);
+let spoutLife=0;
+function spout(x,y,z){
+  spoutLife=1.5;
+  for(let i=0;i<SPOUT_N;i++){
+    spoutPos.set([x,y,z],i*3);
+    spoutVel.set([(Math.random()-.5)*1.8,4.2+Math.random()*2.6,(Math.random()-.5)*1.8],i*3);}
+}
+function updateSpout(dt){
+  if(spoutLife<=0)return;
+  spoutLife-=dt;
+  for(let i=0;i<SPOUT_N;i++){
+    spoutVel[i*3+1]-=dt*6;
+    spoutPos[i*3]+=spoutVel[i*3]*dt;
+    spoutPos[i*3+1]+=spoutVel[i*3+1]*dt;
+    spoutPos[i*3+2]+=spoutVel[i*3+2]*dt;}
+  spoutGeo.attributes.position.needsUpdate=true;
+  spoutPts.material.opacity=Math.max(Math.min(spoutLife,1),0)*.9;
+}
+async function loadAnimals(){
+  const src={};
+  await Promise.all(['whale','dolphin','seagull','captain_chatter'].map(async n=>{
+    src[n]=(await loader.loadAsync('./assets/'+n+'.glb')).scene;}));
+  const make=(name,scale)=>{
+    const model=cloneSkinned(src[name]);forceOpaque(model);
+    model.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
+    const bones={};model.traverse(o=>{if(o.isBone)bones[o.name]=o;});
+    const holder=new THREE.Group();holder.scale.setScalar(scale);holder.add(model);
+    holder.visible=false;scene.add(holder);
+    return{name,holder,model,bones,scale,phase:Math.random()*Math.PI*2};};
+  animals.whale=make('whale',12);
+  for(let i=0;i<3;i++)animals.dolphins.push(make('dolphin',3.4-i*.25));
+  for(let i=0;i<5;i++)animals.gulls.push(make('seagull',1.35+(i%3)*.18));
+  animals.chatter=make('captain_chatter',1.25);
+  animals.ready=true;
+}
+loadAnimals().catch(e=>console.error('animals',e));
+// one scheduled pass per kind; dir flips the crossing direction
+const ANIMAL_DUR={whale:6.5,dolphins:7,gulls:9,chatter:8};
+function triggerAnimal(kind,dir=1){
+  animals.active[kind]={t:0,dur:ANIMAL_DUR[kind],dir,splashed:new Set()};
+  const list=kind==='whale'?[animals.whale]:kind==='chatter'?[animals.chatter]:animals[kind];
+  for(const c of list)if(c)c.holder.visible=true;
+}
+function updateAnimals(dt,t){
+  updateSplash(dt);updateSpout(dt);
+  if(!animals.ready)return;
+  for(const [kind,st] of Object.entries(animals.active)){
+    st.t+=dt;const u=st.t/st.dur,dir=st.dir;
+    if(u>=1){
+      const list=kind==='whale'?[animals.whale]:kind==='chatter'?[animals.chatter]:animals[kind];
+      for(const c of list)if(c)c.holder.visible=false;
+      delete animals.active[kind];continue;}
+    if(kind==='whale'){
+      const w=animals.whale,arc=Math.sin(u*Math.PI);
+      const x=dir*(-11.5+23*u),z=-16;
+      w.holder.position.set(x,-1.9+arc*3.7,z);
+      w.holder.rotation.set(Math.cos(u*Math.PI)*.55,dir>0?-Math.PI/2:Math.PI/2,arc*.12,'YXZ'); // whale model faces -Z
+      const beat=Math.sin(t*1.5);
+      setBone(w,'spine_3',beat*.07,0,0);
+      setBone(w,'spine_4',Math.sin(t*1.5-.7)*.11,0,0);
+      setBone(w,'tail',-Math.sin(t*1.5-1.4)*.2,0,0);
+      setBone(w,'pectoral_l_1',0,0,-.25+Math.sin(t*1.1)*.12);
+      setBone(w,'pectoral_r_1',0,0,.25-Math.sin(t*1.1)*.12);
+      setBone(w,'pectoral_l_2',0,0,-.15);setBone(w,'pectoral_r_2',0,0,.15);
+      if(u>.16&&!st.splashed.has('up')){st.splashed.add('up');splash(x,z,3.0);}
+      if(u>.42&&!st.splashed.has('spout')){st.splashed.add('spout');
+        spout(x+dir*3.4,w.holder.position.y+1.9,z);}
+      if(u>.80&&!st.splashed.has('down')){st.splashed.add('down');splash(x,z,3.6);}
+    }else if(kind==='dolphins'){
+      animals.dolphins.forEach((d,i)=>{
+        const lu=Math.max(0,Math.min(1,u*1.25-i*.11)),arc=Math.sin(lu*Math.PI);
+        const x=dir*(-12+24*lu),z=-10-i*1.3;
+        d.holder.visible=lu>0&&lu<1;
+        d.holder.position.set(x,-1.6+arc*3.5,z);
+        d.holder.rotation.set(Math.cos(lu*Math.PI)*.8,dir>0?-Math.PI/2:Math.PI/2,0,'YXZ'); // dolphin model faces -Z
+        const beat=Math.sin(t*7+d.phase)*.3;
+        setBone(d,'spine_3',beat*.4,0,0);setBone(d,'spine_4',beat*.6,0,0);
+        setBone(d,'tail',-beat,0,0);
+        setBone(d,'pectoral_l',0,0,-.2);setBone(d,'pectoral_r',0,0,.2);
+        if(lu>.14&&!st.splashed.has('u'+i)){st.splashed.add('u'+i);splash(x,z,.95);}
+        if(lu>.84&&!st.splashed.has('d'+i)){st.splashed.add('d'+i);splash(x,z,1.15);}
+      });
+    }else if(kind==='gulls'){
+      animals.gulls.forEach((g,i)=>{
+        const off=(i-2)*1.7;
+        const x=dir*(-14+28*u)+off*.6,z=-8-Math.abs(i-2)*1.1;
+        g.holder.position.set(x,3.7+Math.abs(i-2)*.4+Math.sin(t*1.3+g.phase)*.35,z);
+        g.holder.rotation.set(0,dir>0?Math.PI/2:-Math.PI/2,dir*Math.sin(t*.9+g.phase)*.18);
+        flapBird(g,t,9.5,.75);
+      });
+    }else if(kind==='chatter'){
+      const c=animals.chatter;
+      const x=dir*(-13+26*u),z=-5.2;
+      c.holder.position.set(x,2.95+Math.sin(u*Math.PI*3)*.45,z);
+      c.holder.rotation.set(Math.sin(t*2.2)*.06,dir>0?Math.PI/2:-Math.PI/2,dir*Math.sin(t*1.7)*.16);
+      flapBird(c,t,15,.95);
+      setBone(c,'tail_1',.15+Math.sin(t*3.1)*.14,0,0);
+      setBone(c,'tail_2',.15+Math.sin(t*3.1+.7)*.17,0,0);
+    }
+  }
+}
+// schedule across the dance: [part, fraction of part, kind, dir]
+const ANIMAL_PLAN=[
+  ['thriller_part_1',.08,'whale',1],     // groove lands, dance gets going: big splash
+  ['thriller_part_1',.58,'dolphins',1],
+  ['thriller_part_2',.12,'gulls',1],
+  ['thriller_part_2',.62,'chatter',1],
+  ['thriller_part_3',.18,'dolphins',-1],
+  ['thriller_part_3',.68,'gulls',-1],
+  ['thriller_part_4',.30,'chatter',-1],
+  ['thriller_part_4',.70,'whale',-1],    // finale celebration, no fade
+  ['thriller_part_4',.80,'dolphins',1],
+  ['thriller_part_4',.84,'gulls',1],
+];
+function scheduleAnimals(part,frac,cycle){
+  for(const [p,f,kind,dir] of ANIMAL_PLAN){
+    if(p!==part||frac<f)continue;
+    const key=cycle+':'+p+':'+f+':'+kind;
+    if(animals.fired.has(key))continue;
+    animals.fired.add(key);triggerAnimal(kind,dir);
+  }
+}
 // ---------- animation retarget (world-space delta, from index.html) ----------
 const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
   spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
@@ -656,14 +848,17 @@ function updateDirector(){
   camera.lookAt(director.center.x,s.look[1],director.center.z);
   // ---- epic ending: last part, final ~9 seconds ----
   // No fade to black (Kyle, Dec 24): torches flare, mist lifts, and
-  // the fireworks build to a grand barrage as the dance ends; the
+  // the fireworks build to a grand barrage and the whale,
+  // dolphins and gulls celebrate behind the dock as the dance ends; the
   // next cycle's Idle intro starts under the last bursts.
+  scheduleAnimals(director.part,frac,director.cycle);
   const remain=director.partDur-t;
   if(director.last){
     endingK=smooth((9-remain)/9);
     if(remain<.1)director.endedOnce=true;
   }else if(director.part==='alive_ending')endingK=1;
   else endingK=0;
+  director.fade=0;music.setLevel(1);
 }
 const soundBtn=document.getElementById('sound');
 const playBtn=document.getElementById('play');
@@ -747,7 +942,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   // dance with it rather than leaving music playing to an empty deck.
   if(!begun&&music.playing)markBegun();
   thriller.update(dt);updateAmbience(dt);updateMeteors(dt);updateDirector();updateFireworks(dt);renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music,director,camera,timing:TIMING,meteors:meteorState,spawnMeteor,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get begun(){return begun;},get started(){return begun;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get aliveEnding(){return aliveEnding;}};
+window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,triggerAnimal,meteors:meteorState,spawnMeteor,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get begun(){return begun;},get started(){return begun;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get aliveEnding(){return aliveEnding;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   if(!begun)await thriller.pose().catch(()=>{});

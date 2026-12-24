@@ -41,7 +41,8 @@ const ALIVE = [
 // hips track is shifted by the accumulated end displacement of the
 // parts before it, so Part 2 starts exactly where Part 1 ended (and
 // so on) instead of snapping back to the origin at every part change.
-// The cycle reset back to formation happens under the ending fade.
+// The cycle reset back to formation happens at the loop point,
+// under the finale mist and animal celebration (no fade to black).
 // Cannon/Sword celebrations leave rootTravel off and their retarget
 // pins hips X/Z, so those dances stay in place.
 
