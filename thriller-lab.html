@@ -368,22 +368,49 @@ function reflectSound(){soundBtn.classList.toggle('on',music.playing);}
 // One tap starts it all: music and dance begin together. Autoplay is
 // attempted on load; if the browser blocks audio, the first tap (or key)
 // starts both in sync instead of the dance running silent ahead of it.
-let started=false;
-async function danceLoop(){for(;;)await thriller.play({onPart:directorOnPart});}
-async function startAll(){
-  if(started)return;
-  try{await Promise.race([music.start(),new Promise(r=>setTimeout(r,350))]);}catch(e){}
-  reflectSound();
-  if(music.ctx&&music.ctx.state==='running'&&music.playing){started=true;danceLoop();}
+let started=false,starting=false,danceGen=0,currentPart=null,partStartedAt=null;
+// Dance-to-music timing (MIDI is 120 BPM): the song opens with sparse
+// chords at 0 / 4.07 / 8.13 / 12.20s and the groove kicks in at 16.248s.
+// The skeletons stay in Thriller Idle for that whole intro — four Idle
+// loops time-scaled to fill it, one per chord — so Part 1 lands exactly
+// on the groove. Each part is then time-scaled a hair to an exact beat
+// count (60/38/51/74.5 beats) so every part starts on the beat and the
+// full cycle is 128s (64 bars), lining the next Idle intro up with the
+// music again.
+const TIMING={bpm:120,grooveAt:16.248,idleLoops:4,beatCounts:[null,60,38,51,74.5]};
+async function danceLoop(gen,firstIdleSeconds){
+  let idleSeconds=firstIdleSeconds;
+  while(gen===danceGen){
+    await thriller.play({idleSeconds,idleLoops:TIMING.idleLoops,bpm:TIMING.bpm,beatCounts:TIMING.beatCounts,syncNow:()=>music.position,onPart:info=>{currentPart=info.name;partStartedAt=music.position;directorOnPart(info);}});
+    idleSeconds=TIMING.grooveAt;
+  }
 }
-soundBtn.addEventListener('pointerdown',e=>{e.stopPropagation();if(!started)startAll();else if(music.playing){music.stop();reflectSound();}else music.start().then(reflectSound);});
+function startDance(){
+  const gen=++danceGen;
+  // music.position is negative during the short scheduled lead-in, so
+  // this makes Part 1 land at grooveAt in music time either way.
+  const idleSeconds=Math.max(0.5,TIMING.grooveAt-music.position);
+  danceLoop(gen,idleSeconds);
+}
+async function startAll(){
+  if(started||starting)return;
+  starting=true;
+  try{await Promise.race([music.start(),new Promise(r=>setTimeout(r,350))]);}catch(e){}
+  starting=false;
+  reflectSound();
+  if(music.ctx&&music.ctx.state==='running'&&music.playing){started=true;startDance();}
+}
+soundBtn.addEventListener('pointerdown',e=>{e.stopPropagation();
+  if(!started)startAll();
+  else if(music.playing){music.stop();reflectSound();}
+  else music.start().then(()=>{reflectSound();thriller.skip();startDance();});});
 addEventListener('pointerdown',()=>{if(!started)startAll();});
 addEventListener('keydown',()=>{if(!started)startAll();});
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);thriller.update(dt);updateAmbience(dt);updateDirector();renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music,director,camera,get started(){return started;},get endingK(){return endingK;}};
+window.__thrillerLab={thriller,music,director,camera,timing:TIMING,get started(){return started;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   frame();

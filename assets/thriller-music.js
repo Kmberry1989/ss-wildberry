@@ -252,6 +252,11 @@ export function createThrillerMusic() {
     get ctx() { return ctx; },
     get analyser() { return analyser; },
     get bpm() { return song ? song.bpm : 120; },
+    // Seconds since the first note's scheduled start (negative during
+    // the short lead-in), so the dance can line its Idle hold and
+    // Part 1 entrance up with the music.
+    get position() { return ctx && playing ? ctx.currentTime - loopStart : 0; },
+    get startedAt() { return loopStart; },
     get song() { return song; },
     ready: load,
   };

@@ -76,21 +76,21 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     return building;
   }
 
-  function playPart(actor, name, speed = 1) {
+  function playPart(actor, name, speed = 1, { loop = false, fade = 0.35 } = {}) {
     const action = actor.actions[name];
     if (!action) return 0;
     action.reset();
     action.timeScale = speed;
-    if (actor.offset) { // back row: phase-shifted, wraps inside the part
+    if (loop || actor.offset) { // Idle hold loops; back row phase-shifted, wraps inside the part
       action.setLoop(THREE.LoopRepeat, Infinity);
       action.clampWhenFinished = false;
-      action.time = actor.offset % action.getClip().duration;
+      if (actor.offset) action.time = actor.offset % action.getClip().duration;
     } else {
       action.setLoop(THREE.LoopOnce, 1);
       action.clampWhenFinished = true;
     }
-    action.fadeIn(0.35).play();
-    if (actor.active && actor.active !== action) actor.active.fadeOut(0.35);
+    action.fadeIn(fade).play();
+    if (actor.active && actor.active !== action) actor.active.fadeOut(fade);
     actor.active = action;
     return action.getClip().duration / speed;
   }
@@ -107,7 +107,11 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
   function skip() { finish(); }
 
   // Plays Idle + Parts 1-4 back to back (~115s). Resolves when done or skipped.
-  async function play({ only = null, speed = 1, onPart = null } = {}) {
+  // Music-sync options: idleSeconds loops the Idle clip for exactly that
+  // long (idleLoops passes, gently time-scaled) so Part 1 can land on a
+  // musical cue; beatCounts + bpm time-scale each dance part to an exact
+  // number of beats so every part starts on the beat.
+  async function play({ only = null, speed = 1, idleSeconds = 0, idleLoops = 4, bpm = 0, beatCounts = null, onPart = null, syncNow = null } = {}) {
     const list = await build();
     if (!list.length || !list[0].actions.thriller_part_1) return;
     active = true;
@@ -115,16 +119,58 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     group.visible = true;
     if (showBanner) ensureBanner().style.display = 'block';
     const done = new Promise(r => { resolveDone = r; });
+    const syncStart = syncNow ? syncNow() : 0;
+    const perfStart = performance.now();
+    let elapsedTarget = 0;
+    const waitUntil = async target => {
+      let lastSync = -Infinity, lastSyncPerf = 0;
+      while (active && token === my) {
+        const perfElapsed = (performance.now() - perfStart) / 1000;
+        const syncElapsed = syncNow ? syncNow() - syncStart : 0;
+        if (syncElapsed > lastSync + 0.001) { lastSync = syncElapsed; lastSyncPerf = perfElapsed; }
+        // Follow the music clock while it advances, even if page timers
+        // run ahead of it. Only fall back to real time if the music
+        // clock stalls (stopped) or wraps at its loop point.
+        let elapsed = syncElapsed;
+        if (!syncNow || syncElapsed < 0) elapsed = perfElapsed;
+        else if (perfElapsed - lastSyncPerf > 1.5) elapsed = syncElapsed + (perfElapsed - lastSyncPerf);
+        const remaining = target - elapsed;
+        if (remaining <= 0) return;
+        await new Promise(r => setTimeout(r, Math.min(50, Math.max(5, remaining * 1000))));
+      }
+    };
     (async () => {
-      const parts = PARTS.filter(p => !only || p[0] === only);
-      for (let pi = 0; pi < parts.length; pi++) {
-        const [name, label] = parts[pi];
+      const sequence = PARTS.map((p, i) => [...p, i]).filter(p => !only || p[0] === only);
+      for (let pi = 0; pi < sequence.length; pi++) {
+        const [name, label, index] = sequence[pi];
         if (!active || token !== my) return;
         if (banner) banner.textContent = 'Skeleton ' + label + ' — tap to skip';
-        let dur = 0;
-        for (const actor of list) dur = Math.max(dur, playPart(actor, name, speed));
-        if (onPart) onPart({ name, label, dur, index: pi, total: parts.length, last: pi === parts.length - 1 });
-        await new Promise(r => setTimeout(r, Math.max(0, dur * 1000 - 300)));
+
+        const clipDur = list[0].actions[name] ? list[0].actions[name].getClip().duration : 0;
+        let dur = 0, partSpeed = speed, loop = false;
+        const synced = idleSeconds > 0 || (bpm > 0 && beatCounts);
+        if (name === 'thriller_idle' && idleSeconds > 0 && clipDur > 0) {
+          // Hold in Idle for as long as the music needs: loop it
+          // idleLoops times, time-scaled to fill idleSeconds exactly.
+          partSpeed = clipDur / (idleSeconds / Math.max(1, idleLoops));
+          loop = true;
+          dur = idleSeconds;
+        } else if (bpm > 0 && beatCounts && beatCounts[index] && clipDur > 0) {
+          dur = beatCounts[index] * 60 / bpm;
+          partSpeed = clipDur / dur;
+        }
+        for (const actor of list) {
+          const played = playPart(actor, name, partSpeed, { loop, fade: synced ? 0.18 : 0.35 });
+          if (!dur) dur = Math.max(dur, played);
+        }
+        if (onPart) onPart({ name, label, dur, index: pi, total: sequence.length, last: pi === sequence.length - 1 });
+        // Synced playback waits until the music clock reaches the
+        // cumulative beat target, so the next part starts exactly on
+        // its beat even if timers drift; unsynced keeps the old
+        // 300ms crossfade overlap.
+        elapsedTarget += dur;
+        if (synced && syncNow) await waitUntil(elapsedTarget);
+        else await new Promise(r => setTimeout(r, Math.max(0, dur * 1000 - (synced ? 0 : 300))));
       }
       if (active && token === my) finish();
     })();
