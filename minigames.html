@@ -66,6 +66,35 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 #animals.party .animal:nth-child(5){animation-delay:.36s}
 @keyframes party{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px) rotate(-4deg)}70%{transform:translateY(-7px) rotate(4deg)}}
 @media(max-width:520px){.animal svg{width:46px;height:42px}.animal{font-size:11px}#animals{gap:7px}}
+
+.biggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:620px;margin:14px auto}
+@media(max-width:560px){.biggrid{grid-template-columns:repeat(3,1fr)}}
+.bigcell{aspect-ratio:1;border-radius:18px;border:3px solid #bcd9e2;background:#eaf6f8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:12px;min-height:76px}
+.bigcell svg{width:82%;height:82%}
+.bigcell.sel{border-color:#e8a33d;background:#ffe9bd}
+.bigcell.good{border-color:#4d9e63;background:#bfe8c9}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:440px;margin:16px auto}
+.pad{height:130px;border-radius:24px;cursor:pointer;border:4px solid #0002;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;font-weight:bold;transition:transform .15s,filter .15s}
+.pad.lit{filter:brightness(1.45);transform:scale(1.05)}
+.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:620px;margin:16px auto}
+.chest{border:3px solid #8a5a2b;background:#c98d4b;border-radius:16px;padding:14px 6px;text-align:center;cursor:pointer;font-size:20px;font-weight:bold;color:#3d2712;min-height:96px}
+.chest svg{width:52px;height:52px;display:block;margin:0 auto 4px}
+.bottles{display:flex;gap:18px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+.bottle{width:74px;height:248px;border:4px solid #7fb3c8;border-top:none;border-radius:0 0 22px 22px;display:flex;flex-direction:column-reverse;align-items:center;padding:6px 0;gap:5px;cursor:pointer;background:#ffffff55}
+.bottle.sel{border-color:#e8a33d;background:#ffe9bd88}
+.ball{width:50px;height:50px;border-radius:50%;border:3px solid #0002;flex:none}
+.cups{position:relative;height:190px;max-width:620px;margin:10px auto}
+.cup{position:absolute;top:30px;width:120px;height:130px;cursor:pointer;transition:left .9s ease}
+.cup .body{width:110px;height:115px;margin:0 auto;background:linear-gradient(#e63946,#b51f31);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%);border-radius:12px}
+.cup .prize{position:absolute;left:50%;top:118px;transform:translateX(-50%);width:52px;height:52px}
+.choices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.choice{font-size:26px;font-weight:bold;background:#ffe9bd;border:3px solid #e8a33d;color:#5b3a1e;border-radius:16px;padding:16px 26px;cursor:pointer;min-height:64px}
+.choice.good{background:#bfe8c9;border-color:#4d9e63}
+.wordbig{text-align:center;font-size:clamp(38px,9vw,58px);font-weight:bold;letter-spacing:8px;color:#17323f;margin:16px 0}
+.sea{position:relative;height:230px;border-radius:18px;background:linear-gradient(#bfe3ee 0 38%,#3d9dbd 38% 100%);overflow:hidden;max-width:620px;margin:14px auto;cursor:pointer}
+.bobber{position:absolute;left:56%;top:34%;width:30px;height:30px;border-radius:50%;background:linear-gradient(#e63946 50%,#fff 50%);border:2px solid #17323f;transition:top .6s}
+.rodline{position:absolute;left:12%;top:6%;width:46%;height:34%;border-top:4px solid #5b3a1e;border-right:3px solid #17323f55;border-radius:0 40px 0 0}
+.prizebox{text-align:center;font-size:22px;min-height:34px;color:#1d5c33}
 .menu{columns:2;font-size:19px;line-height:2}
 @media(max-width:640px){.menu{columns:1}}
 .menu b{color:#5b3a1e}
@@ -80,7 +109,7 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 <div class="animal"><svg viewBox="0 0 60 54"><ellipse cx="28" cy="32" rx="16" ry="10" fill="#7fb069"/><circle cx="44" cy="26" r="8" fill="#7fb069"/><circle cx="47" cy="23" r="2.4" fill="#17323f"/><circle cx="40" cy="21" r="2" fill="#17323f"/><path d="M14 36 Q2 42 3 50 Q12 46 17 40Z" fill="#6a9a58"/><path d="M20 24 L14 16 M36 24 L40 15 M20 41 L14 49 M36 41 L41 49" stroke="#6a9a58" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="29" r="2.4" fill="#a7c98b"/><circle cx="33" cy="35" r="2" fill="#a7c98b"/></svg>Gecko</div>
 </div>
 <nav class="tabs">
-<span id="tab-ws" class="on">Word Search</span><span id="tab-fd">Find the Difference</span><span id="tab-sc">Word Scramble</span><span id="tab-mem">Memory Match</span><span id="tab-menu">Coming Next</span>
+<span id="tab-ws" class="on">Word Search</span><span id="tab-fd">Find the Difference</span><span id="tab-sc">Word Scramble</span><span id="tab-mem">Memory Match</span><span id="tab-simon">Simon Says</span><span id="tab-sort">Treasure Sorting</span><span id="tab-odd">Odd One Out</span><span id="tab-miss">What's Missing</span><span id="tab-pair">Spot the Pair</span><span id="tab-pic">Picture Match</span><span id="tab-ball">Ball Sort</span><span id="tab-cup">Cup Shuffle</span><span id="tab-letter">Missing Letter</span><span id="tab-alpha">Alphabetized</span><span id="tab-fish">Fishing</span><span id="tab-menu">Coming Next</span>
 </nav>
 <main>
 <section class="card" id="sec-ws">
@@ -122,9 +151,86 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 <div class="win" id="win-mem"></div>
 <div class="newp"><span id="new-mem">Shuffle again</span></div>
 </section>
+<section class="card" id="sec-simon" hidden>
+<h2>Simon Says · Captain Chatter</h2>
+<p class="sub">Watch Chatter's colors, then tap them back at your own pace. Tap Watch Again any time.</p>
+<div class="crew" id="crew-simon"></div>
+<div class="count" id="simon-msg">Tap Start when ready</div><div class="pads" id="simon-pads"></div><div class="newp"><span id="simon-start">Start</span><span id="simon-replay">Watch Again</span></div>
+<div class="win" id="win-simon"></div>
+</section>
+<section class="card" id="sec-sort" hidden>
+<h2>Treasure Sorting · Skullbone Bay</h2>
+<p class="sub">Tap a treasure, then tap the chest it belongs in.</p>
+<div class="crew" id="crew-sort"></div>
+<div class="biggrid" id="sort-items"></div><div class="chests" id="sort-chests"></div><div class="newp"><span id="new-sort">New pile</span></div>
+<div class="win" id="win-sort"></div>
+</section>
+<section class="card" id="sec-odd" hidden>
+<h2>Odd One Out · Bigleaf Bluff</h2>
+<p class="sub">Tap the one that is different.</p>
+<div class="crew" id="crew-odd"></div>
+<div class="biggrid" id="odd-grid"></div><div class="count" id="odd-count"></div>
+<div class="win" id="win-odd"></div>
+</section>
+<section class="card" id="sec-miss" hidden>
+<h2>What's Missing · Skullbone Bay</h2>
+<p class="sub">Look at the tray. When ready, tap Hide One, then tap what vanished.</p>
+<div class="crew" id="crew-miss"></div>
+<div class="biggrid" id="miss-tray"></div><div class="choices" id="miss-choices"></div><div class="newp"><span id="miss-hide">Hide One</span><span id="new-miss">New tray</span></div>
+<div class="win" id="win-miss"></div>
+</section>
+<section class="card" id="sec-pair" hidden>
+<h2>Spot the Pair · Bigleaf Bluff</h2>
+<p class="sub">Two parrots match exactly. Tap both of them.</p>
+<div class="crew" id="crew-pair"></div>
+<div class="biggrid" id="pair-grid"></div><div class="newp"><span id="new-pair">New flock</span></div>
+<div class="win" id="win-pair"></div>
+</section>
+<section class="card" id="sec-pic" hidden>
+<h2>Picture Match · Gemshine Cay</h2>
+<p class="sub">Tap a picture, then tap its name.</p>
+<div class="crew" id="crew-pic"></div>
+<div class="biggrid" id="pic-pics" style="grid-template-columns:repeat(3,1fr)"></div><div class="choices" id="pic-names"></div><div class="newp"><span id="new-pic">New pictures</span></div>
+<div class="win" id="win-pic"></div>
+</section>
+<section class="card" id="sec-ball" hidden>
+<h2>Ball Sort · Lava Lump</h2>
+<p class="sub">Tap a bottle to lift its top ball, then tap where it goes. One color per bottle.</p>
+<div class="crew" id="crew-ball"></div>
+<div class="bottles" id="ball-bottles"></div><div class="newp"><span id="ball-undo">Undo</span><span id="new-ball">New bottles</span></div>
+<div class="win" id="win-ball"></div>
+</section>
+<section class="card" id="sec-cup" hidden>
+<h2>Cup Shuffle · Lava Lump</h2>
+<p class="sub">Watch the coin. The cups move slowly. Tap the cup hiding it.</p>
+<div class="crew" id="crew-cup"></div>
+<div class="count" id="cup-msg">Tap Start</div><div class="cups" id="cup-row"></div><div class="newp"><span id="cup-start">Start</span></div>
+<div class="win" id="win-cup"></div>
+</section>
+<section class="card" id="sec-letter" hidden>
+<h2>Missing Letter · Castleberry Cove</h2>
+<p class="sub">Tap the letter that finishes the word.</p>
+<div class="crew" id="crew-letter"></div>
+<div class="wordbig" id="letter-word"></div><div class="choices" id="letter-choices"></div>
+<div class="win" id="win-letter"></div>
+</section>
+<section class="card" id="sec-alpha" hidden>
+<h2>Alphabetized · Castleberry Cove</h2>
+<p class="sub">Tap the words in alphabetical order.</p>
+<div class="crew" id="crew-alpha"></div>
+<div class="choices" id="alpha-words"></div><div class="count" id="alpha-done"></div>
+<div class="win" id="win-alpha"></div>
+</section>
+<section class="card" id="sec-fish" hidden>
+<h2>Fishing · Sandy Steps Isle</h2>
+<p class="sub">Tap the sea to cast. When the bobber dips, tap again to reel in a prize. Prizes only, never fish.</p>
+<div class="crew" id="crew-fish"></div>
+<div class="sea" id="fish-sea"><div class="rodline"></div><div class="bobber" id="fish-bobber" hidden></div></div><div class="prizebox" id="fish-prize"></div><div class="count" id="fish-count"></div>
+<div class="win" id="win-fish"></div>
+</section>
 <section class="card" id="sec-menu" hidden>
 <h2>Coming Next</h2>
-<p class="sub">Drafted for the islands. No timers, no fail, no hints.</p>
+<p class="sub">All playable now from the tabs above. No timers, no fail, no hints.</p>
 <div class="menu">
 <div><b>Missing Letter</b> · Castleberry Cove</div>
 <div><b>Alphabetized</b> · Castleberry Cove</div>
@@ -149,7 +255,7 @@ const sfx=n=>{try{WildberrySFX.play(n)}catch(e){}};
 let coins=0;
 function addCoins(n){coins+=n;document.getElementById('coins').textContent=coins+' coins';}
 const CREW=[['Mom','#f2d7c4'],['Son','#f0c8a0'],['Bonus Daughter','#c98d64']];
-for(const id of['crew-ws','crew-fd','crew-sc','crew-mem']){
+for(const id of['crew-ws','crew-fd','crew-sc','crew-mem','crew-simon','crew-sort','crew-odd','crew-miss','crew-pair','crew-pic','crew-ball','crew-cup','crew-letter','crew-alpha','crew-fish']){
   document.getElementById(id).innerHTML=CREW.map(c=>`<div class="person"><div class="face" style="background:${c[1]}"><div class="smile"></div></div>${c[0]}</div>`).join('');
 }
 function celebrate(id){const an=document.getElementById('animals');
@@ -157,7 +263,7 @@ function celebrate(id){const an=document.getElementById('animals');
   document.querySelectorAll('#'+id+' .person').forEach((p,i)=>{
   p.classList.remove('bounce');void p.offsetWidth;
   p.style.animationDelay=(i*0.13)+'s';p.classList.add('bounce');});}
-const TABS=['ws','fd','sc','mem','menu'];
+const TABS=['ws','fd','sc','mem','simon','sort','odd','miss','pair','pic','ball','cup','letter','alpha','fish','menu'];
 for(const k of TABS){
   document.getElementById('tab-'+k).onclick=()=>{
     for(const j of TABS){
@@ -358,6 +464,253 @@ function buildMEM(){
 }
 document.getElementById('new-mem').onclick=()=>{buildMEM();sfx('tap');};
 buildMEM();
+
+// ---------- shared icons ----------
+const ICONS=Object.fromEntries(MEM_ICONS);
+ICONS.heart='<svg viewBox="0 0 40 40"><path d="M20 35 Q3 22 7 11 Q11 3 20 10 Q29 3 33 11 Q37 22 20 35Z" fill="#e63946" stroke="#a51f31" stroke-width="2"/></svg>';
+ICONS.key='<svg viewBox="0 0 40 40"><circle cx="14" cy="14" r="8" fill="none" stroke="#e8a33d" stroke-width="4"/><path d="M20 20 L34 34 M28 28 L34 24 M24 24 L29 19" stroke="#e8a33d" stroke-width="4" stroke-linecap="round"/></svg>';
+ICONS.compass='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#fff8e6" stroke="#8a5a2b" stroke-width="3"/><polygon points="20,7 24,20 20,33 16,20" fill="#e63946"/><polygon points="7,20 20,16 33,20 20,24" fill="#2e6f8e"/></svg>';
+ICONS.crown='<svg viewBox="0 0 40 40"><polygon points="5,32 7,13 15,22 20,8 25,22 33,13 35,32" fill="#ffd166" stroke="#e8a33d" stroke-width="2"/></svg>';
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wiggle=el=>el.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:260});
+function winMsg(id,msg){document.getElementById('win-'+id).textContent=msg}
+// ---------- Simon Says ----------
+const SIMON=[['#e63946','Red'],['#2a9d8f','Teal'],['#e8a33d','Gold'],['#4d9e63','Green']];
+let simonSeq=[],simonPos=0,simonBusy=false,simonRound=0;
+const simonPads=document.getElementById('simon-pads');
+SIMON.forEach(([col,name],i)=>{const d=document.createElement('div');d.className='pad';
+  d.style.background=col;d.textContent=name;d.dataset.i=i;
+  d.onclick=()=>{if(simonBusy||!simonSeq.length)return;lightPad(i);
+    if(i===simonSeq[simonPos]){simonPos++;sfx('puzzlePlace');
+      if(simonPos===simonSeq.length){simonRound++;addCoins(10);celebrate('crew-simon');sfx('coin');
+        winMsg('simon','Round '+simonRound+' done. +10 coins. Chatter adds one more…');
+        setTimeout(()=>{simonSeq.push(Math.floor(Math.random()*4));playSimon()},1100);}}
+    else{wiggle(d);document.getElementById('simon-msg').textContent='Not that one — watch again, no hurry.';
+      simonPos=0;setTimeout(playSimon,900);}};
+  simonPads.appendChild(d);});
+function lightPad(i){const d=simonPads.children[i];d.classList.add('lit');
+  setTimeout(()=>d.classList.remove('lit'),480);}
+function playSimon(){if(!simonSeq.length)return;simonBusy=true;simonPos=0;
+  document.getElementById('simon-msg').textContent='Watch Chatter…';
+  simonSeq.forEach((v,i)=>setTimeout(()=>{lightPad(v);sfx('tap');
+    if(i===simonSeq.length-1)setTimeout(()=>{simonBusy=false;
+      document.getElementById('simon-msg').textContent='Your turn — tap '+simonSeq.length+' colors';},650);},i*750));}
+document.getElementById('simon-start').onclick=()=>{simonSeq=[Math.floor(Math.random()*4),Math.floor(Math.random()*4)];
+  simonRound=0;winMsg('simon','');playSimon();};
+document.getElementById('simon-replay').onclick=()=>playSimon();
+// ---------- Treasure Sorting ----------
+let sortSel=null,sortLeft=0;
+function buildSort(){sortSel=null;winMsg('sort','');
+  const kinds=['gem','coin','shell'];sortLeft=9;
+  const items=shuffle(kinds.flatMap(k=>[k,k,k]));
+  const box=document.getElementById('sort-items');box.innerHTML='';
+  items.forEach(k=>{const d=document.createElement('div');d.className='bigcell';d.dataset.kind=k;
+    d.innerHTML=ICONS[k];d.onclick=()=>{if(d.classList.contains('good'))return;
+      box.querySelectorAll('.bigcell').forEach(x=>x.classList.remove('sel'));
+      d.classList.add('sel');sortSel=d;sfx('tap');};box.appendChild(d);});
+  const ch=document.getElementById('sort-chests');ch.innerHTML='';
+  kinds.forEach(k=>{const d=document.createElement('div');d.className='chest';
+    d.innerHTML=ICONS[k]+({gem:'Gems',coin:'Coins',shell:'Shells'})[k];
+    d.onclick=()=>{if(!sortSel)return;
+      if(sortSel.dataset.kind===k){sortSel.classList.remove('sel');sortSel.classList.add('good');
+        sortSel.style.visibility='hidden';sortSel=null;sortLeft--;addCoins(5);sfx('coin');celebrate('crew-sort');
+        if(!sortLeft){addCoins(25);sfx('winFanfare');winMsg('sort','All sorted into the chests. +25 coins');}}
+      else wiggle(d);};
+    ch.appendChild(d);});}
+document.getElementById('new-sort').onclick=buildSort;buildSort();
+// ---------- Odd One Out ----------
+let oddRound=0;
+function buildOdd(){winMsg('odd','');
+  const names=Object.keys(ICONS);const base=names[oddRound%names.length];
+  let other=names[(oddRound+3)%names.length];if(other===base)other='star';
+  const pos=Math.floor(Math.random()*8);
+  const g=document.getElementById('odd-grid');g.innerHTML='';
+  for(let i=0;i<8;i++){const d=document.createElement('div');d.className='bigcell';
+    d.innerHTML=ICONS[i===pos?other:base];d.dataset.odd=i===pos?'1':'';
+    d.onclick=()=>{if(i===pos){d.classList.add('good');oddRound++;addCoins(10);
+        sfx('coin');celebrate('crew-odd');
+        document.getElementById('odd-count').textContent=oddRound+' found';
+        winMsg('odd','That was the different one. +10 coins');
+        setTimeout(buildOdd,1200);}else wiggle(d);};
+    g.appendChild(d);}}
+buildOdd();
+// ---------- What's Missing ----------
+let missItems=[],missGone=null;
+function buildMiss(){winMsg('miss','');missGone=null;
+  missItems=shuffle(Object.keys(ICONS)).slice(0,6);
+  const t=document.getElementById('miss-tray');t.innerHTML='';
+  missItems.forEach(k=>{const d=document.createElement('div');d.className='bigcell';
+    d.innerHTML=ICONS[k];t.appendChild(d);});
+  document.getElementById('miss-choices').innerHTML='';}
+document.getElementById('miss-hide').onclick=()=>{if(missGone)return;
+  missGone=missItems[Math.floor(Math.random()*missItems.length)];
+  const t=document.getElementById('miss-tray');t.children[missItems.indexOf(missGone)].innerHTML='';
+  const c=document.getElementById('miss-choices');c.innerHTML='';
+  shuffle(missItems).forEach(k=>{const b=document.createElement('div');b.className='choice';
+    b.textContent=k[0].toUpperCase()+k.slice(1);
+    b.onclick=()=>{if(k===missGone){b.classList.add('good');addCoins(15);sfx('coin');
+        celebrate('crew-miss');winMsg('miss','Yes, the '+k+' vanished. +15 coins');
+        setTimeout(buildMiss,1600);}else wiggle(b);};
+    c.appendChild(b);});sfx('tap');};
+document.getElementById('new-miss').onclick=buildMiss;buildMiss();
+// ---------- Spot the Pair ----------
+const parrot=(body,wing)=>`<svg viewBox="0 0 60 54"><ellipse cx="30" cy="32" rx="13" ry="17" fill="${body}"/><circle cx="30" cy="14" r="10" fill="${body}"/><path d="M38 12 Q50 15 42 24 Q36 20 37 14Z" fill="#f4e3c1"/><circle cx="33" cy="12" r="2.2" fill="#17323f"/><path d="M18 26 Q8 36 15 48 Q22 40 21 29Z" fill="${wing}"/></svg>`;
+let pairSel=[];
+function buildPair(){winMsg('pair','');pairSel=[];
+  const combos=[['#e63946','#2a9d8f'],['#2e6f8e','#ffd166'],['#4d9e63','#e63946'],
+   ['#e8a33d','#2e6f8e'],['#9b5de5','#ffd166'],['#f15bb5','#2a9d8f'],['#00a8a8','#e63946'],['#5b3a1e','#ffd166']];
+  const chosen=shuffle(combos).slice(0,7);
+  const deck=shuffle([...chosen,chosen[0]]);
+  const g=document.getElementById('pair-grid');g.innerHTML='';
+  deck.forEach(([b,w])=>{const d=document.createElement('div');d.className='bigcell';
+    d.innerHTML=parrot(b,w);d.dataset.key=b+w;
+    d.onclick=()=>{if(d.classList.contains('good'))return;
+      if(pairSel.includes(d)){d.classList.remove('sel');pairSel=pairSel.filter(x=>x!==d);return;}
+      d.classList.add('sel');pairSel.push(d);sfx('tap');
+      if(pairSel.length===2){const[a,c]=pairSel;
+        if(a.dataset.key===c.dataset.key){a.classList.add('good');c.classList.add('good');
+          addCoins(20);sfx('winFanfare');celebrate('crew-pair');
+          winMsg('pair','The matching parrots. +20 coins');}
+        else{wiggle(a);wiggle(c);
+          setTimeout(()=>{a.classList.remove('sel');c.classList.remove('sel')},500);}
+        pairSel=[];}};
+    g.appendChild(d);});}
+document.getElementById('new-pair').onclick=buildPair;buildPair();
+// ---------- Picture Match ----------
+let picSel=null,picLeft=0;
+function buildPic(){winMsg('pic','');picSel=null;
+  const picks=shuffle(Object.keys(ICONS)).slice(0,3);picLeft=3;
+  const p=document.getElementById('pic-pics');p.innerHTML='';
+  picks.forEach(k=>{const d=document.createElement('div');d.className='bigcell';d.dataset.kind=k;
+    d.innerHTML=ICONS[k];d.onclick=()=>{if(d.classList.contains('good'))return;
+      p.querySelectorAll('.bigcell').forEach(x=>x.classList.remove('sel'));
+      d.classList.add('sel');picSel=d;sfx('tap');};p.appendChild(d);});
+  const n=document.getElementById('pic-names');n.innerHTML='';
+  shuffle(picks).forEach(k=>{const b=document.createElement('div');b.className='choice';
+    b.textContent=k[0].toUpperCase()+k.slice(1);
+    b.onclick=()=>{if(!picSel)return;
+      if(picSel.dataset.kind===k){picSel.classList.add('good');b.classList.add('good');
+        picSel=null;picLeft--;addCoins(10);sfx('coin');celebrate('crew-pic');
+        if(!picLeft){addCoins(20);sfx('winFanfare');winMsg('pic','Every picture named. +20 coins');
+          setTimeout(buildPic,1800);}}
+      else wiggle(b);};
+    n.appendChild(b);});}
+document.getElementById('new-pic').onclick=buildPic;buildPic();
+// ---------- Ball Sort ----------
+const BALLCOL={r:'#e63946',t:'#2a9d8f',g:'#e8a33d'};
+let bottles=[],ballSel=null,ballHist=[];
+function buildBall(){winMsg('ball','');ballSel=null;ballHist=[];
+  bottles=[['r','t','g','t'],['g','r','t','r'],['t','g','r','g'],[]];drawBall();}
+function drawBall(){const box=document.getElementById('ball-bottles');box.innerHTML='';
+  bottles.forEach((b,i)=>{const d=document.createElement('div');
+    d.className='bottle'+(ballSel===i?' sel':'');
+    b.forEach(c=>{const ball=document.createElement('div');ball.className='ball';
+      ball.style.background=BALLCOL[c];d.appendChild(ball);});
+    d.onclick=()=>tapBottle(i);box.appendChild(d);});}
+function tapBottle(i){
+  if(ballSel===null){if(bottles[i].length){ballSel=i;sfx('tap');drawBall();}return;}
+  if(ballSel===i){ballSel=null;drawBall();return;}
+  const from=bottles[ballSel],to=bottles[i],ball=from[from.length-1];
+  if(to.length<4&&(!to.length||to[to.length-1]===ball)){
+    ballHist.push(JSON.stringify(bottles));to.push(from.pop());sfx('puzzlePlace');
+    ballSel=null;drawBall();
+    if(bottles.slice(0,3).every(b=>b.length===4&&b.every(c=>c===b[0]))){
+      addCoins(40);sfx('winFanfare');celebrate('crew-ball');
+      winMsg('ball','Every bottle one color. +40 coins');}
+  }else{wiggle(document.getElementById('ball-bottles').children[i]);ballSel=null;drawBall();}}
+document.getElementById('ball-undo').onclick=()=>{if(ballHist.length){
+  bottles=JSON.parse(ballHist.pop());ballSel=null;drawBall();sfx('tap');}};
+document.getElementById('new-ball').onclick=buildBall;buildBall();
+// ---------- Cup Shuffle ----------
+let cupPos=[0,1,2],cupCoin=1,cupBusy=false,cupRound=0;
+function drawCups(reveal){const row=document.getElementById('cup-row');row.innerHTML='';
+  const W=row.clientWidth||620,slot=Math.min(200,W/3);
+  cupPos.forEach((slotIdx,cupId)=>{const d=document.createElement('div');d.className='cup';
+    d.style.left=(slotIdx*slot+(slot-120)/2)+'px';
+    d.innerHTML='<div class="body"></div>'+(reveal&&cupId===cupCoin?'<div class="prize">'+ICONS.coin+'</div>':'');
+    d.onclick=()=>{if(cupBusy)return;
+      if(cupId===cupCoin){cupRound++;addCoins(15);sfx('coin');celebrate('crew-cup');
+        drawCups(true);document.getElementById('cup-msg').textContent='Found it. +15 coins';
+        winMsg('cup','The coin was there all along.');}
+      else{wiggle(d);document.getElementById('cup-msg').textContent='Not that one — try another cup.';}};
+    row.appendChild(d);});}
+document.getElementById('cup-start').onclick=()=>{if(cupBusy)return;cupBusy=true;winMsg('cup','');
+  cupPos=[0,1,2];cupCoin=Math.floor(Math.random()*3);drawCups(true);
+  document.getElementById('cup-msg').textContent='Here is the coin…';
+  setTimeout(()=>{drawCups(false);
+    document.getElementById('cup-msg').textContent='Watch the cups…';
+    let swaps=0;const iv=setInterval(()=>{
+      const a=Math.floor(Math.random()*3);let b=Math.floor(Math.random()*3);
+      if(b===a)b=(b+1)%3;
+      [cupPos[a],cupPos[b]]=[cupPos[b],cupPos[a]];drawCups(false);sfx('tap');
+      if(++swaps>=4){clearInterval(iv);cupBusy=false;
+        document.getElementById('cup-msg').textContent='Which cup hides the coin?';}
+    },1050);},1600);};
+drawCups(false);
+// ---------- Missing Letter ----------
+const LETTER_WORDS=['SHELL','COVE','PIRATE','PARROT','TREASURE','ISLAND','ANCHOR','COMPASS','SAIL','BEACH'];
+let letterIdx=0;
+function buildLetter(){winMsg('letter','');
+  const word=LETTER_WORDS[letterIdx%LETTER_WORDS.length];
+  const blank=1+Math.floor(Math.random()*(word.length-2));
+  document.getElementById('letter-word').textContent=
+    [...word].map((c,i)=>i===blank?'_':c).join('');
+  const right=word[blank];
+  const opts=shuffle([right,...shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+    .filter(c=>c!==right)).slice(0,3)]);
+  const box=document.getElementById('letter-choices');box.innerHTML='';
+  opts.forEach(c=>{const b=document.createElement('div');b.className='choice';b.textContent=c;
+    b.onclick=()=>{if(c===right){b.classList.add('good');addCoins(10);sfx('coin');
+        celebrate('crew-letter');
+        document.getElementById('letter-word').textContent=word;
+        winMsg('letter',word+'. +10 coins');
+        setTimeout(()=>{letterIdx++;buildLetter()},1600);}
+      else wiggle(b);};
+    box.appendChild(b);});}
+buildLetter();
+// ---------- Alphabetized ----------
+const ALPHA_SETS=[['Anchor','Beach','Cove','Dolphin'],['Gem','Island','Leaf','Map'],
+ ['Palm','Sail','Shell','Wave'],['Bones','Cocoa','Ember','Treasure']];
+let alphaIdx=0,alphaPos=0;
+function buildAlpha(){winMsg('alpha','');alphaPos=0;
+  const words=ALPHA_SETS[alphaIdx%ALPHA_SETS.length];
+  document.getElementById('alpha-done').textContent='';
+  const box=document.getElementById('alpha-words');box.innerHTML='';
+  shuffle(words).forEach(w=>{const b=document.createElement('div');b.className='choice';
+    b.textContent=w;
+    b.onclick=()=>{if(b.classList.contains('good'))return;
+      if(w===words[alphaPos]){b.classList.add('good');alphaPos++;addCoins(5);sfx('puzzlePlace');
+        document.getElementById('alpha-done').textContent=words.slice(0,alphaPos).join(' · ');
+        if(alphaPos===words.length){addCoins(20);sfx('winFanfare');celebrate('crew-alpha');
+          winMsg('alpha','In order. +20 coins');
+          setTimeout(()=>{alphaIdx++;buildAlpha()},1800);}}
+      else wiggle(b);};
+    box.appendChild(b);});}
+buildAlpha();
+// ---------- Fishing (prizes only) ----------
+const PRIZES=[['a gold coin','coin'],['a shining gem','gem'],['a pretty shell','shell'],
+ ['a brass key','key'],['a lucky star','star'],['a little crown','crown'],['a heart stone','heart']];
+let fishState='idle',fishCount=0,fishTimer=null;
+document.getElementById('fish-sea').onclick=()=>{
+  const bob=document.getElementById('fish-bobber');
+  if(fishState==='idle'){fishState='waiting';bob.hidden=false;bob.style.top='34%';
+    document.getElementById('fish-prize').textContent='Cast out… wait for the dip.';
+    sfx('sailWhoosh');
+    fishTimer=setTimeout(()=>{fishState='dip';bob.style.top='40%';sfx('coin');
+      document.getElementById('fish-prize').textContent='The bobber dips. Tap the sea to reel in.';},
+      2200+Math.random()*2200);}
+  else if(fishState==='waiting'){document.getElementById('fish-prize')
+    .textContent='Still waiting… the prize will come.';}
+  else if(fishState==='dip'){fishState='idle';bob.hidden=true;fishCount++;
+    const[name,icon]=PRIZES[Math.floor(Math.random()*PRIZES.length)];
+    document.getElementById('fish-prize').innerHTML=
+      'You reeled in '+name+'. +15 coins';
+    document.getElementById('fish-count').textContent=fishCount+' prizes caught';
+    addCoins(15);sfx('winFanfare');celebrate('crew-fish');}};
+window.__mg2={get simonSeq(){return simonSeq},get bottles(){return bottles},
+  get cupCoin(){return cupCoin},get cupPos(){return cupPos},get fishState(){return fishState},
+  get sortLeft(){return sortLeft},get picLeft(){return picLeft}};
+
 window.__mg={get WORDS(){return WORDS},get grid(){return grid},found,fdFound,DIFFS,
   get coins(){return coins},get memPairs(){return memPairs},get scPlaced(){return scPlaced.length}};
 </script></body></html>
