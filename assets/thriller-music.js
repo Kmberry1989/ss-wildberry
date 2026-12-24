@@ -73,7 +73,25 @@ function parseMidi(buf) {
   for (const n of notes) n.start -= firstStart;
   const duration = tickToSec(maxTick) - firstStart;
   const bpm = Math.round(60e6 / tempoEvents[tempoEvents.length - 1].usPerBeat);
-  return { format, trackCount, division, bpm, notes, duration, rawDuration: tickToSec(maxTick), firstStart };
+  // Accent hits for the camera director (Kyle, Dec 24: cuts should hit
+  // with the music). The MIDI is humanized, so real hits are onset
+  // clusters, not a strict grid: group notes starting within 70ms,
+  // score by velocity with a bonus for low (bass) notes and cluster
+  // size, keep the strong ones. Times are in the same trimmed
+  // music-position seconds the dance syncs to.
+  const accents = [];
+  for (const n of notes) {
+    const last = accents[accents.length - 1];
+    if (last && n.start - last.t <= 0.07) {
+      last.score += n.vel + (n.pitch < 45 ? 40 : 0) + 10;
+      last.count++;
+      if (n.pitch < last.low) last.low = n.pitch;
+    } else {
+      accents.push({ t: n.start, score: n.vel + (n.pitch < 45 ? 40 : 0) + 10, count: 1, low: n.pitch });
+    }
+  }
+  const strongAccents = accents.filter(a => a.score >= 230);
+  return { format, trackCount, division, bpm, notes, duration, rawDuration: tickToSec(maxTick), firstStart, accents: strongAccents };
 }
 
 export function createThrillerMusic() {
@@ -287,6 +305,9 @@ export function createThrillerMusic() {
     get ctx() { return ctx; },
     get analyser() { return analyser; },
     get bpm() { return song ? song.bpm : 120; },
+    // Strong MIDI accent hits [{t, score, count, low}] in music-position
+    // seconds, for beat/accent-synced camera cuts. Empty until loaded.
+    get accents() { return song ? song.accents : []; },
     // Seconds since the first note's scheduled start (negative during
     // the short lead-in), so the dance can line its Idle hold and
     // Part 1 entrance up with the music.

@@ -9,6 +9,7 @@
 @keyframes spin{to{transform:rotate(360deg)}}
 #sound{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(16,48,63,.72);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 #sound svg{width:24px;height:24px;fill:#f4ecd8}
+#moonFlare{position:fixed;inset:0;z-index:6;pointer-events:none}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:10;background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(8,12,30,.38) 100%)}
 #sound .waves{display:none}
 #sound.on .waves{display:block}
@@ -21,7 +22,7 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<div id="stage"></div><div id="vignette"></div><div id="loading"><span></span></div>
+<div id="stage"></div><canvas id="moonFlare"></canvas><div id="vignette"></div><div id="loading"><span></span></div>
 <button id="play" aria-label="Play"><span><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></button>
 <button id="sound" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.4 3.4 0 0 0 0-4.6L16 8.5zm2.2-2.2a8.2 8.2 0 0 1 0 11.4l-1.2-1.2a6.6 6.6 0 0 0 0-9l1.2-1.2z"/><path class="slash" d="M16.5 9.5l5 5m0-5l-5 5" stroke="#f4ecd8" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
 <script type="module">
@@ -71,12 +72,12 @@ for(const [n,size,op] of [[220,.075,.85],[160,.045,.6]]){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const mat=new THREE.PointsMaterial({color:0xffffff,size:size*.8,map:glowTex,transparent:true,opacity:op,fog:false,depthWrite:false,alphaTest:.01});
   const pts=new THREE.Points(geo,mat);scene.add(pts);starLayers.push({mat,base:op,phase:Math.random()*7});}
-// shooting stars / meteor shower (Kyle, Dec 24): a lone streak now and
-// then early on, building to a proper shower as the dance and music pick
-// up, heaviest in the finale. All meteors fall the same way from one
-// radiant, like a real shower, but never all at once — every spawn is
-// queued and staggered with a randomized gap (Kyle, Dec 24). Pure sky
-// dressing — no fade, no UI.
+// shooting stars (Kyle, Dec 24): spectacle lives at the end now —
+// no meteors during the dance at all, a rare lone streak in the
+// arguing intro, and a sparse shower only in the finale/ending
+// alongside the fireworks. All meteors fall the same way from one
+// radiant, never all at once — spawns are queued and staggered with
+// a randomized gap. Pure sky dressing — no fade, no UI.
 const meteorState={active:0,spawned:0,intensity:0,bursts:0,queued:0,minGap:Infinity};
 const meteors=[];
 {const c=document.createElement('canvas');c.width=256;c.height=32;const g=c.getContext('2d');
@@ -120,21 +121,16 @@ function spawnMeteor(big){
   if(meteorLastSpawn>-Infinity)meteorState.minGap=Math.min(meteorState.minGap,meteorClock-meteorLastSpawn);
   meteorLastSpawn=meteorClock;}
 function updateMeteors(dt){
-  // intensity follows the show: quiet in the Idle intro, a spread-out
-  // volley when the groove lands (Part 1) and at each later part, a
-  // steadier shower in the finale — staggered, never all at once
+  // End only (Kyle, Dec 24): nothing during the dance parts, a rare
+  // lone streak while they argue, sparse shower in the last stretch
+  // and the alive ending. Staggered, never all at once.
   meteorClock+=dt;meteorGap-=dt;
   const part=typeof currentPart!=='undefined'?currentPart:null;
-  if(part!==meteorLastPart){
-    if(part==='thriller_part_1'){queueMeteors(7,6);meteorState.bursts++;}
-    else if(part==='thriller_part_3'){queueMeteors(5,5);meteorState.bursts++;}
-    else if(part==='thriller_part_4'){queueMeteors(9,7);meteorState.bursts++;}
-    meteorLastPart=part;}
-  let rate=.10;                                          // lone shooting star ~every 10s
-  if(part==='thriller_part_2')rate=.30;
-  else if(part==='thriller_part_3')rate=.55;
-  else if(part==='thriller_part_4')rate=1.0;
-  rate+=endingK*3.2;                                     // finale: meteor shower
+  meteorLastPart=part;
+  let rate=0;
+  if(part==='alive_intro')rate=.025;                     // ~one lone streak per intro
+  else if(part==='alive_ending')rate=.32;
+  else if(director.last&&endingK>.55)rate=.45;           // finale tail only
   meteorState.intensity=rate;
   meteorAcc+=dt*rate;
   if(meteorAcc>=1){meteorAcc=-Math.random()*.8;          // jitter the next one
@@ -233,16 +229,224 @@ for(const xx of [-7.9,7.9]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.16,
 const railMat=new THREE.MeshStandardMaterial({color:0x5d4028,roughness:.85});
 const rail=new THREE.Mesh(new THREE.BoxGeometry(16,.14,.14),railMat);rail.position.set(0,1.05,-6.55);scene.add(rail);
 for(let i=-11;i<=11;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.05,.12),railMat);post.position.set(i*.72,.52,-6.55);scene.add(post);}
-const sea=new THREE.Mesh(new THREE.CircleGeometry(95,40),new THREE.MeshStandardMaterial({color:0x1a3a52,roughness:.35,metalness:.1}));
-sea.rotation.x=-Math.PI/2;sea.position.y=-.55;scene.add(sea);
-// moon glitter path on the sea
-let glitterMat;
-{const n=420,pos=new Float32Array(n*3);
-for(let i=0;i<n;i++){const z=-7.5-Math.random()*24;const spread=1.2+Math.abs(z)*.16;
-  pos[i*3]=4.6+(Math.random()-.5)*spread*2;pos[i*3+1]=-.5;pos[i*3+2]=z;}
-const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-glitterMat=new THREE.PointsMaterial({color:0xffe9bd,size:.11,map:glowTex,transparent:true,opacity:.55,depthWrite:false,alphaTest:.01});
-scene.add(new THREE.Points(geo,glitterMat));}
+// Voyage water (Kyle, Dec 24): the index.html Gerstner swell +
+// domain-warped noise detail + shimmering glitter path, adapted to
+// night — moon instead of sun, deep blue palette, gentler swell at
+// dock scale. The moon glitter path and the moon lens flare below
+// share MOON_DIR, same pairing as the voyage sun.
+const MOON_POS=new THREE.Vector3(7.5,6.4,-24);
+const MOON_DIR=new THREE.Vector3(7.5,4.5,-24).normalize();
+const waterUniforms=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{
+  uTime:{value:0},uAmp:{value:.55},uGlow:{value:1},
+  uDeep:{value:new THREE.Color(0x0a2438)},
+  uShallow:{value:new THREE.Color(0x17506e)},
+  uSky:{value:new THREE.Color(0x46538a)},
+  uMoonDir:{value:MOON_DIR.clone()},
+}]);
+const waterGeo=new THREE.PlaneGeometry(220,220,180,180);
+waterGeo.rotateX(-Math.PI/2);
+const sea=new THREE.Mesh(waterGeo,new THREE.ShaderMaterial({
+  uniforms:waterUniforms,fog:true,
+  vertexShader:`
+    uniform float uTime;uniform float uAmp;
+    varying vec3 vNormal;varying vec3 vWorld;varying float vCrest;
+    #include <fog_pars_vertex>
+    vec3 gerstner(vec2 dir,float steep,float len,vec3 p,inout vec3 tang,inout vec3 binorm){
+      float k=6.28318/len;
+      float c=sqrt(9.8/k);
+      vec2 d=normalize(dir);
+      float f=k*(dot(d,p.xz)-c*uTime)+0.85*sin(p.x*0.11+p.z*0.07)+0.55*sin(p.z*0.09-p.x*0.05);
+      float a=steep/k;
+      tang+=vec3(-d.x*d.x*steep*sin(f),d.x*steep*cos(f),-d.x*d.y*steep*sin(f));
+      binorm+=vec3(-d.x*d.y*steep*sin(f),d.y*steep*cos(f),-d.y*d.y*steep*sin(f));
+      return vec3(d.x*a*cos(f),a*sin(f),d.y*a*cos(f));
+    }
+    void main(){
+      vec3 p=position;
+      vec3 tang=vec3(1.0,0.0,0.0),binorm=vec3(0.0,0.0,1.0);
+      p+=gerstner(vec2(0.94,0.34),0.050,26.0,position,tang,binorm);
+      p+=gerstner(vec2(-0.57,0.82),0.042,16.7,position,tang,binorm);
+      p+=gerstner(vec2(0.31,-0.95),0.034,10.3,position,tang,binorm);
+      p+=gerstner(vec2(-0.88,-0.47),0.024,6.1,position,tang,binorm);
+      p+=gerstner(vec2(0.72,0.69),0.015,3.5,position,tang,binorm);
+      p+=gerstner(vec2(-0.21,0.98),0.009,2.1,position,tang,binorm);
+      vNormal=normalize(cross(binorm,tang));
+      p.y*=uAmp;vCrest=p.y;
+      vec4 wp=modelMatrix*vec4(p,1.0);
+      vWorld=wp.xyz;
+      vec4 mvPosition=viewMatrix*wp;
+      gl_Position=projectionMatrix*mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader:`
+    uniform vec3 uDeep;uniform vec3 uShallow;uniform vec3 uSky;uniform vec3 uMoonDir;
+    uniform float uTime;uniform float uAmp;uniform float uGlow;
+    varying vec3 vNormal;varying vec3 vWorld;varying float vCrest;
+    #include <fog_pars_fragment>
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float vnoise(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      vec2 u=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+                 mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);
+    }
+    float fbm(vec2 p){
+      float v=0.0,a=0.55;
+      for(int i=0;i<3;i++){
+        v+=a*vnoise(p);
+        p=mat2(1.62,1.18,-1.18,1.62)*p+vec2(11.3,7.1);
+        a*=0.52;
+      }
+      return v;
+    }
+    void main(){
+      vec2 xz=vWorld.xz;
+      float camDist=length(cameraPosition-vWorld);
+      float detailFade=exp(-camDist/46.0);
+      float midFade=exp(-camDist/110.0);
+      vec2 warp=vec2(fbm(xz*0.09+uTime*0.021),fbm(xz*0.09+vec2(5.2,1.3)-uTime*0.017));
+      vec2 wxz=xz+(warp-0.5)*4.6;
+      float patchN=fbm(xz*0.025+vec2(uTime*0.004,-uTime*0.003));
+      float midN=fbm(wxz*0.31-uTime*0.05);
+      float fineN=detailFade>0.02?fbm(wxz*1.18+uTime*0.09):midN;
+      float e=0.24;
+      float hC=vnoise(wxz*1.95+uTime*0.16)+midN*0.7;
+      float hX=vnoise((wxz+vec2(e,0.0))*1.95+uTime*0.16)+midN*0.7;
+      float hZ=vnoise((wxz+vec2(0.0,e))*1.95+uTime*0.16)+midN*0.7;
+      vec3 n=normalize(vNormal);
+      float nAmt=0.16*midFade+0.10*detailFade;
+      n=normalize(n+vec3((hC-hX)*nAmt*2.4,0.0,(hC-hZ)*nAmt*2.4));
+      vec3 viewDir=normalize(cameraPosition-vWorld);
+      float fres=pow(1.0-max(dot(viewDir,n),0.0),3.0);
+      float crestN=vCrest/max(uAmp,0.001);
+      vec3 col=mix(uDeep,uShallow,clamp(crestN*0.55*exp(-camDist/90.0)+patchN*0.55-0.08,0.0,1.0));
+      col=mix(col,uShallow*1.12,smoothstep(0.55,0.85,midN)*0.14*midFade);
+      col=mix(col,uSky,fres*0.34);
+      vec3 hv=normalize(viewDir+uMoonDir);
+      float ndh=max(dot(n,hv),0.0);
+      float spec=pow(ndh,160.0);
+      float glint=smoothstep(0.72,0.95,fineN)*detailFade;
+      // shimmering moon-glitter path paired with the lens flare
+      float spark1=vnoise(wxz*7.6+vec2(uTime*1.6,-uTime*1.25));
+      float spark2=vnoise(wxz*14.6-vec2(uTime*2.1,uTime*1.7)+31.7);
+      float glitter=smoothstep(0.80,0.97,spark1*spark2*1.9)
+                    *(0.10+pow(ndh,36.0)*0.95)*(0.30+0.70*midFade);
+      float shimmerBand=0.5+0.5*sin(uTime*2.3+wxz.x*3.1-wxz.y*2.2+fineN*9.0);
+      col+=vec3(1.0,0.90,0.70)*uGlow*(spec*0.20+glint*spec*0.65
+             +glitter*(0.09+0.07*shimmerBand));
+      float foamN=fbm(wxz*0.5+uTime*0.07)*0.65+fineN*0.35;
+      float foam=smoothstep(1.08,1.38,crestN+(foamN-0.5)*0.65)*(0.35+0.65*midFade);
+      col=mix(col,vec3(0.82,0.88,0.98),clamp(foam*0.12,0.0,0.35));
+      float horizonMelt=smoothstep(55.0,105.0,camDist);
+      col=mix(col,uSky,horizonMelt*0.8);
+      gl_FragColor=vec4(col,1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`,
+}));
+sea.position.y=-.55;scene.add(sea);
+// Moon lens flare (voyage sun flare, night-adapted): core, corona,
+// halo, anamorphic streak, diffraction spikes, chromatic rings and a
+// ghost train along the moon-to-centre axis, with a shimmer pulse.
+// Screen-space canvas; intensity follows moon facing, so cuts that
+// swing away from the moon let it fade out on its own.
+const MOON_FLARE={core:11,corona:42,halo:150,streakLen:.30,streakH:3.5,spikes:60,ghostAlpha:.16,strength:.30,
+  ghosts:[
+    {t:.28,r:30,c:'120,200,255',a:.16,hex:true},
+    {t:.52,r:14,c:'255,190,110',a:.22},
+    {t:.78,r:50,c:'150,230,200',a:.11,hex:true},
+    {t:1.00,r:22,c:'255,160,140',a:.16},
+    {t:1.34,r:72,c:'140,180,255',a:.09,hex:true},
+    {t:1.72,r:17,c:'255,220,150',a:.18},
+    {t:2.05,r:40,c:'190,160,255',a:.08},
+  ]};
+const flareCv=document.getElementById('moonFlare');
+const flareCtx=flareCv.getContext('2d');
+let flareState={I:0,sx:0,sy:0};
+function sizeFlare(){
+  const d=Math.min(devicePixelRatio||1,2);
+  flareCv.width=Math.round(innerWidth*d);
+  flareCv.height=Math.round(innerHeight*d);
+  flareCtx.setTransform(d,0,0,d,0,0);
+}
+const _moonV=new THREE.Vector3(),_camF=new THREE.Vector3();
+function drawMoonFlare(t){
+  const W=innerWidth,H=innerHeight,ctx=flareCtx;
+  ctx.clearRect(0,0,W,H);
+  camera.getWorldDirection(_camF);
+  const facing=_camF.dot(_moonV.copy(MOON_POS).sub(camera.position).normalize());
+  if(facing<0.12){flareState={I:0,sx:0,sy:0};return;}
+  _moonV.copy(MOON_POS).project(camera);
+  if(_moonV.z>1){flareState={I:0,sx:0,sy:0};return;}
+  const sx=(_moonV.x*.5+.5)*W,sy=(-_moonV.y*.5+.5)*H;
+  const outX=Math.max(0,-sx,sx-W)/W,outY=Math.max(0,-sy,sy-H)/H;
+  const edge=Math.max(0,1-Math.hypot(outX,outY)/.55);
+  if(edge<=0){flareState={I:0,sx:Math.round(sx),sy:Math.round(sy)};return;}
+  const pulse=.93+.07*Math.sin(t*2.3)*Math.sin(t*.71+1.3);   // shimmer
+  const I=Math.pow(THREE.MathUtils.clamp((facing-.12)/.63,0,1),1.4)
+          *edge*pulse*MOON_FLARE.strength*(1+endingK*.6);
+  flareState={I:+I.toFixed(3),sx:Math.round(sx),sy:Math.round(sy)};
+  if(I<.01)return;
+  const u=Math.hypot(W,H)/1150;
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  const disc=(x,y,r,stops)=>{
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    for(const [o,c] of stops)g.addColorStop(o,c);
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();
+  };
+  disc(sx,sy,MOON_FLARE.halo*u,[[0,`rgba(255,214,150,${.20*I})`],
+    [.35,`rgba(255,190,120,${.08*I})`],[1,'rgba(255,180,110,0)']]);
+  disc(sx,sy,MOON_FLARE.corona*u,[[0,`rgba(255,240,205,${.55*I})`],
+    [.4,`rgba(255,205,140,${.22*I})`],[1,'rgba(255,195,130,0)']]);
+  disc(sx,sy,MOON_FLARE.core*u,[[0,`rgba(255,255,250,${.95*I})`],
+    [.55,`rgba(255,244,214,${.75*I})`],[1,'rgba(255,230,180,0)']]);
+  for(const [len,hgt,a] of [[MOON_FLARE.streakLen*W,MOON_FLARE.streakH*u,.34],
+                            [MOON_FLARE.streakLen*W*.45,MOON_FLARE.streakH*2.6*u,.13]]){
+    const g=ctx.createLinearGradient(sx-len,sy,sx+len,sy);
+    g.addColorStop(0,'rgba(150,205,255,0)');
+    g.addColorStop(.5,`rgba(205,232,255,${a*I})`);
+    g.addColorStop(1,'rgba(150,205,255,0)');
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.ellipse(sx,sy,len,hgt,0,0,6.2832);ctx.fill();
+  }
+  ctx.lineCap='round';
+  for(let i=0;i<8;i++){
+    const ang=i*Math.PI/4+.35,len=MOON_FLARE.spikes*u*(i%2?.45:1);
+    const ex=sx+Math.cos(ang)*len,ey=sy+Math.sin(ang)*len;
+    const g=ctx.createLinearGradient(sx,sy,ex,ey);
+    g.addColorStop(0,`rgba(255,238,200,${.5*I})`);
+    g.addColorStop(1,'rgba(255,238,200,0)');
+    ctx.strokeStyle=g;ctx.lineWidth=Math.max(1,2.2*u);
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+  }
+  for(const [r,c,dx] of [[46,'255,120,90',-2.5],[52,'110,200,255',2.5]]){
+    ctx.strokeStyle=`rgba(${c},${.20*I})`;ctx.lineWidth=Math.max(1,2.4*u);
+    ctx.beginPath();ctx.arc(sx+dx*u,sy,r*u,0,6.2832);ctx.stroke();
+  }
+  const cx=W/2,cy=H/2;
+  for(const gh of MOON_FLARE.ghosts){
+    const gx=sx+(cx-sx)*gh.t,gy=sy+(cy-sy)*gh.t,r=gh.r*u;
+    const a=gh.a*MOON_FLARE.ghostAlpha*2*I;
+    if(gh.hex){
+      ctx.beginPath();
+      for(let i=0;i<6;i++){
+        const ang=i*Math.PI/3+.5;
+        const px=gx+Math.cos(ang)*r,py=gy+Math.sin(ang)*r;
+        i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+      }
+      ctx.closePath();
+      ctx.fillStyle=`rgba(${gh.c},${a*.55})`;ctx.fill();
+      ctx.strokeStyle=`rgba(${gh.c},${a})`;ctx.lineWidth=Math.max(1,1.6*u);ctx.stroke();
+    }else{
+      disc(gx,gy,r,[[0,`rgba(${gh.c},${a*.5})`],
+        [.72,`rgba(${gh.c},${a*.28})`],[.92,`rgba(${gh.c},${a})`],
+        [1,`rgba(${gh.c},0)`]]);
+    }
+  }
+  ctx.restore();
+}
 // ground mist: wide soft sprites drifting low over deck and sea
 const mists=[];
 {const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
@@ -313,20 +517,21 @@ function updateAmbience(dt){
   for(const h of moonHalos){h.halo.material.opacity=h.op*(1+endingK*1.5);
     const s=h.scale*(1+endingK*.35);h.halo.scale.set(s,s,1);}
   for(const sl of starLayers)sl.mat.opacity=sl.base*(.72+.28*Math.sin(t*1.7+sl.phase));
-  glitterMat.opacity=.42+.22*Math.sin(t*2.6)+.10*Math.sin(t*7.3);
+  waterUniforms.uTime.value=t;
+  waterUniforms.uGlow.value=1+endingK*.8; // moon glitter swells with the finale
   if(pirateShip){
-    // One crossing per 128s dance cycle, bow (+Z) headed +X, phased so
-    // the ship is centred behind the dancers for the epic ending
-    // (music ~122s) and visible in the intro, sailing out through the
-    // fog as the groove picks up. Ends wrap at x +/-42, deep in fog
-    // and off frame. shipX glides to the music-clock target so a long
-    // wait on the play button never makes it jump.
+    // One crossing per 128s dance cycle, bow (+Z) headed +X, far
+    // behind the dock in the fog, phased so the ship is centred
+    // behind the dancers for the epic ending (music ~122s). Ends
+    // wrap at x +/-55, deep in fog and off frame. shipX glides to
+    // the music-clock target so a long wait on the play button never
+    // makes it jump.
     const phase=(((begun&&music.playing?music.position:ambT)+70)%128+128)%128;
-    const target=-42+84*phase/128;
+    const target=-55+110*phase/128;
     if(shipX===null)shipX=target;
-    let d=((target-shipX+42)%84+84)%84-42;
+    let d=((target-shipX+55)%110+110)%110-55;
     shipX+=Math.max(-2.4*dt,Math.min(2.4*dt,d));
-    if(shipX>42)shipX-=84;else if(shipX<-42)shipX+=84;
+    if(shipX>55)shipX-=110;else if(shipX<-55)shipX+=110;
     pirateShip.position.x=shipX;
     shipInner.position.y=Math.sin(t*.5)*.07;
     shipInner.rotation.z=Math.sin(t*.45)*.02;
@@ -351,9 +556,9 @@ function updateAmbience(dt){
 
 // ---------- fireworks over the bay ----------
 // Rockets rise from behind the dock and burst in the background sky.
-// A few go up when the groove kicks in (Part 1), singles now and then
-// through the dance, and the finale builds to a grand barrage — the
-// epic ending instead of a fade to black (Kyle, Dec 24).
+// End only (Kyle, Dec 24): nothing during the dance — the barrage
+// starts as the big whale breaches at the end of Part 4 and carries
+// through the alive ending, instead of a fade to black.
 const FW_MAX=4200;
 const fwPos=new Float32Array(FW_MAX*3),fwCol=new Float32Array(FW_MAX*3);
 const fwVel=new Float32Array(FW_MAX*3),fwLife=new Float32Array(FW_MAX),fwMaxLife=new Float32Array(FW_MAX);
@@ -401,17 +606,16 @@ function burstFirework(r){
   fwFlash.intensity=Math.min(160,55*r.big);}
 let fwTimer=2.5,fwQueue=0,fwQueueT=0;
 function updateFireworks(dt){
-  // scheduler: pickup barrage queued by the director, sparse singles
-  // mid-dance, finale rate ramps with endingK to a grand barrage
-  if(begun&&director.part&&director.part!=='thriller_idle'){
+  // Scheduler, end only: the barrage opens with the whale breach in
+  // the last seconds of Part 4 (director.remain, music-clock based)
+  // and runs through the alive ending. Silent sky during the dance.
+  const finale=begun&&((director.last&&director.remain<5.5)||director.part==='alive_ending');
+  if(finale){
     if(fwQueue>0){fwQueueT-=dt;if(fwQueueT<=0){launchFirework(1.15);fwQueue--;fwQueueT=.45;}}
     fwTimer-=dt;
     if(fwTimer<=0){
-      if(director.last){
-        const remain=director.partDur-(performance.now()/1000-director.partStart);
-        if(remain<2.6){launchFirework(1.5);launchFirework(1.25);fwTimer=.16+Math.random()*.12;}
-        else{launchFirework(1+endingK*.6);fwTimer=Math.max(.3,2.3-endingK*2)*(0.7+Math.random()*.6);}
-      }else{launchFirework(.9);fwTimer=6+Math.random()*6;}
+      if(director.last&&director.remain<2.6){launchFirework(1.5);launchFirework(1.25);fwTimer=.16+Math.random()*.12;}
+      else{launchFirework(1+endingK*.6);fwTimer=Math.max(.3,2.3-endingK*2)*(0.7+Math.random()*.6);}
     }
   }
   for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];
@@ -444,34 +648,37 @@ loader.loadAsync('./assets/library/boats/boat_enemy_pirate.glb').then(g=>{
   forceOpaque(g.scene);
   const box=new THREE.Box3().setFromObject(g.scene);
   const size=box.getSize(new THREE.Vector3());
-  const s=10.5/Math.max(size.x,size.z); // ~10.5 long, mast ~10.5 tall (a little smaller, Kyle Dec 24)
+  const s=7/Math.max(size.x,size.z); // ~7 long — far away in the fog, smaller (Kyle, Dec 24)
   g.scene.scale.setScalar(s);
   g.scene.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s-.30,-(box.min.z+size.z/2)*s);
   shipInner=new THREE.Group();shipInner.add(g.scene);
   // warm lanterns: stern and masthead, soft in the mist
-  for(const [ly,lz,ls,op] of [[3.9,-4.5,1.7,.55],[9.7,0,1.1,.45],[2.9,3.9,1.2,.4]]){
+  for(const [ly,lz,ls,op] of [[2.6,-3.0,1.2,.38],[6.5,0,.8,.32],[1.9,2.6,.85,.28]]){
     const lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:op,depthWrite:false}));
     lamp.scale.set(ls,ls,1);lamp.position.set(0,ly,lz);shipInner.add(lamp);}
   pirateShip=new THREE.Group();
-  pirateShip.position.set(4,-.44,-30);
+  pirateShip.position.set(4,-.44,-42); // deep in the fog behind the dock
   pirateShip.rotation.y=Math.PI/2; // bow +Z -> sailing +X
   pirateShip.add(shipInner);
   // pale wake trailing astern on the sea
   const wake=new THREE.Mesh(new THREE.PlaneGeometry(3.0,9.2),
-    new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.16,depthWrite:false}));
-  wake.rotation.x=-Math.PI/2;wake.position.set(0,.03,-8.8);pirateShip.add(wake);
+    new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.08,depthWrite:false}));
+  wake.rotation.x=-Math.PI/2;wake.position.set(0,.03,-6.2);pirateShip.add(wake);
   scene.add(pirateShip);
 }).catch(e=>console.error('pirate ship',e));
 function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
 function normalize(obj,target){obj.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);wrap.add(obj);return wrap;}
 // ---------- animal cameos (Kyle, Dec 24) ----------
-// No fade to black. Instead: when the music picks up and the dance
-// gets going (Part 1, right after the groove lands) a big whale
-// breaches with a splash in the background behind the dock, voyage
-// style; dolphins arc through, seagulls fly through, and Captain
-// Chatter flies through, spread across the parts, with a whale +
-// dolphins + gulls celebration in the finale instead of a fade.
-// Real creature GLBs, code-driven bones, same as the voyage.
+// No fade to black, and no animals during the dance. The sequence
+// is end only: gulls pass far away at the very beginning while the
+// cast argues, then nothing until the finale — dolphins arc in
+// from both sides right before the whale, the whale breaches once,
+// big, at the end, and the fireworks follow. Real creature GLBs,
+// code-driven bones, same as the voyage. Heading: the whale and
+// dolphin models face +Z (head bone at z +0.36, tail at z -0.39 —
+// verified from the GLBs), so yaw +PI/2 sends the nose +X and the
+// pitch sign puts the nose up while rising; they used to swim
+// tail-first (Kyle, Dec 24).
 const animals={ready:false,whale:null,dolphins:[],gulls:[],chatter:null,
   active:{},fired:new Set(),splashes:0};
 const setBone=(c,bone,x,y,z)=>{const b=c&&c.bones[bone];if(b)b.rotation.set(x,y,z);};
@@ -563,22 +770,29 @@ async function loadAnimals(){
     holder.visible=false;scene.add(holder);
     return{name,holder,model,bones,scale,phase:Math.random()*Math.PI*2};};
   animals.whale=make('whale',12);
-  for(let i=0;i<3;i++)animals.dolphins.push(make('dolphin',3.4-i*.25));
-  for(let i=0;i<5;i++)animals.gulls.push(make('seagull',1.35+(i%3)*.18));
+  for(let i=0;i<6;i++)animals.dolphins.push(make('dolphin',3.4-(i%3)*.25)); // 3 per side for the finale
+  for(let i=0;i<5;i++)animals.gulls.push(make('seagull',.85+(i%3)*.12));
   animals.chatter=make('captain_chatter',1.25);
   animals.ready=true;
 }
 loadAnimals().catch(e=>console.error('animals',e));
 // one scheduled pass per kind; dir flips the crossing direction
-const ANIMAL_DUR={whale:6.5,dolphins:7,gulls:9,chatter:8};
-function triggerAnimal(kind,dir=1){
-  animals.active[kind]={t:0,dur:ANIMAL_DUR[kind],dir,splashed:new Set()};
+const ANIMAL_DUR={whale:6.5,dolphins:7,gulls:7.5,chatter:8};
+function triggerAnimal(kind,dir=1,opts={}){
+  animals.active[kind]={t:0,dur:ANIMAL_DUR[kind],dir,splashed:new Set(),...opts};
   const list=kind==='whale'?[animals.whale]:kind==='chatter'?[animals.chatter]:animals[kind];
   for(const c of list)if(c)c.holder.visible=true;
+  if(kind==='whale'&&animals.whale)animals.whale.holder.scale.setScalar(opts.big?15.5:12);
 }
 function updateAnimals(dt,t){
   updateSplash(dt);updateSpout(dt);
   if(!animals.ready)return;
+  // Gulls are beginning-only: they clear out when the dance starts,
+  // even if a slow frame rate stretched their pass.
+  if(animals.active.gulls&&typeof currentPart!=='undefined'&&currentPart&&currentPart.startsWith('thriller_part')){
+    for(const g of animals.gulls)g.holder.visible=false;
+    delete animals.active.gulls;
+  }
   for(const [kind,st] of Object.entries(animals.active)){
     st.t+=dt;const u=st.t/st.dur,dir=st.dir;
     if(u>=1){
@@ -587,9 +801,11 @@ function updateAnimals(dt,t){
       delete animals.active[kind];continue;}
     if(kind==='whale'){
       const w=animals.whale,arc=Math.sin(u*Math.PI);
-      const x=dir*(-11.5+23*u),z=-16;
-      w.holder.position.set(x,-1.9+arc*3.7,z);
-      w.holder.rotation.set(Math.cos(u*Math.PI)*.55,dir>0?-Math.PI/2:Math.PI/2,arc*.12,'YXZ'); // whale model faces -Z
+      const big=st.big?1.3:1;
+      const x=dir*(-12.5+25*u),z=st.big?-14.5:-16;
+      w.holder.position.set(x,(-1.9+arc*3.7)*big,z);
+      // nose (+Z) leads the travel, nose up while rising, down on the dive
+      w.holder.rotation.set(-Math.cos(u*Math.PI)*.55,dir>0?Math.PI/2:-Math.PI/2,arc*.12,'YXZ');
       const beat=Math.sin(t*1.5);
       setBone(w,'spine_3',beat*.07,0,0);
       setBone(w,'spine_4',Math.sin(t*1.5-.7)*.11,0,0);
@@ -597,17 +813,21 @@ function updateAnimals(dt,t){
       setBone(w,'pectoral_l_1',0,0,-.25+Math.sin(t*1.1)*.12);
       setBone(w,'pectoral_r_1',0,0,.25-Math.sin(t*1.1)*.12);
       setBone(w,'pectoral_l_2',0,0,-.15);setBone(w,'pectoral_r_2',0,0,.15);
-      if(u>.16&&!st.splashed.has('up')){st.splashed.add('up');splash(x,z,3.0);}
+      if(u>.16&&!st.splashed.has('up')){st.splashed.add('up');splash(x,z,3.0*big);}
       if(u>.42&&!st.splashed.has('spout')){st.splashed.add('spout');
-        spout(x+dir*3.4,w.holder.position.y+1.9,z);}
-      if(u>.80&&!st.splashed.has('down')){st.splashed.add('down');splash(x,z,3.6);}
+        spout(x+dir*3.4*big,w.holder.position.y+1.9*big,z);}
+      if(u>.80&&!st.splashed.has('down')){st.splashed.add('down');splash(x,z,3.6*big);}
     }else if(kind==='dolphins'){
       animals.dolphins.forEach((d,i)=>{
-        const lu=Math.max(0,Math.min(1,u*1.25-i*.11)),arc=Math.sin(lu*Math.PI);
-        const x=dir*(-12+24*lu),z=-10-i*1.3;
+        // Finale: three arc in from each side, meeting behind the
+        // dock and crossing to the opposite side (Kyle, Dec 24).
+        const side=st.both?(i<3?1:-1):dir,slot=i%3;
+        const lu=Math.max(0,Math.min(1,u*1.25-slot*.11)),arc=Math.sin(lu*Math.PI);
+        const x=side*(-12.5+25*lu),z=-10-slot*1.3-(side<0?.7:0);
         d.holder.visible=lu>0&&lu<1;
         d.holder.position.set(x,-1.6+arc*3.5,z);
-        d.holder.rotation.set(Math.cos(lu*Math.PI)*.8,dir>0?-Math.PI/2:Math.PI/2,0,'YXZ'); // dolphin model faces -Z
+        // nose (+Z) leads the travel, nose up while rising
+        d.holder.rotation.set(-Math.cos(lu*Math.PI)*.8,side>0?Math.PI/2:-Math.PI/2,0,'YXZ');
         const beat=Math.sin(t*7+d.phase)*.3;
         setBone(d,'spine_3',beat*.4,0,0);setBone(d,'spine_4',beat*.6,0,0);
         setBone(d,'tail',-beat,0,0);
@@ -618,8 +838,9 @@ function updateAnimals(dt,t){
     }else if(kind==='gulls'){
       animals.gulls.forEach((g,i)=>{
         const off=(i-2)*1.7;
-        const x=dir*(-14+28*u)+off*.6,z=-8-Math.abs(i-2)*1.1;
-        g.holder.position.set(x,3.7+Math.abs(i-2)*.4+Math.sin(t*1.3+g.phase)*.35,z);
+        // Very beginning only, far away in the fog (Kyle, Dec 24)
+        const x=dir*(-22+44*u)+off*.6,z=st.far?-26-Math.abs(i-2)*1.6:-8-Math.abs(i-2)*1.1;
+        g.holder.position.set(x,(st.far?7.6:3.7)+Math.abs(i-2)*.4+Math.sin(t*1.3+g.phase)*.35,z);
         g.holder.rotation.set(0,dir>0?Math.PI/2:-Math.PI/2,dir*Math.sin(t*.9+g.phase)*.18);
         flapBird(g,t,9.5,.75);
       });
@@ -634,33 +855,26 @@ function updateAnimals(dt,t){
     }
   }
 }
-// schedule across the dance: [part, fraction of part, kind, dir]
+// End-only sequence (Kyle, Dec 24): [part, fraction, kind, dir, opts]
+// Gulls far away at the very beginning while the cast argues; then
+// nothing through the whole dance until the finale — dolphins from
+// both sides right before the whale, whale once big at the end of
+// Part 4, fireworks barrage as it breaches and through the ending.
 const ANIMAL_PLAN=[
-  ['thriller_part_1',.08,'whale',1],     // groove lands, dance gets going: big splash
-  ['thriller_part_1',.58,'dolphins',1],
-  ['thriller_part_2',.12,'gulls',1],
-  ['thriller_part_2',.62,'chatter',1],
-  ['thriller_part_3',.18,'dolphins',-1],
-  ['thriller_part_3',.68,'gulls',-1],
-  ['thriller_part_4',.30,'chatter',-1],
-  ['thriller_part_4',.70,'whale',-1],    // finale celebration, no fade
-  ['thriller_part_4',.80,'dolphins',1],
-  ['thriller_part_4',.84,'gulls',1],
-  ['alive_ending',.08,'whale',1],
-  ['alive_ending',.22,'dolphins',-1],
-  ['alive_ending',.36,'gulls',-1],
-  ['alive_ending',.52,'chatter',1],
+  ['alive_intro',.03,'gulls',1,{far:true}],
+  ['thriller_part_4',.74,'dolphins',1,{both:true}],
+  ['thriller_part_4',.865,'whale',-1,{big:true}],
 ];
 function animalState(){
   const pos=o=>o?{x:+o.holder.position.x.toFixed(2),y:+o.holder.position.y.toFixed(2),z:+o.holder.position.z.toFixed(2),visible:o.holder.visible}:null;
   return {ready:animals.ready,active:Object.keys(animals.active),splashes:animals.splashes,
     whale:pos(animals.whale),dolphins:animals.dolphins.map(pos),gulls:animals.gulls.map(pos),chatter:pos(animals.chatter)};}
 function scheduleAnimals(part,frac,cycle){
-  for(const [p,f,kind,dir] of ANIMAL_PLAN){
+  for(const [p,f,kind,dir,opts] of ANIMAL_PLAN){
     if(p!==part||frac<f)continue;
     const key=cycle+':'+p+':'+f+':'+kind;
     if(animals.fired.has(key))continue;
-    animals.fired.add(key);triggerAnimal(kind,dir);
+    animals.fired.add(key);triggerAnimal(kind,dir,opts);
   }
 }
 // ---------- animation retarget (world-space delta, from index.html) ----------
@@ -825,34 +1039,86 @@ function shotPresets(){
     alive:    {p:[0.4,1.7,HOME_Z+8.2*f],    q:[0.4,2.1,HOME_Z+7.2*f],  look:[0.4,1.05,HOME_Z-.55],actors:ALL},
   };
 }
-// cuts per part: [fraction of part, shot]
+// Cuts hit with the music (Kyle, Dec 24). The MIDI is 120 BPM and
+// humanized, so dance-part cuts are planned on bar beats (beat = 0.5s
+// from the part start, parts start on the beat) and then snapped to
+// the strongest real accent hit (music.accents, onset clusters from
+// the MIDI) near that beat; where the arrangement is sparse and no
+// accent lands nearby, the cut falls exactly on the beat. The intro
+// chords are sparse hits at 0 / 4.07 / 8.13 / 12.20s with the groove
+// at 16.248s, so intro cuts sit on chord hits. The director runs on
+// the music clock while music plays, not wall time, so a cut cannot
+// drift off its hit.
+// cuts per part: [start beat, shot] (alive_intro: seconds, chord hits)
 const CUT_PLAN={
-  alive_intro:    [[0,'wide'],[.45,'duoLeft'],[.75,'son']],
-  thriller_idle:  [[0,'wide'],[.55,'son']],
-  thriller_part_1:[[0,'wideLow'],[.24,'mom'],[.47,'wide'],[.70,'bonus'],[.88,'duoLeft']],
-  thriller_part_2:[[0,'son'],[.30,'wideHigh'],[.58,'duoRight'],[.82,'wide']],
-  thriller_part_3:[[0,'bonus'],[.22,'wideOrbit'],[.52,'mom'],[.74,'duoLeft'],[.90,'wideLow']],
-  thriller_part_4:[[0,'wide'],[.18,'son'],[.36,'duoRight'],[.50,'mom'],[.63,'wideHigh'],[.74,'finale']],
+  alive_intro:    [[0,'wide'],[8.127,'duoLeft'],[12.198,'son']],
+  thriller_idle:  [[0,'wide'],[16,'son']],
+  thriller_part_1:[[0,'wideLow'],[12,'mom'],[24,'wide'],[36,'bonus'],[48,'duoLeft']],
+  thriller_part_2:[[0,'son'],[12,'wideHigh'],[24,'duoRight'],[32,'wide']],
+  thriller_part_3:[[0,'bonus'],[12,'wideOrbit'],[24,'mom'],[36,'duoLeft'],[44,'wideLow']],
+  thriller_part_4:[[0,'wide'],[12,'son'],[24,'duoRight'],[36,'mom'],[48,'wideHigh'],[56,'finale']],
   alive_ending:[[0,'alive']],
 };
-const director={part:null,partStart:0,partDur:0,shot:'wide',fade:0,endedOnce:false,cycle:0,cycleTime:0,frac:0,remain:0,partIndex:0,center:null,centerShot:null};
+const director={part:null,partStart:0,partDur:0,shot:'wide',fade:0,endedOnce:false,cycle:0,cycleTime:0,frac:0,remain:0,partIndex:0,center:null,centerShot:null,cuts:[],cutLog:[],beat:0,nextCut:null,shotAge:0};
+function planCuts(name,dur){
+  const plan=CUT_PLAN[name]||[[0,'wide']];
+  const offset=PART_OFFSETS[name]??0;
+  const accents=music.accents||[];
+  const cuts=[];let prevT=-Infinity;
+  for(const [at,shot] of plan){
+    let t=name==='alive_intro'||name==='alive_ending'?at:at*60/TIMING.bpm;
+    let accent=null;
+    if(t>0&&name!=='alive_intro'&&name!=='alive_ending'&&accents.length){
+      // Strongest accent near the planned beat (slight penalty for
+      // distance so a huge hit a beat away beats a weak one on it).
+      let best=null,bestScore=0;
+      for(const a of accents){
+        const dt=a.t-(offset+t);
+        if(dt<-0.4||dt>1.6)continue;
+        const s=a.score-120*Math.abs(dt);
+        if(s>bestScore){bestScore=s;best=a;}
+      }
+      if(best&&best.t-offset>prevT+2.5&&best.t-offset<dur-1){accent=best;t=best.t-offset;}
+    }
+    if(t<=prevT+0.5)t=prevT+0.5;
+    cuts.push({t,shot,accent:accent?{t:accent.t,score:accent.score}:null,beat:name==='alive_intro'||name==='alive_ending'?null:at});
+    prevT=t;
+  }
+  return cuts;
+}
 function directorOnPart({name,dur,last,index}){
   director.part=name;director.partStart=performance.now()/1000;director.partDur=dur;director.last=last;director.partIndex=index;
+  director.cuts=planCuts(name,dur);director.cutIdx=-1;
   if(name==='alive_intro'||name==='thriller_idle')director.cycle++;
-  if(name==='thriller_part_1'){fwQueue=3;fwQueueT=0;}   // groove pickup barrage
-  if(last)fwTimer=Math.min(fwTimer,1.2);                // finale starts promptly
+  if(last)fwTimer=5.2;                                  // barrage opens with the whale breach, not before
 }
 function updateDirector(){
   if(!director.part)return;
-  const t=performance.now()/1000-director.partStart;
+  // Music clock first: part time is music position minus the part's
+  // offset in the 128s cycle, so cuts land on their beat/accent even
+  // if frame timers drift. Wall clock only when music is stopped
+  // (alive ending, muted) or the position doesn't fit this part.
+  const perfT=performance.now()/1000-director.partStart;
+  const musicT=music.playing?music.position-(PART_OFFSETS[director.part]??0):NaN;
+  const t=(musicT>-1&&musicT<director.partDur+2)?musicT:perfT;
   const frac=director.partDur>0?t/director.partDur:0;
   director.frac=frac;director.remain=Math.max(0,director.partDur-t);
-  director.cycleTime=(PART_OFFSETS[director.part]??0)+Math.min(t,director.partDur);
-  const plan=CUT_PLAN[director.part]||[[0,'wide']];
-  let idx=0;for(let i=0;i<plan.length;i++)if(frac>=plan[i][0])idx=i;
-  const shotName=plan[idx][1];director.shot=shotName;
-  const shotStart=plan[idx][0]*director.partDur;
-  const shotEnd=(idx+1<plan.length?plan[idx+1][0]:1)*director.partDur;
+  director.cycleTime=(PART_OFFSETS[director.part]??0)+Math.min(Math.max(t,0),director.partDur);
+  director.beat=director.cycleTime*TIMING.bpm/60;
+  if(!director.cuts.length||(!director.cuts.some(c=>c.accent)&&(music.accents||[]).length&&director.part!=='alive_intro'&&director.part!=='alive_ending'))
+    director.cuts=planCuts(director.part,director.partDur);
+  const plan=director.cuts.length?director.cuts:[{t:0,shot:'wide'}];
+  let idx=0;for(let i=0;i<plan.length;i++)if(t>=plan[i].t)idx=i;
+  if(idx!==director.cutIdx){
+    director.cutIdx=idx;
+    director.cutLog.push({part:director.part,shot:plan[idx].shot,at:+t.toFixed(3),planned:+plan[idx].t.toFixed(3),accent:plan[idx].accent,musicPos:+music.position.toFixed(3)});
+    if(director.cutLog.length>60)director.cutLog.shift();
+  }
+  director.nextCut=idx+1<plan.length?plan[idx+1]:null;
+  const shotName=plan[idx].shot;director.shot=shotName;
+  const shotStart=plan[idx].t;
+  const shotEnd=idx+1<plan.length?plan[idx+1].t:director.partDur;
+  director.shotAge=Math.max(0,t-shotStart);
   const u=smooth((t-shotStart)/Math.max(.001,shotEnd-shotStart));
   const s=shotPresets()[shotName];
   // Live centroid of the featured actors (hips), so the shot stays
@@ -870,17 +1136,28 @@ function updateDirector(){
   else{director.center.x+=(cx-director.center.x)*.35;director.center.z+=(cz-director.center.z)*.35;}
   director.centerShot=shotName;
   director.travel=thriller.travelOffset();
-  const ox=(s.p[0]+(s.q[0]-s.p[0])*u)-s.look[0];
-  const oz=(s.p[2]+(s.q[2]-s.p[2])*u)-s.look[2];
+  // The angle hits with the music: a small punch-in right on the cut
+  // (which itself sits on a beat/accent), then a faint push on every
+  // beat while the dance parts play. Distance only, actors stay
+  // centered; nothing during the alive intro/ending casual sections.
+  const dancing=director.part&&director.part.startsWith('thriller_part');
+  const cutPunch=dancing?0.035*Math.exp(-director.shotAge*7):0;
+  const beatPhase=director.beat-Math.floor(director.beat);
+  const beatPush=dancing&&music.playing?0.012*Math.exp(-beatPhase*5):0;
+  director.punch=cutPunch+beatPush;
+  const distK=1-director.punch;
+  const ox=((s.p[0]+(s.q[0]-s.p[0])*u)-s.look[0])*distK;
+  const oz=((s.p[2]+(s.q[2]-s.p[2])*u)-s.look[2])*distK;
   camera.position.set(
     director.center.x+ox,
     s.p[1]+(s.q[1]-s.p[1])*u+Math.sin(ambT*.9)*.015,
     director.center.z+oz);
   camera.lookAt(director.center.x,s.look[1],director.center.z);
   // ---- epic ending: final ~15 seconds, no fade to black ----
-  // Torches flare, mist lifts, fireworks barrage, whale/dolphins/
-  // gulls/Chatter celebrate, cast transforms alive and glides home
-  // during the ending. Music stops for the alive ending per structure.
+  // Torches flare, mist lifts; dolphins from both sides, then the
+  // one big whale, then the fireworks barrage; cast flicker-
+  // transforms alive and glides home during the ending. Music stops
+  // for the alive ending per structure.
   scheduleAnimals(director.part,frac,director.cycle);
   const remain=director.partDur-t;
   if(director.last){
@@ -992,7 +1269,7 @@ soundBtn.addEventListener('pointerdown',e=>{
 });
 addEventListener('pointerdown',()=>{if(!begun)begin(true);else if(paused)resumeShow();});
 addEventListener('keydown',()=>{if(!begun)begin(true);else if(paused)resumeShow();});
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();sizeFlare();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);
@@ -1004,8 +1281,8 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   // whole show rather than letting the dance run silent.
   if(begun&&!paused&&music.playing&&!music.audible)pauseShow();
   if(!paused){thriller.update(dt);updateDirector();updateAmbience(dt);updateMeteors(dt);updateFireworks(dt);}
-  renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,animalState,triggerAnimal,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get paused(){return paused;},get musicLoaded(){return music.loaded;},get musicAudible(){return music.audible;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get aliveEnding(){return aliveEnding;}};
+  renderer.render(scene,camera);drawMoonFlare(ambT);}
+window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,animalState,triggerAnimal,updateAnimals,updateFireworks,scheduleAnimals,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get paused(){return paused;},get musicLoaded(){return music.loaded;},get musicAudible(){return music.audible;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get flare(){return flareState;},water:waterUniforms,get aliveEnding(){return aliveEnding;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   if(!begun)await thriller.pose().catch(()=>{});

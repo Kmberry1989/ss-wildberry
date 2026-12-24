@@ -16,14 +16,18 @@ const SKELETONS = [
 // Alive counterparts + a different casual clip for each (Thriller page
 // structure, Kyle Dec 24): alive cast casual in the intro, transform
 // into skeleton selves when the groove picks up, transform back alive
-// at the epic ending while the song stops.
+// at the epic ending while the song stops. Third entry is each one's
+// arguing clip (Kyle, Dec 24): the beginning cast — crew and pirates —
+// argue in facing pairs, each with a different argumentative
+// animation, then get along (casual clips, facing front) just before
+// the transform into the dance.
 const ALIVE = {
-  'players/skeleton_vickie': ['players/player_vickie', 'assets/animations/clap.glb'],
-  'players/skeleton_kyle': ['players/player_kyle', 'assets/animations/library/mixamo-new/standing_thumbs_up.glb'],
-  'players/skeleton_rochelle': ['players/player_rochelle', 'assets/animations/wave.glb'],
-  'npc/skeleton_edward': ['npc/edward', 'assets/animations/library/mixamo-new/quick_informal_bow.glb'],
-  'npc/skeleton_pirate_1': ['npc/pirate_1', 'assets/animations/laugh.glb'],
-  'npc/skeleton_tribal': ['npc/tribal_1', 'assets/animations/library/mixamo-new/salute.glb'],
+  'players/skeleton_vickie': ['players/player_vickie', 'assets/animations/clap.glb', 'assets/animations/library/gestures/standing_arguing.glb'],
+  'players/skeleton_kyle': ['players/player_kyle', 'assets/animations/library/mixamo-new/standing_thumbs_up.glb', 'assets/animations/library/gestures/angry_point.glb'],
+  'players/skeleton_rochelle': ['players/player_rochelle', 'assets/animations/wave.glb', 'assets/animations/library/gestures/annoyed_head_shake.glb'],
+  'npc/skeleton_edward': ['npc/edward', 'assets/animations/library/mixamo-new/quick_informal_bow.glb', 'assets/animations/library/gestures/yelling.glb'],
+  'npc/skeleton_pirate_1': ['npc/pirate_1', 'assets/animations/laugh.glb', 'assets/animations/library/gestures/angry.glb'],
+  'npc/skeleton_tribal': ['npc/tribal_1', 'assets/animations/library/mixamo-new/salute.glb', 'assets/animations/library/gestures/shaking_head_no.glb'],
 };
 // Background dancers (Thriller page): file, x, height, seconds of phase
 // offset into each part. Kyle: no real delay, very slight at most, and
@@ -100,13 +104,27 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
       }
       for (const { file, x0, h0, dz, offset } of cast) { const x = x0 / 1.7 * spread, height = h0 * heightScale;
         const skel = await loadForm(file, x, height, dz, offset);
-        const actor = { ...skel, skeleton: skel, alive: null, form: 'skeleton', offset, part: null, partDur: 0, carryEnds: {}, transformT: 1, resetFrom: null, resetStart: 0, resetDelay: 0, resetDur: 0 };
+        const actor = { ...skel, skeleton: skel, alive: null, form: 'skeleton', offset, part: null, partDur: 0, carryEnds: {}, transformT: 1, flicker: null, argueYaw: 0, yawTarget: 0, resetFrom: null, resetStart: 0, resetDelay: 0, resetDur: 0 };
         if (aliveCast && ALIVE[file]) {
           actor.alive = await loadForm(ALIVE[file][0], x, height, dz, offset);
           actor.alive.casualPath = ALIVE[file][1];
+          actor.alive.arguePath = ALIVE[file][2];
           actor.alive.wrap.visible = false;
         }
         list.push(actor);
+      }
+      // Arguing pairs (Kyle, Dec 24): front-row crew face the pirate/
+      // tribal behind them and vice versa. Yaw is clamped so nobody
+      // turns their back fully to the camera — profile-ish arguing
+      // reads better than a turned back.
+      if (aliveCast && list.length >= 6) {
+        for (const [a, b] of [[0, 3], [1, 4], [2, 5]]) {
+          for (const [me, other] of [[a, b], [b, a]]) {
+            const dx = list[other].home.x - list[me].home.x;
+            const dz = list[other].home.z - list[me].home.z;
+            list[me].argueYaw = Math.max(-1.15, Math.min(1.15, Math.atan2(dx, dz)));
+          }
+        }
       }
       // Preload + retarget every part for every skeleton (no T-pose, no hitch mid-dance).
       for (const actor of list) {
@@ -118,15 +136,17 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
       }
       if (aliveCast) for (const actor of list) {
         if (!actor.alive) continue;
-        const entry = await loadClip(actor.alive.casualPath);
-        const clip = entry && retargetClip(actor.alive.model, actor.alive.rest, entry);
-        if (clip) {
-          // Casual clips stay in place: pin hips X/Z to the first frame.
+        for (const [key, path] of [['casual', actor.alive.casualPath], ['argue', actor.alive.arguePath]]) {
+          if (!path) continue;
+          const entry = await loadClip(path);
+          const clip = entry && retargetClip(actor.alive.model, actor.alive.rest, entry);
+          if (!clip) continue;
+          // Casual/arguing clips stay in place: pin hips X/Z to frame one.
           const track = clip.tracks.find(t => /hips\.position$/i.test(t.name));
           if (track) for (let k = 0; k < track.values.length; k += 3) {
             track.values[k] = track.values[0]; track.values[k + 2] = track.values[2];
           }
-          actor.alive.actions.casual = actor.alive.mixer.clipAction(clip);
+          actor.alive.actions[key] = actor.alive.mixer.clipAction(clip);
         }
       }
       if (rootTravel) {
@@ -160,7 +180,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
 
   function playPart(actor, name, speed = 1, { loop = false, fade = 0.35 } = {}) {
     actor.part = name;
-    if (actor.alive) { actor.form = 'skeleton'; actor.skeleton.wrap.visible = true; actor.alive.wrap.visible = false; }
+    if (actor.alive) { actor.form = 'skeleton'; if (!actor.flicker) { actor.skeleton.wrap.visible = true; actor.alive.wrap.visible = false; } }
     const action = actor.actions[name];
     if (!action) return 0;
     action.reset();
@@ -177,7 +197,10 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
       action.clampWhenFinished = true;
     }
     if (actor.offset) action.time = actor.offset % action.getClip().duration;
-    action.fadeIn(fade).play();
+    // No previous action to blend from (first part / after a reset):
+    // full weight immediately so nobody flashes a rest/T pose.
+    if (!actor.active || actor.active === action) { action.setEffectiveWeight(1); action.play(); }
+    else action.fadeIn(fade).play();
     if (actor.active && actor.active !== action) actor.active.fadeOut(fade);
     actor.active = action;
     actor.partDur = action.getClip().duration / speed;
@@ -199,19 +222,20 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     sp.scale.set(.6, .6, 1); group.add(sp);
     bursts.push({ sp, t: 0 });
   }
-  function playCasual(actor, index = 0) {
+  function playCasual(actor, index = 0, mode = 'casual') {
     if (!actor.alive) return 0;
-    actor.part = 'casual';
+    actor.part = mode;
     actor.form = 'alive';
-    actor.skeleton.wrap.visible = false;
-    actor.alive.wrap.visible = true;
-    const action = actor.alive.actions.casual;
+    actor.yawTarget = mode === 'argue' ? actor.argueYaw : 0;
+    if (!actor.flicker) { actor.skeleton.wrap.visible = false; actor.alive.wrap.visible = true; }
+    const action = actor.alive.actions[mode] || actor.alive.actions.casual;
     if (!action) return 0;
     action.reset(); action.paused = false; action.timeScale = 1;
     action.setLoop(THREE.LoopRepeat, Infinity); action.clampWhenFinished = false;
     const dur = action.getClip().duration;
     action.time = (index * 0.83 + actor.offset) % dur; // desync the cast
-    action.fadeIn(.3).play();
+    if (!actor.alive.active || actor.alive.active === action) { action.setEffectiveWeight(1); action.play(); }
+    else action.fadeIn(.3).play();
     if (actor.alive.active && actor.alive.active !== action) actor.alive.active.fadeOut(.3);
     actor.alive.active = action;
     return dur;
@@ -219,7 +243,12 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
   // Swap every cast member between alive and skeleton form in place.
   // Ending swap carries the dance travel into the alive wrap so nobody
   // snaps back to formation; intro swap starts the dance from home.
-  function transform(form) {
+  // Kyle, Dec 24: the transform flickers — alive and skeleton versions
+  // strobe back and forth, faster and faster, settling on the new
+  // form (update() drives the toggling; both mixers keep running so
+  // neither pose freezes mid-flicker). Instant only for the posed
+  // waiting state behind the play button.
+  function transform(form, { instant = false } = {}) {
     for (const actor of actors || []) {
       if (!actor.alive || actor.form === form) continue;
       const from = form === 'alive' ? actor.skeleton : actor.alive;
@@ -231,13 +260,23 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
           to.home.x + (hipsPos.x - from.homeHips.x),
           to.home.y,
           to.home.z + (hipsPos.z - from.homeHips.z));
+        to.wrap.rotation.y = 0;
+        actor.yawTarget = 0;
       } else {
         to.wrap.position.copy(to.home);
       }
-      from.wrap.visible = false;
-      to.wrap.visible = true;
       actor.form = form;
       actor.transformT = 0;
+      if (instant) {
+        actor.flicker = null;
+        from.wrap.visible = false;
+        to.wrap.visible = true;
+      } else {
+        // Start on the old form; update() strobes to the new one.
+        actor.flicker = { start: performance.now(), dur: 950, form };
+        from.wrap.visible = true;
+        to.wrap.visible = false;
+      }
       burstAt(hipsPos, form === 'alive' ? 0xffd98a : 0xbdd2f2);
     }
   }
@@ -251,7 +290,8 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     waiting = false;
     for (const a of actors || []) {
       a.resetFrom = null; a.mixer.stopAllAction(); a.active = null; a.wrap.position.copy(a.home); a.wrap.scale.setScalar(1);
-      if (a.alive) { a.alive.mixer.stopAllAction(); a.alive.active = null; a.alive.wrap.position.copy(a.alive.home); a.alive.wrap.scale.setScalar(1); a.alive.wrap.visible = false; a.skeleton.wrap.visible = true; a.form = 'skeleton'; }
+      a.flicker = null; a.yawTarget = 0;
+      if (a.alive) { a.alive.mixer.stopAllAction(); a.alive.active = null; a.alive.wrap.position.copy(a.alive.home); a.alive.wrap.rotation.y = 0; a.alive.wrap.scale.setScalar(1); a.alive.wrap.visible = false; a.skeleton.wrap.visible = true; a.form = 'skeleton'; }
     }
     if (resolveDone) { const r = resolveDone; resolveDone = null; r(); }
   }
@@ -314,17 +354,26 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     (async () => {
       const structured = aliveCast && !only;
       if (structured) {
-        // Alive intro: whole cast casual, each a different animation,
-        // for the music intro. When the groove picks up they transform
-        // into their skeleton selves and Part 1 lands on the beat.
-        for (const actor of list) { actor.alive.wrap.position.copy(actor.alive.home); }
-        transform('alive');
-        list.forEach((actor, i) => playCasual(actor, i));
+        // Alive intro (Kyle, Dec 24): crew and pirates start out
+        // arguing in facing pairs, each with a different
+        // argumentative animation, then get along — casual clips,
+        // turning back to face front together — for the last few
+        // seconds of the music intro. When the groove picks up they
+        // flicker-transform into their skeleton selves and Part 1
+        // lands on the beat.
+        for (const actor of list) { actor.alive.wrap.position.copy(actor.alive.home); actor.alive.wrap.rotation.y = actor.argueYaw; }
+        transform('alive', { instant: true });
+        list.forEach((actor, i) => playCasual(actor, i, 'argue'));
         const introDur = idleSeconds > 0 ? idleSeconds : 8;
         if (onPart) onPart({ name: 'alive_intro', label: 'Alive Intro', dur: introDur, index: 0, total: 6, last: false });
+        const getAlong = Math.min(3.4, introDur * 0.32);
         elapsedTarget += introDur;
+        if (syncNow) await waitUntil(elapsedTarget - getAlong);
+        else await new Promise(r => setTimeout(r, Math.max(0, (introDur - getAlong) * 1000)));
+        if (!active || token !== my) return;
+        list.forEach((actor, i) => playCasual(actor, i, 'casual')); // friends again
         if (syncNow) await waitUntil(elapsedTarget);
-        else await new Promise(r => setTimeout(r, introDur * 1000));
+        else await new Promise(r => setTimeout(r, getAlong * 1000));
         if (!active || token !== my) return;
         transform('skeleton');
         if (onTransform) onTransform('skeleton');
@@ -401,6 +450,31 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     for (const a of actors) {
       const cur = a.form === 'alive' && a.alive ? a.alive : a.skeleton;
       cur.mixer.update(dt);
+      if (a.alive) {
+        // Ease the alive wrap toward its facing (arguing partner or
+        // front); during a transform flicker the other form's mixer
+        // keeps running too so neither pose freezes mid-strobe.
+        const dy = a.yawTarget - a.alive.wrap.rotation.y;
+        if (Math.abs(dy) > 0.001) a.alive.wrap.rotation.y += dy * Math.min(1, dt * 3.4);
+        if (a.flicker) {
+          const other = a.flicker.form === 'alive' ? a.skeleton : a.alive;
+          other.mixer.update(dt);
+          const u = (performance.now() - a.flicker.start) / a.flicker.dur;
+          const to = a.flicker.form === 'alive' ? a.alive : a.skeleton;
+          const from = a.flicker.form === 'alive' ? a.skeleton : a.alive;
+          if (u >= 1) {
+            a.flicker = null;
+            from.wrap.visible = false;
+            to.wrap.visible = true;
+            to.wrap.scale.setScalar(1);
+          } else {
+            // Strobe old/new, accelerating: phase grows quadratically.
+            const showTo = Math.floor(u * u * 14 + u * 2) % 2 === 1 || u > 0.9;
+            to.wrap.visible = showTo;
+            from.wrap.visible = !showTo;
+          }
+        }
+      }
       if (a.resetFrom) {
         const elapsed = performance.now() / 1000 - a.resetStart;
         const u = Math.max(0, Math.min(1, (elapsed - a.resetDelay) / Math.max(0.001, a.resetDur)));
@@ -432,7 +506,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     group.visible = true;
     if (aliveCast) {
       waiting = true;
-      transform('alive');
+      transform('alive', { instant: true });
       list.forEach((actor, i) => playCasual(actor, i));
       return;
     }
@@ -471,5 +545,5 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     return { x: h.x - cur.homeHips.x, z: h.z - cur.homeHips.z };
   }
 
-  return { play, skip, update, pose, transform, travelOffset, actorTravel, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => { const h = hipsWorld(a), cur = current(a); return { part: a.part, form: a.form, file: cur.file, offset: a.offset, x: +cur.wrap.position.x.toFixed(3), z: +cur.wrap.position.z.toFixed(3), homeX: +cur.home.x.toFixed(3), homeZ: +cur.home.z.toFixed(3), hipsX: +h.x.toFixed(3), hipsY: +h.y.toFixed(3), hipsZ: +h.z.toFixed(3), travelX: +(h.x - cur.homeHips.x).toFixed(3), travelZ: +(h.z - cur.homeHips.z).toFixed(3), resetting: !!a.resetFrom }; }); }, parts: PARTS.map(p => p[1]) };
+  return { play, skip, update, pose, transform, travelOffset, actorTravel, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => { const h = hipsWorld(a), cur = current(a); return { part: a.part, form: a.form, flickering: !!a.flicker, yaw: a.alive ? +a.alive.wrap.rotation.y.toFixed(3) : 0, file: cur.file, offset: a.offset, x: +cur.wrap.position.x.toFixed(3), z: +cur.wrap.position.z.toFixed(3), homeX: +cur.home.x.toFixed(3), homeZ: +cur.home.z.toFixed(3), hipsX: +h.x.toFixed(3), hipsY: +h.y.toFixed(3), hipsZ: +h.z.toFixed(3), travelX: +(h.x - cur.homeHips.x).toFixed(3), travelZ: +(h.z - cur.homeHips.z).toFixed(3), resetting: !!a.resetFrom }; }); }, parts: PARTS.map(p => p[1]) };
 }
