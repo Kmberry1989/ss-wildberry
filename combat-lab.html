@@ -668,9 +668,7 @@ async function loadClip(id){
 let idleEntry=null;
 async function loadIdle(){if(!idleEntry){const g=await loader.loadAsync('./assets/anim_idle.glb');idleEntry={scene:g.scene,clip:g.animations[0]};}return idleEntry;}
 
-// fingers: grip curl right (sword) hand, rest curl left
-const GRIP=[0.95,1.05,0.70,0.45], REST=[0.45,0.55,0.40,0.28];
-const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
+// Fingers follow the playing clip (or rest pose) — no curl overlay.
 let current=null,dummy=null;
 const charCache={},weaponCache={};
 
@@ -734,13 +732,10 @@ async function buildCharacter(){
     const idle=await loadIdle();
     const idleClip=retargetClip(model,rest,idle);
     if(idleClip)actions.__idle=mixer.clipAction(idleClip);
-    const fingers=[];let rightHand=null;
+    let rightHand=null;
     model.traverse(o=>{if(!o.isBone)return;
-      if(/^(mixamorig)?righthand$/i.test(o.name.replace(/[^a-z]/gi,''))||/^hand\.?R$/i.test(o.name))rightHand=o;
-      const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
-      if(m){const side=/^(Left|Right)$/i.test(m[1])?m[1]:(m[3]==='R'?'Right':'Left');
-        fingers.push({bone:o,joint:+(m[3]&&/^(Left|Right)$/i.test(m[1])?m[3]:m[2]),thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2]),right:side==='Right'});}});
-    built={wrap,model,mixer,rest,actions,fingers,rightHand,weaponObj:null,active:null,oneShot:null};
+      if(/^(mixamorig)?righthand$/i.test(o.name.replace(/[^a-z]/gi,''))||/^hand\.?R$/i.test(o.name))rightHand=o;});
+    built={wrap,model,mixer,rest,actions,rightHand,weaponObj:null,active:null,oneShot:null};
     charCache[state.char]=built;
   }
   current=built;scene.add(built.wrap);
@@ -900,16 +895,7 @@ function frame(){
   const speed=+document.getElementById('speed').value;
   if(current){
     if(current.active&&current.active!==current.actions.__idle)current.active.timeScale=speed;
-    // Undo last frame's finger overlay first: clips only carry some finger
-    // bones, so unmatched fingers are never reset by the mixer and the
-    // curl would accumulate into spinning. Absolute pose every frame.
-    for(const f of current.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
     current.mixer.update(dt);enforceTrim(current.oneShot,state.cand[state.cat]?state.cat+':'+state.cand[state.cat]:null);
-    for(const f of current.fingers){
-      const a=(f.right?GRIP:REST)[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
-      _q.setFromAxisAngle(_z,a*(f.right?1:-1)); // left rig mirrored: curl sign flips or wrist/fingers twist backward
-      f.bone.quaternion.multiply(_q);f.applied=_q.clone();
-    }
     current.wrap.rotation.y = Math.PI/2;
     current.wrap.position.x = document.getElementById('dummy').checked ? -0.75 : 0;
   }

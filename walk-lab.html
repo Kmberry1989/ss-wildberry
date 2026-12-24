@@ -51,7 +51,6 @@ select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid 
     <button data-cam="side" class="on">Side</button><button data-cam="front">Front</button><button data-cam="three">Angle</button></div><label style="margin-top:7px"><input type="checkbox" id="autorotate"> Auto-rotate</label><div style="font-size:12px;opacity:.75;margin-top:5px">Drag stage to orbit, scroll or pinch to zoom</div></div>
   <div><h2>Options</h2>
     <label><input type="checkbox" id="forward"> Moving forward</label>
-    <label><input type="checkbox" id="fingers" checked> Rest fingers</label>
     <label>Speed <input type="range" id="speed" min="0.4" max="1.8" step="0.05" value="1"><span id="speedVal">1.0x</span></label>
   </div>
   <div id="picks">Crew pick: <b id="pickCrew">Unarmed Forward 2</b><br>Pirate pick: <b id="pickPirate">Orc Swagger</b><br>Skeleton pick: <b id="pickSkeleton">Enemy Walk</b></div>
@@ -285,8 +284,8 @@ async function loadClip(file){
 let idleEntry=null;
 async function loadIdle(){if(!idleEntry){const g=await loader.loadAsync('./assets/anim_idle.glb');idleEntry={scene:g.scene,clip:g.animations[0]};}return idleEntry;}
 
-const FINGER_CURL=[0.45,0.55,0.40,0.28];const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
-let current=null; // {wrap,mixer,actions,fingers,cur}
+// Fingers follow the playing clip (or rest pose) — no curl overlay.
+let current=null; // {wrap,mixer,actions}
 
 // Animation trim: per-selection start/end %, preview loops the trimmed range.
 const trimStore={},trimDur={};let trimFocus=null,trimAction=null;
@@ -327,11 +326,7 @@ async function buildCharacter(){
     const idle=await loadIdle();
     const idleClip=retargetClip(model,rest,idle);
     if(idleClip)actions.__idle=mixer.clipAction(idleClip);
-    const fingers=[];
-    model.traverse(o=>{if(!o.isBone)return;
-      const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
-      if(m)fingers.push({bone:o,joint:+(m[3]&&/^(Left|Right)$/i.test(m[1])?m[3]:m[2]),thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2])});});
-    built={wrap,model,mixer,rest,actions,fingers,cur:[0,0,0,0],active:null};
+    built={wrap,model,mixer,rest,actions,active:null};
     charCache[key]=built;
   }
   current=built;scene.add(built.wrap);
@@ -412,17 +407,7 @@ function frame(){
   const forward=document.getElementById('forward').checked;
   if(current){
     if(current.active)current.active.timeScale=speed;
-    // Undo last frame's finger overlay first: clips only carry some finger
-    // bones, so unmatched fingers are never reset by the mixer and the
-    // curl would accumulate into spinning. Absolute pose every frame.
-    for(const f of current.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
-    current.mixer.update(dt);enforceTrim(current.active!==current.actions.__idle?current.active:null,state.cand[state.sec]?state.sec+':'+state.cand[state.sec]:null);
-    const target=document.getElementById('fingers').checked?FINGER_CURL:[0,0,0,0];
-    const k=Math.min(dt/.2,1);
-    for(let j=0;j<4;j++)current.cur[j]+=(target[j]-current.cur[j])*k;
-    for(const f of current.fingers){const a=current.cur[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1);
-      if(Math.abs(a)>.001){_q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)); // mirrored left rig
-      f.bone.quaternion.multiply(_q);f.applied=_q.clone();}}
+    current.mixer.update(dt);enforceTrim(current.active!==current.actions.__idle?current.active:null,state.cand[state.sec]?state.sec+':'+state.cand[state.sec]:null); // fingers from clip/rest only
     // face profile for side view; forward = deck planks scroll + slight travel bob
     current.wrap.rotation.y = Math.PI/2;
     if(forward&&state.cand[state.sec]){walkPhase+=dt*speed*1.6;planks.position.x=-(walkPhase%0.5);}

@@ -359,9 +359,8 @@ async function loadClip(id){
   clipCache[id]=entry;return entry;
 }
 const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,clipPath:n=>n,z:.7,y:DECK_Y,heightScale:1.15,spread:2.1});
-// natural fingers: rest curl always, open while waving/cheering
-const REST=[0.45,0.55,0.40,0.28];
-const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1);
+// Fingers follow the playing clip (or rest pose) — no curl overlay.
+const _q=new THREE.Quaternion();
 
 async function buildActor(file,height,clipIds){
   const g=await loader.loadAsync(file);
@@ -377,17 +376,12 @@ async function buildActor(file,height,clipIds){
     const clip=retargetClip(model,rest,entry);
     if(clip)actions[id]=mixer.clipAction(clip);
   }
-  const fingers=[];
-  model.traverse(o=>{if(!o.isBone)return;
-    const m=o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)||o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
-    if(m){const joint=/^(Left|Right)$/i.test(m[1])?+m[3]:+m[2];
-      fingers.push({bone:o,joint,thumb:/thumb/i.test(m[1]+m[2]),pinky:/pinky/i.test(m[1]+m[2])});}});
   let head=null;const hands={};
   model.traverse(o=>{if(!o.name)return; // rig joints are plain nodes, not isBone
     if(/(^|[:_])head$/i.test(o.name))head=o;
     if(/^hand[._]?l$/i.test(o.name)||/lefthand$/i.test(o.name))hands.left=o;
     if(/^hand[._]?r$/i.test(o.name)||/righthand$/i.test(o.name))hands.right=o;});
-  const actor={wrap,model,mixer,actions,fingers,head,hands,current:null,openHands:0,openTarget:0,
+  const actor={wrap,model,mixer,actions,head,hands,current:null,
     homeClip:'idle',idlePool:[],nextGesture:0,busyUntil:0,playToken:0,hopStart:0,hopDur:0,currentId:'idle',
     baseX:0,baseRotY:0,phase:Math.random()*6.28,celebrating:false};
   if(actions.idle){actions.idle.setLoop(THREE.LoopRepeat,Infinity).play();actor.current=actions.idle;}
@@ -416,12 +410,10 @@ function playOnce(actor,id,backTo){
   const dur=a.getClip().duration;
   const token=++actor.playToken;
   actor.busyUntil=perf+dur*1000;
-  if(['wave','cheering','happy','dance','clap','laugh','excited','joyful_jump','hip_hop_2','chicken_dance'].includes(id))actor.openTarget=1;
   a.reset();a.timeScale=1;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.12).play();
   if(actor.current&&actor.current!==a)actor.current.fadeOut(.12);
   actor.current=a;actor.currentId=id;
   const onDone=e=>{if(e.action!==a||actor.playToken!==token)return;actor.mixer.removeEventListener('finished',onDone);
-    actor.openTarget=0;
     const back=actor.actions[backTo||actor.homeClip||'idle'];
     if(back&&!actor.celebrating){startLoop(actor,back,backTo||actor.homeClip||'idle');a.fadeOut(.18);}};
   actor.mixer.addEventListener('finished',onDone);
@@ -447,16 +439,8 @@ function updateActor(actor,dt,phase){
       actor.nextGesture=perf+(dur*1000)+900+Math.random()*2600;
     }else actor.nextGesture=perf+3000;
   }
-  for(const f of actor.fingers)if(f.applied){f.bone.quaternion.multiply(_q.copy(f.applied).invert());f.applied=null;}
   if(actor.head&&actor.headApplied){actor.head.quaternion.multiply(_q.copy(actor.headApplied).invert());actor.headApplied=null;}
-  actor.mixer.update(dt);
-  actor.openHands+=((actor.openTarget||0)-actor.openHands)*Math.min(1,dt*7);
-  const curl=1-(actor.openHands||0);
-  for(const f of actor.fingers){
-    const a=REST[f.joint-1]*(f.thumb?.8:f.pinky?1.15:1)*curl;
-    _q.setFromAxisAngle(_z,a*(/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)); // mirrored left rig
-      f.bone.quaternion.multiply(_q);f.applied=_q.clone();
-  }
+  actor.mixer.update(dt); // fingers come from the clip/rest pose only
   // looking around: gentle head turns on top of whatever clip is playing
   if(actor.head){
     const yaw=Math.sin(perf*.00045+phase*1.7)*.34+Math.sin(perf*.0013+phase)*.1;

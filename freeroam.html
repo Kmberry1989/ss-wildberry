@@ -496,15 +496,7 @@ function comboClipFor(step, ch) {
 }
 
 // ---------- character ----------
-// Kyle: curl must read clearly in rest/walk, not subtle — relax is stronger
-// than the manifest's 0.45/0.55/0.40, tuned from hand close-ups.
-const FINGER_CURL = {
-  relax: [0.65, 0.80, 0.55, 0.35],
-  grip:  [1.05, 1.15, 0.80, 0.50],
-  fist:  [1.15, 1.25, 0.85, 0.55],
-  open:  [0, 0, 0, 0],
-};
-const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);
+// Fingers follow the playing clip (or rest pose) — no curl overlay (Kyle, Dec 23).
 class Character {
   constructor(model, clipNames, height) {
     this.wrap = normalize(model, height, 'y'); model.position.y += height*0.025; // MODEL_LIFT: feet clear of floor, not floating
@@ -539,9 +531,6 @@ class Character {
       if (/^hand\.?R$/i.test(o.name) || /RightHand$/i.test(o.name)) this.handBones.R = o;
       if (/^hand\.?L$/i.test(o.name) || /LeftHand$/i.test(o.name)) this.handBones.L = o;
     });
-    // finger overlay state: current curl angles per side, blended toward target
-    this.fingerCur = { L: [0,0,0,0], R: [0,0,0,0] };
-    this.fingerTarget = { L: FINGER_CURL.relax, R: FINGER_CURL.relax };
     this.swords = {};   // weapon id -> holder attached to right hand
   }
   canPlay(name) {
@@ -618,30 +607,8 @@ class Character {
     this.current = next; this.currentName = name;
     return name;
   }
-  setFingerMode(modeL, modeR) {
-    this.fingerTarget.L = FINGER_CURL[modeL] || FINGER_CURL.relax;
-    this.fingerTarget.R = FINGER_CURL[modeR] || FINGER_CURL.relax;
-  }
   update(dt) {
-    // Undo last frame's finger overlay first: clips only carry some finger
-    // bones, so unmatched fingers are never reset by the mixer and the
-    // curl would accumulate into spinning. Absolute pose every frame.
-    for (const side of ['L', 'R']) for (const f of this.fingers[side])
-      if (f.applied) { f.bone.quaternion.multiply(_q.copy(f.applied).invert()); f.applied = null; }
     this.mixer.update(dt);
-    // relaxed-finger overlay, applied post-mixer every frame
-    const k = Math.min(dt / 0.2, 1);
-    for (const side of ['L', 'R']) {
-      const cur = this.fingerCur[side], tgt = this.fingerTarget[side];
-      for (let j = 0; j < 4; j++) cur[j] += (tgt[j] - cur[j]) * k;
-      for (const f of this.fingers[side]) {
-        const a = cur[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
-        if (Math.abs(a) < 0.001) continue;
-        _q.setFromAxisAngle(_z, a*(side==='R'?1:-1)); // mirrored left rig
-        f.bone.quaternion.multiply(_q);
-        f.applied = _q.clone();
-      }
-    }
   }
   reveal() {
     this.wrap.visible = false;
@@ -1011,8 +978,6 @@ function playEmote(name) {
   if (!played) return;
   P.lock = Math.min(player.duration(key) || 1.6, 4.5);
   P.lockKind = 'emote';
-  const open = ['wave','talk','cheer','clap','point'].includes(key);
-  player.setFingerMode(open ? 'open' : 'relax', P.sword ? 'grip' : (open ? 'open' : 'relax'));
 }
 function attack() {
   if (!player || P.mode !== 'ground' || P.seq) return;
@@ -1051,7 +1016,6 @@ function attack() {
   }
   if (window.WildberrySFX) WildberrySFX.play('swordSwing');
   P.attackHitT = finisher ? 0.34 : 0.24;
-  player.setFingerMode('relax', 'grip');
 }
 function jump() {
   if (!player || !P.grounded || P.mode !== 'ground') return;
@@ -1079,7 +1043,6 @@ function dodge() {
   P.lock = played ? Math.min(Math.max((player.duration('dodge') || 0.55) / 2.2, 0.4), 0.95) : 0.55;
   P.lockKind = 'dodge';
   P.iframes = P.lock + 0.08;
-  player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
 }
 function roll() { dodge(); }
 function respawn() {
@@ -1203,7 +1166,6 @@ function startPlayerKnockdown() {
   P.lock = played ? Math.min(Math.max(player.duration('knockdown') || 1, 0.7), 2.2) : 1;
   P.lockKind = 'knockdown';
   P.seqT = P.lock;
-  player.setFingerMode('relax', 'relax');
   spawnRing(P.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), 0x9fd4e6, 1.6);
 }
 function playerHit(fromPos) {
@@ -1221,7 +1183,6 @@ function playerHit(fromPos) {
     spawnRing(mid, 0xffd76a, 1);
     if (window.WildberrySFX) WildberrySFX.play('blockImpact');
     P.knock.set(P.pos.x - fromPos.x, 0, P.pos.z - fromPos.z).normalize().multiplyScalar(2.4);
-    player.setFingerMode('relax', 'grip');
     updateDuelHud();
     return 'blocked';
   }
@@ -1236,7 +1197,6 @@ function playerHit(fromPos) {
     player.play(Math.random() < 0.5 ? 'hit' : 'hitKnockback',
       { loop: false, fade: 0.07, restart: true });
     P.lock = 0.5; P.lockKind = 'hit';
-    player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
   }
   updateDuelHud();
   return true;
@@ -1335,7 +1295,6 @@ function updateDuel(d, dt) {
     if (r > PLATEAU_R - 0.8) { p.x *= (PLATEAU_R - 0.8) / r; p.z *= (PLATEAU_R - 0.8) / r; }
     return len;
   };
-  ch.setFingerMode('relax', 'grip');
 
   if (d.seq) {
     d.timer -= dt;
@@ -1406,7 +1365,6 @@ function updateDuel(d, dt) {
     case 'idle': {   // Edward, drunk until provoked or approached
       if (dist < 5 && P.mode === 'ground') { d.mode = 'engage'; d.attackCd = 1.4; break; }
       ch.play('drunk', { fade: 0.4 });
-      ch.setFingerMode('relax', 'relax');
       break;
     }
     case 'hit': case 'block':
@@ -1509,7 +1467,6 @@ function updatePlayer(dt) {
     P.swimT -= dt;
     P.pos.y += (0.25 - P.pos.y) * Math.min(dt * 3, 1);
     player.play('swimIdle', { fade: 0.3 });
-    player.setFingerMode('relax', 'relax');
     if (P.swimT <= 0) {
       const fade = document.getElementById('fade');
       fade.style.opacity = '1';
@@ -1605,18 +1562,14 @@ function updatePlayer(dt) {
     // clip selection
     if (P.mode === 'air') {
       player.play('jumpLoop', { fade: 0.15 });
-      player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
     } else if (P.lock > 0 && P.lockKind) {
-      // one-shot in progress; finger mode set by the action
+      // one-shot in progress
     } else if (P.blocking && !moving) {
       player.play('swordBlock', { fade: 0.12 });
-      player.setFingerMode('relax', 'grip');
     } else if (P.moveClip) {
       player.play(P.moveClip, { fade: 0.16, timeScale: 1 });
-      player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
     } else {
       player.play(P.sword ? 'swordIdle' : 'idle', { fade: 0.25 });
-      player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
     }
   }
 
@@ -1933,17 +1886,12 @@ window.__fr = {
   srcBoneNames(name) { const e=clipLib[name]; if(!e) return null; const out=[]; e.scene.traverse(o=>{out.push((o.isBone?'B:':'')+o.name)}); return out.slice(0,90); },
   freeze(on) { debugFreeze = !!on; },
   setTimeScale(v) { debugTimeScale = Math.max(0.1, Math.min(v || 1, 8)); },
-  setRelaxCurl(arr) { if (Array.isArray(arr) && arr.length >= 3) FINGER_CURL.relax = [arr[0],arr[1],arr[2],arr[3] ?? 0.35]; },
-  fingerCurl: () => ({ ...FINGER_CURL }),
   poseClip(name, t01 = 0.5) {
-    // hold one clip at a phase, finger overlay on (walk-candidate comparison)
+    // hold one clip at a phase (walk-candidate comparison)
     if (!player || !player.canPlay(name)) return false;
     player.playNamed(name, { loop: true, fade: 0 });
     const a = player.actions[name];
     a.time = a.getClip().duration * t01;
-    player.setFingerMode('relax', P.sword ? 'grip' : 'relax');
-    player.fingerCur.L = [...player.fingerTarget.L];
-    player.fingerCur.R = [...player.fingerTarget.R];
     debugFreeze = true;
     player.mixer.update(0);
     player.update(0);

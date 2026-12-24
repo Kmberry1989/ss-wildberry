@@ -666,10 +666,7 @@ class Character {
         mixamorigLeftHand:'handL', mixamorigRightHand:'handR' }[mix];
       return plain ? this.bones[plain] : undefined;
     };
-    this.fingers = Object.entries(this.bones)
-      .filter(([n]) => /hand(thumb|index|middle|ring|pinky)[1-4][LR]?$/.test(n))
-      .map(([n, b]) => ({ bone: b, rest: b.quaternion.clone(),
-        curl: (/1[LR]?$/.test(n) ? 0.45 : /2[LR]?$/.test(n) ? 0.55 : /3[LR]?$/.test(n) ? 0.4 : 0.28) * (/thumb/.test(n) ? 0.8 : /pinky/.test(n) ? 1.15 : 1) }));
+    // Fingers follow the playing clip (or rest pose) — no curl overlay.
     // which way is out for each arm, in wrap-local space
     this.armSide = {};
     this.wrap.updateMatrixWorld(true);
@@ -742,12 +739,7 @@ class Character {
   }
   overlay(t) {
     const name = this.currentName;
-    // relaxed fingers, never stiff/splayed
-    const zAxis = new THREE.Vector3(0, 0, 1);
-    const curlK = name === 'wave' ? 0 : name === 'happy' ? 0.5 : 1; // rest fingers walk/idle, open wave
-    for (const f of this.fingers)
-      f.bone.quaternion.copy(f.rest)
-        .multiply(new THREE.Quaternion().setFromAxisAngle(zAxis, f.curl * curlK * (/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)));
+    // Fingers are left to the clip/rest pose — no procedural curl.
     if (name === 'wave') return; // single raised arm, clip owns it
     if (name === 'happy') { // celebration arms diagonal up, never horizontal T
       const bounce = Math.abs(Math.sin(t * 5 + this.phase)) * 0.25;

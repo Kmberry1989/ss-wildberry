@@ -580,7 +580,7 @@ async function showModel(name, buffer) {
   currentRestBox = bindBox(obj);
   currentModel = obj; currentName = name;
   captureRestPose(obj);
-  collectFingerOverlay(obj);
+  collectFingerBones(obj);
   obj.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true;
     // Tripo exports mark materials alphaMode BLEND even though the texture
     // alpha is fully opaque; three.js then renders them in the transparent
@@ -639,48 +639,25 @@ function resetPose() {
     r.bone.quaternion.copy(r.localQ);
     r.bone.position.copy(r.localP);
   }
-  for (const f of fingerOverlay) f.applied = null;
   currentModel.updateMatrixWorld(true);
 }
-// Stable rest-finger curl. Clips only carry some finger bones, so unmatched
-// fingers are never reset by the mixer; applying curl by multiplying every
-// frame accumulates into spinning fingers. Undo last frame's overlay before
-// the mixer update, then apply once: an absolute pose every frame.
-let fingerOverlay = [];
-const FINGER_REST = [0.45, 0.55, 0.40, 0.28]; // joints 1-4 (4 = fingertip)
-const FINGER_GRIP = [0.95, 1.05, 0.70, 0.45]; // right hand while sword shown
-const _fq = new THREE.Quaternion(), _fz = new THREE.Vector3(0, 0, 1);
-function collectFingerOverlay(obj) {
-  fingerOverlay = [];
+// Finger bones are only collected for the explicit 'Finger curl test' clip.
+// No curl overlay: fingers follow the playing clip, or rest pose if the
+// clip carries no finger tracks (Kyle, Dec 23).
+let fingerBones = [];
+function collectFingerBones(obj) {
+  fingerBones = [];
   obj.traverse(o => {
     if (!o.isBone) return;
     const m = o.name.match(/^hand(thumb|index|middle|ring|pinky)([1-4])\.?([LR])$/i)
       || o.name.match(/^mixamorig[:_]?(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/i);
     if (!m) return;
     const mix = /^(Left|Right)$/i.test(m[1]);
-    fingerOverlay.push({ bone: o, joint: +(mix ? m[3] : m[2]),
+    fingerBones.push({ bone: o, joint: +(mix ? m[3] : m[2]),
       right: mix ? /^Right$/i.test(m[1]) : /^R$/i.test(m[3]),
       thumb: /thumb/i.test(mix ? m[2] : m[1]),
-      pinky: /pinky/i.test(mix ? m[2] : m[1]), applied: null });
+      pinky: /pinky/i.test(mix ? m[2] : m[1]) });
   });
-}
-function undoFingerOverlay() {
-  for (const f of fingerOverlay)
-    if (f.applied) { f.bone.quaternion.multiply(_fq.copy(f.applied).invert()); f.applied = null; }
-}
-function applyFingerOverlay() {
-  // Finger test drives the fingers itself; wave means open hands.
-  if (currentClip && /finger curl|wave/i.test(currentClip.name)) return;
-  for (const f of fingerOverlay) {
-    // Never fight the gizmo: the bone being fixed in Fix Parts is excluded,
-    // so a manual finger edit is not undone/corrupted by the overlay.
-    if (typeof fixState !== 'undefined' && fixState.on && fixState.selected === f.bone) continue;
-    const grip = f.right && typeof swordState !== 'undefined' && swordState.visible && swordState.holder;
-    const a = (grip ? FINGER_GRIP : FINGER_REST)[f.joint - 1] * (f.thumb ? 0.8 : f.pinky ? 1.15 : 1);
-    _fq.setFromAxisAngle(_fz, a*(f.right?1:-1)); // mirrored left rig
-    f.bone.quaternion.multiply(_fq);
-    f.applied = _fq.clone();
-  }
 }
 // Bake a clip from another skeleton onto the current model by world-space
 // rotation delta, so Mixamo FBX clips (different rest axes) pose correctly
@@ -868,7 +845,7 @@ function proceduralClips() {
     return track(b, [0,0.8,1.2,2], [base, curled, curled, base]);
   };
   return [
-    mk('Finger curl test', 2, fingerOverlay.map(fingerTrack)),
+    mk('Finger curl test', 2, fingerBones.map(fingerTrack)),
     mk('Wave test', 2.4, [
       track('mixamorig:RightArm', [0,0.5,1.9,2.4], [q(0,0,0), q(0,0,-2.4), q(0,0,-2.4), q(0,0,0)]),
       track('mixamorig:RightForeArm', [0,0.5,0.9,1.3,1.7,2.4],
@@ -1542,9 +1519,7 @@ const clock = new THREE.Clock();
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
-  undoFingerOverlay();
-  if (mixer && playing && action) mixer.update(dt);
-  applyFingerOverlay();
+  if (mixer && playing && action) mixer.update(dt); // fingers from clip/rest only
   if (spinOn && currentModel) currentModel.rotation.y += dt * 0.8;
   if (action) {
     const dur = action.getClip().duration, t = Math.min(action.time, dur);
