@@ -128,6 +128,7 @@
   }
 </style>
 <script src="assets/wildberry-sfx.js"></script>
+<script src="assets/transition.js"></script>
 <script src="assets/voyage-bridge.js"></script>
 <script type="importmap">
 { "imports": {
@@ -2246,11 +2247,14 @@ const ISLAND_GAMES={
  lava:{game:'cannon',label:'Bubble Cannon',line:'Bubbles over the lava lump. Mom aims, Bonus Daughter fires, Son loads.'}};
 const ALL_GAMES=[['cannon','Bubble Cannon'],['runner','Boardwalk Runner'],
  ['sword','Pirate Sword Play'],['minigames','Casual Minigames']];
-function launchGame(game,tab){
+function launchGame(game,tab,title){
   if(!state)return;
   save();
-  location.href=game+'.html?from=voyage&island='+encodeURIComponent(state.island)+
+  const url=game+'.html?from=voyage&island='+encodeURIComponent(state.island)+
     '&game='+encodeURIComponent(game)+(tab?'&tab='+encodeURIComponent(tab):'');
+  /* Kyle Dec 24: fade through the game's Hub picture like a loading screen. */
+  if(window.WBTransition)WBTransition.go(url,game,title);
+  else location.href=url;
 }
 let bottlePick=null;
 addEventListener('wb:bottle',e=>{
@@ -2262,7 +2266,7 @@ addEventListener('wb:bottle',e=>{
   if(window.WildberrySFX)WildberrySFX.play('chestOpen');
 });
 $('bottleLater').onclick=()=>$('bottleCard').classList.remove('open');
-$('bottlePlay').onclick=()=>{if(bottlePick)launchGame(bottlePick.game,bottlePick.tab);};
+$('bottlePlay').onclick=()=>{if(bottlePick)launchGame(bottlePick.game,bottlePick.tab,bottlePick.label);};
 function openIslandCard(){
   if(!state)return;
   const info=ISLAND_GAMES[state.island]||ISLAND_GAMES.castleberry;
@@ -2271,7 +2275,7 @@ function openIslandCard(){
   $('islandSub').textContent=info.line+(played?' Games played so far: '+played+'.':'');
   $('islandGames').innerHTML='<button data-game="'+info.game+'" class="primary">'+info.label+'</button>';
   $('islandSub').textContent+=' Every other game floats out there as a message in a bottle — tap one on the way.';
-  document.querySelectorAll('#islandGames button').forEach(b=>b.onclick=()=>launchGame(b.dataset.game));
+  document.querySelectorAll('#islandGames button').forEach(b=>b.onclick=()=>launchGame(b.dataset.game,null,info.label));
   ['puzzleCard','chatterCard','logCard','studioCard','albumCard'].forEach(id=>$(id).classList.remove('open'));
   $('islandCard').classList.add('open');
 }

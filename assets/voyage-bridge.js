@@ -52,7 +52,9 @@ function returnNow(){
   updateEarned();
   try{localStorage.setItem('wb-voyage-return',JSON.stringify(
     {island:island,game:game,coins:earned,at:Date.now()}));}catch(e){}
-  location.href='index.html?return=1&island='+encodeURIComponent(island);
+  var url='index.html?return=1&island='+encodeURIComponent(island);
+  if(window.WBTransition)WBTransition.go(url,'voyage');
+  else location.href=url;
 }
 function makeReturn(){
   if(!fromVoyage)return;
