@@ -578,10 +578,12 @@ function fwSpawn(x,y,z,vx,vy,vz,life,col,grav,drag){
   fwLife[i]=life;fwMaxLife[i]=life;fwGrav[i]=grav;fwDrag[i]=drag;}
 const rockets=[];
 function launchFirework(big=1){
+  music.sfx('launch',{big}); // rocket whoosh, synced to the launch (Kyle, Dec 24)
   const x=(Math.random()-.5)*18,z=-16-Math.random()*5;
   rockets.push({x,y:-.4,z,vy:6.8+Math.random()*1.6,burstY:4.2+Math.random()*2.1,big,
     col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)],trail:0});}
 function burstFirework(r){
+  music.sfx('burst',{big:r.big||1}); // boom + crackle on the burst frame
   const kind=Math.random();           // sphere / ring / willow
   const n=Math.round((kind<.55?150:kind<.8?110:90)*r.big);
   const speed=(kind<.8?3.4:2.5)*(.85+.45*r.big);
@@ -706,6 +708,7 @@ for(let i=0;i<14;i++){
   ring.userData={life:0,max:1,grow:6};scene.add(ring);splashRings.push(ring);}
 function splash(x,z,power=1){
   animals.splashes++;
+  music.sfx('splash',{power}); // whale/dolphin splash-down, sized by power
   const n=Math.round(52*power);
   for(let k=0;k<n;k++){
     const i=splashCursor;splashCursor=(splashCursor+1)%SPLASH_N;
@@ -743,6 +746,7 @@ spoutPts.frustumCulled=false;scene.add(spoutPts);
 let spoutLife=0;
 function spout(x,y,z){
   spoutLife=1.5;
+  music.sfx('spout');
   for(let i=0;i<SPOUT_N;i++){
     spoutPos.set([x,y,z],i*3);
     spoutVel.set([(Math.random()-.5)*1.8,4.2+Math.random()*2.6,(Math.random()-.5)*1.8],i*3);}
@@ -1201,7 +1205,7 @@ async function danceLoop(gen,firstIdleSeconds){
     // ending transform back alive, song stops, casual animations.
     await thriller.play({idleSeconds,idleLoops:TIMING.idleLoops,bpm:TIMING.bpm,beatCounts:TIMING.beatCounts,endingSeconds:ALIVE_SECONDS,seamlessLoop:true,
       syncNow:()=>music.position,
-      onEnding:()=>{aliveEnding=true;music.stop();music.setLevel(1);reflectSound();},
+      onEnding:()=>{aliveEnding=true;music.stop();music.setLevel(1);reflectSound();}, // SFX stay enabled: fireworks/splashes carry the alive ending
       onPart:info=>{currentPart=info.name;partStartedAt=music.position;if(info.name==='alive_intro')aliveEnding=false;directorOnPart(info);}});
     if(gen!==danceGen)break;
     aliveEnding=false;
@@ -1211,7 +1215,7 @@ async function danceLoop(gen,firstIdleSeconds){
     const ok=!userMuted&&await music.start().then(()=>music.audible).catch(()=>false);
     reflectSound();
     if(gen!==danceGen)break;
-    if(!ok){paused=true;playBtn.style.display='flex';return;}
+    if(!ok){paused=true;music.setSfxEnabled(false);playBtn.style.display='flex';return;}
     idleSeconds=Math.max(0.5,TIMING.grooveAt-music.position);
   }
 }
@@ -1224,6 +1228,7 @@ function startDance(){
 }
 function markBegun(){
   if(begun||!music.audible)return;begun=true;
+  music.setSfxEnabled(true); // SFX only once music is loaded + audible
   playBtn.style.display='none';reflectSound();
   startDance();
 }
@@ -1248,7 +1253,7 @@ async function begin(fromGesture){
 // resume, which restarts music + dance together in sync. The dance
 // never runs muted.
 function pauseShow(){
-  userMuted=true;paused=true;music.stop();reflectSound();
+  userMuted=true;paused=true;music.stop();music.setSfxEnabled(false);reflectSound();
   playBtn.style.display='flex';
 }
 async function resumeShow(){
@@ -1257,7 +1262,7 @@ async function resumeShow(){
   const ok=await music.start().then(()=>music.audible).catch(()=>false);
   resuming=false;reflectSound();
   if(!ok){paused=true;playBtn.style.display='flex';return;}
-  userMuted=false;paused=false;aliveEnding=false;
+  userMuted=false;paused=false;aliveEnding=false;music.setSfxEnabled(true);
   playBtn.style.display='none';
   thriller.skip();startDance();
 }

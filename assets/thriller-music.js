@@ -95,10 +95,12 @@ function parseMidi(buf) {
 }
 
 export function createThrillerMusic() {
-  let ctx = null, master = null, analyser = null, noiseBuf = null;
+  let ctx = null, master = null, sfxBus = null, analyser = null, noiseBuf = null;
+  let sfxEnabled = false, lastBurstAt = -9, lastSplashAt = -9;
   let timer = null, playing = false, song = null, loadPromise = null;
   let loopStart = 0, nextIdx = 0, nextBeat = 0, level = 1;
-  const stats = { notes: 0, piano: 0, bass: 0, marimba: 0, steel: 0, bell: 0, shaker: 0, conga: 0, nodes: 0, loops: 0 };
+  const stats = { notes: 0, piano: 0, bass: 0, marimba: 0, steel: 0, bell: 0, shaker: 0, conga: 0, nodes: 0, loops: 0,
+    fwLaunches: 0, fwBursts: 0, splashes: 0, spouts: 0, sfxSkipped: 0 };
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -109,6 +111,12 @@ export function createThrillerMusic() {
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
     master = ctx.createGain(); master.gain.value = 0.9;
     master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+    // SFX bus (fireworks + splashes, Kyle Dec 24): same compressor and
+    // analyser as the music so levels balance against it, but its own
+    // gain so the finale SFX keep sounding through the song-stopped
+    // alive ending, and pause/mute can silence them instantly.
+    sfxBus = ctx.createGain(); sfxBus.gain.value = sfxEnabled ? 0.9 : 0;
+    sfxBus.connect(comp);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -212,6 +220,80 @@ export function createThrillerMusic() {
       stats.conga++;
     }
   }
+
+  // ---------- finale SFX: fireworks + splashes (Kyle, Dec 24) ----------
+  // Synthesized on the music context, synced by the page to the exact
+  // launch/burst/splash moments. Gated by setSfxEnabled: the page
+  // enables SFX only once the show has begun with music loaded and
+  // audible, and disables them when the show pauses/mutes — so SFX
+  // never play before the music or over a muted show. They stay
+  // enabled through the alive ending after the song stops.
+  function setSfxEnabled(v) {
+    sfxEnabled = !!v;
+    if (ctx && sfxBus) {
+      sfxBus.gain.cancelScheduledValues(ctx.currentTime);
+      sfxBus.gain.setTargetAtTime(sfxEnabled ? 0.9 : 0, ctx.currentTime, 0.02);
+    }
+  }
+  function sfxVoice(t, peak, dur, release = 0.18) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.01);
+    g.gain.setTargetAtTime(0.0008, t + Math.max(0.03, dur), release / 3);
+    g.connect(sfxBus); stats.nodes++;
+    return g;
+  }
+  function sfxNoise(t, dur, type, f0, f1, q, peak) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+    src.connect(f); f.connect(sfxVoice(t, peak, dur, dur * 0.7));
+    src.start(t, Math.random()); src.stop(t + dur + 0.15); stats.nodes += 2;
+  }
+  function sfx(kind, opts = {}) {
+    if (!sfxEnabled || !ctx || ctx.state !== 'running' || !sfxBus) { stats.sfxSkipped++; return false; }
+    const t = ctx.currentTime + 0.01;
+    const big = Math.max(0.5, Math.min(1.8, opts.big || 1));
+    if (kind === 'launch') {
+      // rocket whoosh rising to the burst
+      sfxNoise(t, 0.75, 'bandpass', 380, 2600, 1.1, 0.045 * big);
+      stats.fwLaunches++;
+    } else if (kind === 'burst') {
+      // Barrage bursts land close together; duck repeats so the
+      // finale booms without stacking into mush over the music.
+      const gap = t - lastBurstAt; lastBurstAt = t;
+      const duck = gap < 0.12 ? 0.45 : gap < 0.3 ? 0.7 : 1;
+      const g = big * duck;
+      const boom = osc('sine', 92, t, 1.0, sfxVoice(t, 0.34 * g, 0.12, 0.85));
+      boom.frequency.exponentialRampToValueAtTime(36, t + 0.85);
+      sfxNoise(t, 0.7, 'lowpass', 1100, 220, 0.6, 0.20 * g);
+      const crackles = Math.round(12 + 8 * big);
+      for (let i = 0; i < crackles; i++) {
+        const ct = t + 0.06 + Math.random() * 0.85;
+        sfxNoise(ct, 0.03, 'highpass', 3400 + Math.random() * 2600, 5200, 0.7,
+          (0.016 + Math.random() * 0.03) * duck);
+      }
+      stats.fwBursts++;
+    } else if (kind === 'splash') {
+      const power = Math.max(0.4, Math.min(5, opts.power || 1));
+      const gap = t - lastSplashAt;
+      if (gap < 0.07) { stats.sfxSkipped++; return false; } // dolphins land together; one splash reads
+      lastSplashAt = t;
+      const peak = Math.min(0.06 + 0.035 * power, 0.22);
+      sfxNoise(t, 0.5 + 0.14 * power, 'bandpass', 1900, 480, 0.55, peak);
+      sfxNoise(t + 0.05, 0.65 + 0.16 * power, 'lowpass', 900, 260, 0.5, peak * 0.8);
+      if (power > 2) { // whale: low water thump under the spray
+        const thump = osc('sine', 74, t, 0.8, sfxVoice(t, 0.2, 0.1, 0.65));
+        thump.frequency.exponentialRampToValueAtTime(42, t + 0.7);
+      }
+      stats.splashes++;
+    } else if (kind === 'spout') {
+      sfxNoise(t, 0.95, 'bandpass', 900, 2100, 0.8, 0.05);
+      stats.spouts++;
+    } else { stats.sfxSkipped++; return false; }
+    return true;
+  }
   function scheduler() {
     if (!song) return;
     const ahead = ctx.currentTime + 0.35;
@@ -295,7 +377,8 @@ export function createThrillerMusic() {
     if (ctx && master && playing) master.gain.setTargetAtTime(0.9 * level, ctx.currentTime, 0.12);
   }
   return {
-    start, stop, rms, stats, setLevel,
+    start, stop, rms, stats, setLevel, sfx, setSfxEnabled,
+    get sfxEnabled() { return sfxEnabled; },
     get level() { return level; },
     get playing() { return playing; },
     get loaded() { return !!song; },
