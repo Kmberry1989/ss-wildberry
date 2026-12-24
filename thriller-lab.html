@@ -91,19 +91,46 @@ const fill=new THREE.DirectionalLight(0xffe2b8,1.45);fill.position.set(-4,5,8);s
 // amber rim from back-left, teal rim from back-right
 const rim=new THREE.DirectionalLight(0xffb36b,2.0);rim.position.set(-7,4.5,-6);scene.add(rim);
 const rim2=new THREE.DirectionalLight(0x7fd4c8,1.1);rim2.position.set(7,3,-6);scene.add(rim2);
-// deck lanterns, warm pools of light with a gentle flicker
+// tiki torches: bamboo poles, woven baskets, live flickering flames
 const lanterns=[];
+const bambooMat=new THREE.MeshStandardMaterial({color:0x8a6a38,roughness:.8});
+const basketMat=new THREE.MeshStandardMaterial({color:0x7a5a30,roughness:.95});
 for(const x of [-3.4,3.4]){
-  const post=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,2.1,8),new THREE.MeshStandardMaterial({color:0x5d4028,roughness:.85}));
-  post.position.set(x,1.05,-1.45);post.castShadow=true;scene.add(post);
-  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),new THREE.MeshBasicMaterial({color:0xffd98a}));
-  lamp.position.set(x,2.18,-1.45);scene.add(lamp);
-  const cap=new THREE.Mesh(new THREE.ConeGeometry(.22,.18,10),new THREE.MeshStandardMaterial({color:0x3d2c1c,roughness:.8}));
-  cap.position.set(x,2.38,-1.45);scene.add(cap);
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:.55,depthWrite:false}));
-  glow.scale.set(1.7,1.7,1);glow.position.copy(lamp.position);scene.add(glow);
-  const pt=new THREE.PointLight(0xffb36b,9,8,1.8);pt.position.copy(lamp.position);scene.add(pt);
-  lanterns.push({pt,glow,phase:Math.random()*7});}
+  const torch=new THREE.Group();torch.position.set(x,0,-1.45);scene.add(torch);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.038,.05,2.05,9),bambooMat);
+  pole.position.y=1.02;pole.castShadow=true;torch.add(pole);
+  for(let i=0;i<5;i++){ // bamboo joints
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.046,.013,6,14),basketMat);
+    ring.rotation.x=Math.PI/2;ring.position.y=.28+i*.42;torch.add(ring);}
+  const basket=new THREE.Mesh(new THREE.CylinderGeometry(.20,.09,.38,11,1,true),basketMat);
+  basket.position.y=2.18;basket.castShadow=true;torch.add(basket);
+  const basketBase=new THREE.Mesh(new THREE.CylinderGeometry(.09,.06,.1,9),basketMat);
+  basketBase.position.y=1.99;torch.add(basketBase);
+  for(let i=0;i<3;i++){ // woven wrap bands
+    const band=new THREE.Mesh(new THREE.TorusGeometry(.105+i*.033,.013,6,16),
+      new THREE.MeshStandardMaterial({color:i%2?0x5d4028:0xc7a15e,roughness:.9}));
+    band.rotation.x=Math.PI/2;band.position.y=2.06+i*.12;torch.add(band);}
+  // flame: layered teardrops, animated in updateAmbience
+  const flame=new THREE.Group();flame.position.set(0,2.34,0);torch.add(flame);
+  const outer=new THREE.Mesh(new THREE.ConeGeometry(.16,.62,12),
+    new THREE.MeshBasicMaterial({color:0xff7a26,transparent:true,opacity:.82}));
+  outer.position.y=.24;flame.add(outer);
+  const inner=new THREE.Mesh(new THREE.ConeGeometry(.09,.45,10),
+    new THREE.MeshBasicMaterial({color:0xffc63d,transparent:true,opacity:.95}));
+  inner.position.y=.19;flame.add(inner);
+  const core=new THREE.Mesh(new THREE.ConeGeometry(.038,.24,8),
+    new THREE.MeshBasicMaterial({color:0xfff3c4}));
+  core.position.y=.13;flame.add(core);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:.6,depthWrite:false}));
+  glow.scale.set(1.9,1.9,1);glow.position.set(x,2.58,-1.45);scene.add(glow);
+  const pt=new THREE.PointLight(0xff9a3d,11,9,1.8);pt.position.set(x,2.58,-1.45);scene.add(pt);
+  // rising sparks
+  const sn=26,spos=new Float32Array(sn*3);
+  const sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.BufferAttribute(spos,3));
+  const sparks=new THREE.Points(sgeo,new THREE.PointsMaterial({color:0xffb36b,size:.045,map:glowTex,
+    transparent:true,opacity:.9,depthWrite:false,alphaTest:.01,blending:THREE.AdditiveBlending}));
+  sparks.position.set(x,2.52,-1.45);scene.add(sparks);
+  lanterns.push({pt,glow,flame,outer,sparks,sn,phase:Math.random()*7});}
 const deck=new THREE.Mesh(new THREE.BoxGeometry(12,.35,4.2),new THREE.MeshStandardMaterial({color:0x5f3f27,roughness:.78}));
 deck.position.set(0,-.18,0.2);deck.receiveShadow=true;scene.add(deck);
 for(let i=-11;i<=11;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,4.1),new THREE.MeshStandardMaterial({color:0x52351f}));p.position.set(i*.5,.006,0.2);scene.add(p);}
@@ -147,9 +174,18 @@ function updateAmbience(dt){
   for(const m of mists){m.sp.position.x+=m.speed*dt*(1+endingK);if(m.sp.position.x>15)m.sp.position.x=-15;
     m.sp.position.y=m.baseY+Math.sin(t*.25+m.phase)*.07+endingK*.35;
     m.sp.material.opacity=Math.min(.85,m.baseOp*(1+endingK*1.8));}
-  for(const L of lanterns){const f=.88+.12*Math.sin(t*9+L.phase)+.05*Math.sin(t*23+L.phase*2);
-    L.pt.intensity=9*f*(1+endingK*2.2);L.glow.material.opacity=Math.min(1,.55*f*(1+endingK*1.4));
-    const gs=1.7*(1+endingK*.9);L.glow.scale.set(gs,gs,1);}
+  for(const L of lanterns){const f=.86+.14*Math.sin(t*9+L.phase)+.07*Math.sin(t*23+L.phase*2)+.04*Math.sin(t*41+L.phase);
+    L.pt.intensity=11*f*(1+endingK*2.2);L.glow.material.opacity=Math.min(1,.6*f*(1+endingK*1.4));
+    const gs=1.9*(1+endingK*.9);L.glow.scale.set(gs,gs,1);
+    L.flame.scale.set(1.08-f*.16,(0.92+.22*Math.sin(t*11+L.phase)+.10*Math.sin(t*27+L.phase*3))*(1+endingK*.8),1);
+    L.flame.rotation.z=.10*Math.sin(t*6.3+L.phase)+.05*Math.sin(t*15+L.phase*2);
+    L.outer.material.opacity=.68+.22*f;
+    const sp=L.sparks.geometry.attributes.position.array;
+    for(let i=0;i<L.sn;i++){const life=((t*.45+i/L.sn+L.phase)%1);
+      sp[i*3]=Math.sin(i*7.3+t*2)*.09*(1+life*2);
+      sp[i*3+1]=life*1.15;
+      sp[i*3+2]=Math.cos(i*5.1+t*1.6)*.07;}
+    L.sparks.geometry.attributes.position.needsUpdate=true;}
   scene.fog.density=.020+endingK*.016;
   for(const h of moonHalos){h.halo.material.opacity=h.op*(1+endingK*1.5);
     const s=h.scale*(1+endingK*.35);h.halo.scale.set(s,s,1);}
