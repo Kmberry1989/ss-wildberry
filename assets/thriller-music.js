@@ -1,37 +1,84 @@
-// S.S. Wildberry — original pirate-island funk loop for the skeleton dance.
-// Thriller-inspired groove only: 118 BPM, syncopated minor-key bass, tight
-// kick/snare/hats and synth stabs, re-dressed with steel-drum plucks,
-// marimba, congas, shaker and ship's-bell clave. No borrowed melody —
-// the bass line, riff and chord movement below are written for Wildberry.
-const BPM = 118;
-const STEPS_PER_BAR = 16;
-const BARS = 8;
-// One chord per bar: D minor funk with a pirate swagger turnaround.
-const CHORDS = [
-  { root: 38, tones: [62, 65, 69] }, // Dm
-  { root: 38, tones: [62, 65, 69] }, // Dm
-  { root: 34, tones: [58, 62, 65] }, // Bb
-  { root: 34, tones: [58, 62, 65] }, // Bb
-  { root: 31, tones: [55, 58, 62] }, // Gm
-  { root: 31, tones: [55, 58, 62] }, // Gm
-  { root: 33, tones: [57, 61, 64] }, // A
-  { root: 33, tones: [57, 61, 67] }, // A7
-];
-// Syncopated bass: [step, semitone offset from root]. Bar B adds a fill.
-const BASS_A = [[0, 0], [3, 0], [6, 12], [8, 0], [11, 10], [14, 7]];
-const BASS_B = [[0, 0], [3, 12], [6, 10], [8, 0], [10, 7], [12, 12], [14, 15], [15, 14]];
-// Steel-drum riff: [step, chord-tone index, octave lift]. Original line.
-const STEEL = [[0, 2, 0], [3, 1, 0], [6, 2, 0], [8, 0, 1], [11, 2, 0], [14, 1, 0]];
-const STEEL_B = [[0, 1, 0], [3, 2, 0], [6, 0, 1], [10, 2, 0], [12, 1, 0], [14, 2, 0], [15, 0, 1]];
-const CONGA = [[3, 196], [6, 165], [11, 220], [14, 165]];
-const CLAVE = [0, 3, 6, 10, 12];
-
+// S.S. Wildberry — Kyle's uploaded Thrilled_Island.mid, parsed in-browser
+// and rendered with pirate-island WebAudio instruments. The MIDI is a
+// single-track (format 0), single-channel arrangement at 120 BPM; notes
+// are voiced by register: low = synth bass, low-mid = marimba, mid =
+// steel drum, high = ship's bell / steel. A light shaker + conga layer
+// rides the beat. Leading silence is trimmed so music starts on tap;
+// the full piece loops.
+const MIDI_URL = new URL('./thrilled-island.mid', import.meta.url).href;
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function parseMidi(buf) {
+  const b = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  let pos = 0;
+  const tag = () => { const t = String.fromCharCode(b[pos], b[pos+1], b[pos+2], b[pos+3]); pos += 4; return t; };
+  if (tag() !== 'MThd') throw new Error('not a MIDI file');
+  const headerLen = dv.getUint32(pos); pos += 4;
+  const format = dv.getUint16(pos), trackCount = dv.getUint16(pos + 2), division = dv.getUint16(pos + 4);
+  pos += headerLen;
+  const tempoEvents = [{ tick: 0, usPerBeat: 500000 }];
+  const rawNotes = [];
+  let maxTick = 0;
+  for (let tr = 0; tr < trackCount; tr++) {
+    if (tag() !== 'MTrk') throw new Error('missing track');
+    const len = dv.getUint32(pos); pos += 4;
+    const end = pos + len;
+    let tick = 0, status = 0;
+    const active = new Map();
+    const vlq = () => { let v = 0; while (pos < end) { const c = b[pos++]; v = (v << 7) | (c & 0x7f); if (!(c & 0x80)) break; } return v; };
+    while (pos < end) {
+      tick += vlq();
+      let c = b[pos];
+      if (c & 0x80) { status = c; pos++; }
+      if (status === 0xff) {
+        const type = b[pos++]; const l = vlq();
+        if (type === 0x51 && l === 3) tempoEvents.push({ tick, usPerBeat: (b[pos] << 16) | (b[pos+1] << 8) | b[pos+2] });
+        pos += l;
+      } else if (status === 0xf0 || status === 0xf7) {
+        pos += vlq();
+      } else {
+        const hi = status & 0xf0, ch = status & 0x0f;
+        const n = (hi === 0xc0 || hi === 0xd0) ? 1 : 2;
+        const d0 = b[pos], d1 = n > 1 ? b[pos+1] : 0; pos += n;
+        if (hi === 0x90 && d1 > 0) {
+          const k = ch * 128 + d0;
+          if (!active.has(k)) active.set(k, []);
+          active.get(k).push({ tick, vel: d1, ch, pitch: d0 });
+        } else if (hi === 0x80 || (hi === 0x90 && d1 === 0)) {
+          const k = ch * 128 + d0, q = active.get(k);
+          if (q && q.length) { const s = q.shift(); rawNotes.push({ ...s, endTick: tick }); }
+        }
+      }
+      if (tick > maxTick) maxTick = tick;
+    }
+    pos = end;
+  }
+  tempoEvents.sort((a, b2) => a.tick - b2.tick);
+  const tickToSec = tick => {
+    let sec = 0, last = 0, tempo = 500000;
+    for (const e of tempoEvents) {
+      if (e.tick > tick) break;
+      sec += (e.tick - last) * tempo / division / 1e6; last = e.tick; tempo = e.usPerBeat;
+    }
+    return sec + (tick - last) * tempo / division / 1e6;
+  };
+  const notes = rawNotes.map(n => ({
+    start: tickToSec(n.tick), dur: Math.max(0.05, tickToSec(n.endTick) - tickToSec(n.tick)),
+    pitch: n.pitch, vel: n.vel, ch: n.ch,
+  })).sort((a, b2) => a.start - b2.start);
+  const firstStart = notes.length ? notes[0].start : 0;
+  for (const n of notes) n.start -= firstStart;
+  const duration = tickToSec(maxTick) - firstStart;
+  const bpm = Math.round(60e6 / tempoEvents[tempoEvents.length - 1].usPerBeat);
+  return { format, trackCount, division, bpm, notes, duration, rawDuration: tickToSec(maxTick), firstStart };
+}
 
 export function createThrillerMusic() {
   let ctx = null, master = null, analyser = null, noiseBuf = null;
-  let timer = null, step = 0, nextTime = 0, playing = false;
-  const stats = { steps: 0, kick: 0, snare: 0, hat: 0, bass: 0, stab: 0, steel: 0, marimba: 0, conga: 0, shaker: 0, bell: 0, nodes: 0 };
+  let timer = null, playing = false, song = null, loadPromise = null;
+  let loopStart = 0, nextIdx = 0, nextBeat = 0;
+  const stats = { notes: 0, bass: 0, marimba: 0, steel: 0, bell: 0, shaker: 0, conga: 0, nodes: 0, loops: 0 };
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -47,160 +94,131 @@ export function createThrillerMusic() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return ctx;
   }
+  function load() {
+    if (!loadPromise) loadPromise = fetch(MIDI_URL).then(r => {
+      if (!r.ok) throw new Error('MIDI fetch ' + r.status);
+      return r.arrayBuffer();
+    }).then(buf => { song = parseMidi(buf); return song; });
+    return loadPromise;
+  }
+  load().catch(() => {});
 
-  function env(t, peak, decay) {
+  function voice(t, peak, dur, release = 0.18) {
     const g = ctx.createGain();
+    const hold = Math.max(0.03, dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(peak, t + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + decay);
+    g.gain.linearRampToValueAtTime(peak, t + 0.008);
+    g.gain.setTargetAtTime(peak * 0.55, t + 0.01, Math.max(0.05, hold / 3));
+    g.gain.setTargetAtTime(0.0008, t + hold, release / 3);
     g.connect(master); stats.nodes++;
     return g;
   }
   function osc(type, freq, t, dur, dest) {
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
-    o.connect(dest); o.start(t); o.stop(t + dur + 0.05); stats.nodes++;
+    o.connect(dest); o.start(t); o.stop(t + dur + 0.6); stats.nodes++;
     return o;
   }
-  function noise(t, dur, filterType, freq, q, peak) {
-    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
-    src.loop = true; src.playbackRate.value = 0.9 + Math.random() * 0.2;
-    const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;
-    src.connect(f); f.connect(env(t, peak, dur));
-    src.start(t, Math.random()); src.stop(t + dur + 0.05); stats.nodes += 2;
-  }
-
-  function kick(t) {
-    const g = env(t, 0.95, 0.24);
-    const o = osc('sine', 150, t, 0.24, g);
-    o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
-    noise(t, 0.03, 'highpass', 1200, 0.7, 0.10);
-    stats.kick++;
-  }
-  function snare(t) {
-    noise(t, 0.16, 'bandpass', 1900, 0.8, 0.42);
-    noise(t, 0.09, 'highpass', 5200, 0.7, 0.16);
-    osc('triangle', 196, t, 0.09, env(t, 0.22, 0.09));
-    stats.snare++;
-  }
-  function hat(t, open, accent) {
-    noise(t, open ? 0.28 : 0.05, 'highpass', 8200, 0.7, accent ? 0.16 : 0.09);
-    stats.hat++;
-  }
-  function shaker(t, accent) {
-    noise(t, 0.045, 'bandpass', 6400, 1.4, accent ? 0.055 : 0.032);
-    stats.shaker++;
-  }
-  function conga(t, freq) {
-    const g = env(t, 0.20, 0.17);
-    const o = osc('sine', freq * 1.35, t, 0.17, g);
-    o.frequency.exponentialRampToValueAtTime(freq, t + 0.05);
-    noise(t, 0.025, 'bandpass', 900, 1, 0.05);
-    stats.conga++;
-  }
-  function bell(t) { // ship's bell / woodblock clave tick
-    osc('sine', 1568, t, 0.14, env(t, 0.075, 0.14));
-    osc('sine', 2349, t, 0.08, env(t, 0.035, 0.08));
-    stats.bell++;
-  }
-  function bass(t, midi, len) {
-    const f = midiHz(midi);
-    const g = env(t, 0.42, len);
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 7;
-    lp.frequency.setValueAtTime(1150, t);
-    lp.frequency.exponentialRampToValueAtTime(320, t + len);
-    lp.connect(g); stats.nodes++;
-    osc('sawtooth', f, t, len, lp);
-    osc('square', f, t, len, lp);
-    osc('sine', f / 2, t, len, env(t, 0.20, len));
-    stats.bass++;
-  }
-  function stab(t, tones) {
-    for (const m of tones) {
-      for (const det of [-6, 6]) {
-        const o = osc('sawtooth', midiHz(m + 12), t, 0.16, env(t, 0.055, 0.16));
-        o.detune.value = det;
-      }
+  function playNote(n, t) {
+    const f = midiHz(n.pitch), v = n.vel / 127, dur = Math.min(n.dur, 6);
+    if (n.pitch < 45) { // synth bass
+      const g = voice(t, 0.34 * v + 0.05, dur, 0.22);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 5;
+      lp.frequency.setValueAtTime(900, t);
+      lp.frequency.exponentialRampToValueAtTime(280, t + Math.min(dur, 0.8));
+      lp.connect(g); stats.nodes++;
+      osc('sawtooth', f, t, dur, lp); osc('sine', f, t, dur, voice(t, 0.20 * v, dur, 0.2));
+      stats.bass++;
+    } else if (n.pitch < 60) { // marimba
+      osc('sine', f, t, dur, voice(t, 0.20 * v + 0.02, Math.min(dur, 1.2), 0.25));
+      osc('sine', f * 3.9, t, 0.1, voice(t, 0.045 * v, 0.08, 0.05));
+      stats.marimba++;
+    } else if (n.pitch < 74) { // steel drum
+      const d = Math.min(Math.max(dur, 0.35), 2.2);
+      osc('sine', f, t, d, voice(t, 0.17 * v + 0.02, d, 0.3));
+      osc('sine', f * 2.01, t, d * 0.6, voice(t, 0.07 * v, d * 0.6, 0.2));
+      osc('sine', f * 2.99, t, 0.25, voice(t, 0.035 * v, 0.22, 0.12));
+      stats.steel++;
+    } else { // ship's bell / bright steel
+      const d = Math.min(Math.max(dur, 0.4), 2.5);
+      osc('sine', f, t, d, voice(t, 0.13 * v + 0.015, d, 0.4));
+      osc('sine', f * 2.76, t, d * 0.5, voice(t, 0.04 * v, d * 0.5, 0.25));
+      osc('sine', f * 5.4, t, 0.18, voice(t, 0.018 * v, 0.16, 0.1));
+      stats.bell++;
     }
-    noise(t, 0.05, 'bandpass', 3200, 1, 0.04);
-    stats.stab++;
+    stats.notes++;
   }
-  function steel(t, midi) { // steel-drum pluck: bright partials, fast decay
-    const f = midiHz(midi);
-    osc('sine', f, t, 0.55, env(t, 0.20, 0.55));
-    osc('sine', f * 2.01, t, 0.30, env(t, 0.085, 0.30));
-    osc('sine', f * 2.99, t, 0.16, env(t, 0.045, 0.16));
-    osc('sine', f * 4.16, t, 0.09, env(t, 0.022, 0.09));
-    stats.steel++;
+  function noiseHit(t, dur, type, freq, q, peak) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    src.connect(f); f.connect(voice(t, peak, dur, dur));
+    src.start(t, Math.random()); src.stop(t + dur + 0.1); stats.nodes += 2;
   }
-  function marimba(t, midi) {
-    const f = midiHz(midi);
-    osc('sine', f, t, 0.32, env(t, 0.14, 0.32));
-    osc('sine', f * 3.9, t, 0.07, env(t, 0.035, 0.07));
-    stats.marimba++;
+  function percussion(beat, t) {
+    const eighth = beat % 2 === 0;
+    noiseHit(t, 0.04, 'bandpass', 6400, 1.4, eighth ? 0.028 : 0.016); stats.shaker++;
+    if (beat % 8 === 3 || beat % 8 === 6) { // conga offbeats
+      const freq = beat % 8 === 3 ? 196 : 165;
+      const o = osc('sine', freq * 1.35, t, 0.16, voice(t, 0.07, 0.16, 0.1));
+      o.frequency.exponentialRampToValueAtTime(freq, t + 0.05);
+      stats.conga++;
+    }
   }
-
-  function scheduleStep(s, t) {
-    const bar = Math.floor(s / STEPS_PER_BAR) % BARS;
-    const st = s % STEPS_PER_BAR;
-    const chord = CHORDS[bar];
-    const stepDur = 60 / BPM / 4;
-    stats.steps++;
-
-    if (st === 0 || st === 8 || (bar % 2 === 1 && st === 10)) kick(t);
-    if (st === 4 || st === 12) snare(t);
-    if (st % 2 === 0) hat(t, st === 14, st % 4 === 2);
-    shaker(t, st % 4 === 0);
-    for (const [cs, cf] of CONGA) if (cs === st) conga(t, cf);
-    if (bar >= 4 && CLAVE.includes(st)) bell(t);
-
-    const bassLine = bar % 2 === 1 ? BASS_B : BASS_A;
-    for (const [bs, off] of bassLine) if (bs === st) bass(t, chord.root + off, stepDur * 2.6);
-
-    if (st === 7 || (bar % 2 === 1 && st === 15)) stab(t, chord.tones);
-
-    const riff = bar % 2 === 1 ? STEEL_B : STEEL;
-    for (const [rs, idx, lift] of riff) if (rs === st) steel(t, chord.tones[idx] + 12 + lift * 12);
-
-    if (st === 2 || st === 10) marimba(t, chord.root + 24);
-    if (st === 6 || st === 14) marimba(t, chord.root + 31);
-  }
-
   function scheduler() {
-    const stepDur = 60 / BPM / 4;
-    while (nextTime < ctx.currentTime + 0.14) {
-      scheduleStep(step, nextTime);
-      nextTime += stepDur;
-      step++;
+    if (!song) return;
+    const ahead = ctx.currentTime + 0.35;
+    const beatDur = 60 / song.bpm / 2; // eighth notes
+    while (true) {
+      if (nextIdx >= song.notes.length) {
+        if (loopStart + song.duration > ahead) break;
+        loopStart += song.duration; nextIdx = 0; nextBeat = 0; stats.loops++;
+      }
+      const n = song.notes[nextIdx];
+      const t = loopStart + n.start;
+      if (t > ahead) break;
+      if (t >= ctx.currentTime - 0.05) playNote(n, Math.max(t, ctx.currentTime));
+      nextIdx++;
+    }
+    while (loopStart + nextBeat * beatDur <= ahead) {
+      const t = loopStart + nextBeat * beatDur;
+      if (t >= ctx.currentTime - 0.05 && t < loopStart + song.duration) percussion(nextBeat, Math.max(t, ctx.currentTime));
+      nextBeat++;
+      if (nextBeat * beatDur >= song.duration && nextIdx >= song.notes.length) break;
     }
   }
-
   async function start() {
     ensureCtx();
     if (ctx.state === 'suspended') await ctx.resume();
+    await load();
     if (playing) return;
-    playing = true;
-    step = 0;
-    nextTime = ctx.currentTime + 0.06;
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setValueAtTime(0.9, ctx.currentTime);
+    playing = true; nextIdx = 0; nextBeat = 0;
+    loopStart = ctx.currentTime + 0.08;
     scheduler();
-    timer = setInterval(scheduler, 27);
+    timer = setInterval(scheduler, 90);
   }
   function stop() {
     playing = false;
     if (timer) { clearInterval(timer); timer = null; }
+    if (ctx && master) { // silence already-scheduled voices
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    }
   }
   function rms() {
     if (!analyser) return 0;
     const buf = new Float32Array(analyser.fftSize);
     analyser.getFloatTimeDomainData(buf);
-    let sum = 0;
-    for (const v of buf) sum += v * v;
+    let sum = 0; for (const v of buf) sum += v * v;
     return Math.sqrt(sum / buf.length);
   }
-
   return {
-    start, stop, rms, stats, bpm: BPM,
+    start, stop, rms, stats,
     get playing() { return playing; },
     get ctx() { return ctx; },
     get analyser() { return analyser; },
+    get bpm() { return song ? song.bpm : 120; },
+    get song() { return song; },
+    ready: load,
   };
 }
