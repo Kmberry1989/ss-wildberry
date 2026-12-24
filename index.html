@@ -76,6 +76,9 @@
   #islandCard .gamegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   #islandCard .gamegrid button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:10px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer}
   #islandCard .gamegrid button.primary{background:#b7791f;color:#fff;border-color:#e0a83c}
+  #bottleCard{background:linear-gradient(160deg,#f7ead0,#eed9ae);color:#4a3319;border-color:#c9a45c}
+  #bottleCard .sub{color:#6d5230;font-size:14px;line-height:1.5}
+  #bottleCard .from{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a6a35;margin-bottom:6px}
 
   #hulls{display:none}
   #studioCard{bottom:calc(92px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
@@ -154,6 +157,16 @@
   <div class="rowbtns" style="margin-top:10px">
     <button id="islandPuzzle">Word Puzzle</button>
     <button id="islandLater">Later</button>
+  </div>
+</div>
+
+<div id="bottleCard" class="card">
+  <div class="from">Message in a bottle</div>
+  <h2 id="bottleTitle">Game</h2>
+  <div class="sub" id="bottleLine"></div>
+  <div class="rowbtns">
+    <button id="bottlePlay" style="background:#b7791f;color:#fff;border-color:#e0a83c">Play</button>
+    <button id="bottleLater">Later</button>
   </div>
 </div>
 
@@ -447,7 +460,7 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
       float shore = 0.0;
       for (int i = 0; i < 7; i++) {
         float d = length(xz - uIslands[i]);
-        float ring = smoothstep(21.5, 18.0, d) * smoothstep(13.5, 16.5, d);
+        float ring = smoothstep(29.0, 24.5, d) * smoothstep(19.0, 23.0, d);
         shore = max(shore, ring);
       }
       float shoreFoam = shore * smoothstep(0.45, 0.8, fineN)
@@ -994,14 +1007,38 @@ const ISLANDS = [
   { id: 'skullbone',   name: 'Skullbone Bay',    file: 'island-skullbone-bay.glb',    pos: [143, 11] },
   { id: 'lava',        name: 'Lava Lump',        file: 'island-lava-lump.glb',        pos: [102, 110] },
 ];
-const ISLAND_W = 27;      // island width in world units
-const DOCK_DIST = 24.5;
+const ISLAND_W = 38;      // Kyle Dec 24: islands scaled up
+const DOCK_DIST = 34;
 const BOAT_SCALE = 1.45;  // ship reads big against the islands
 const BOAT_LIFT = 1.25;   // Kyle Dec 24: boat up a little more
 const PLAYER_BOAT_VISIBLE = false; // Kyle Dec 24: clear the player boat model off for now (crew/chest/Chatter remain)
 const FLOAT_Y = 1.7;      // Kyle Dec 24: islands down, base just above the water, slight float
 
 const islandObjs = [];
+// Kyle Dec 24: the minigames list floats on the journey as messages in
+// bottles — tap a bottle to read it and play that game.
+const BOTTLE_GAMES = [
+  { game:'runner',    label:'Boardwalk Runner',   pos:[-52,102],  line:'A boardwalk stretches down the sand. Who is running?' },
+  { game:'minigames', tab:'ws',     label:'Word Search',       pos:[-128,-18], line:'Seven treasure words are hiding in the letters.' },
+  { game:'minigames', tab:'fd',     label:'Find the Difference',pos:[-30,-132],line:'Two pictures, five little changes. Spot them all.' },
+  { game:'cannon',    label:'Bubble Cannon',      pos:[76,-118],  line:'Bubbles over the water. Mom aims, Bonus Daughter fires, Son loads.' },
+  { game:'sword',     label:'Pirate Sword Play',  pos:[142,-30],  line:'A friendly pirate is practicing patterns. Watch, then tap them back.' },
+  { game:'minigames', tab:'sort',   label:'Treasure Sorting',  pos:[136,74],   line:'Sort the treasure into the right chests.' },
+  { game:'minigames', tab:'sc',     label:'Word Scramble',     pos:[38,132],   line:'Unscramble the island word, one letter at a time.' },
+  { game:'minigames', tab:'mem',    label:'Memory Match',      pos:[-66,52],   line:'Flip the shells and find the matching pairs.' },
+  { game:'minigames', tab:'odd',    label:'Odd One Out',       pos:[-88,-62],  line:'One of these pictures is not like the others.' },
+  { game:'minigames', tab:'simon',  label:'Simon Says',        pos:[-20,-88],  line:'Captain Chatter taps a pattern. Tap it back.' },
+  { game:'minigames', tab:'miss',   label:"What's Missing",    pos:[44,-84],   line:'Study the tray, then say what sailed away.' },
+  { game:'minigames', tab:'pair',   label:'Spot the Pair',     pos:[88,-40],   line:'Eight parrots, two of a kind. Find the twins.' },
+  { game:'minigames', tab:'pic',    label:'Picture Match',     pos:[96,44],    line:'Match each picture to its name.' },
+  { game:'minigames', tab:'ball',   label:'Ball Sort',         pos:[58,84],    line:'Pour the balls until every bottle is one color.' },
+  { game:'minigames', tab:'cup',    label:'Cup Shuffle',       pos:[0,78],     line:'Watch the coin, then pick its cup. Slow and fair.' },
+  { game:'minigames', tab:'letter', label:'Missing Letter',    pos:[-58,8],    line:'One letter fell overboard. Which one was it?' },
+  { game:'minigames', tab:'alpha',  label:'Alphabetized',      pos:[0,-30],    line:'Tap the four words in alphabetical order.' },
+  { game:'minigames', tab:'fish',   label:'Fishing',           pos:[58,-8],    line:'Cast a line and reel in a prize. Never a fish.' },
+  { game:'minigames', label:'Casual Minigames',   pos:[-30,40],   line:'The whole game table, all fifteen games in one place.' },
+];
+const bottles = [], bottleObjs = [];
 let boat, crew = {}, npcs = [], pirateShip = null;
 let creatures = null, updateCreatures = null;
 let hulls = {}, currentHull = 'default';
@@ -1053,7 +1090,7 @@ async function build() {
   const ALL = ['anim_idle.glb','animations/walk_unarmed2.glb','anim_wave.glb','anim_happy.glb',
     ...ISLANDS.map(i => i.file),
     ...Object.values(CATALOG).flat().map(p=>p.file),'chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
-    'library/characters/npc/edward.glb','pirate_1.glb','library/boats/boat_enemy_pirate.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
+    'library/characters/npc/edward.glb','pirate_1.glb','library/boats/boat_enemy_pirate.glb','library/items/green_bottle.glb','library/items/scroll.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
   await Promise.all(ALL.map(f => loadAsset(f)));
 
   // animations first (shared source skeletons)
@@ -1083,11 +1120,11 @@ async function build() {
     wrap.position.set(isl.pos[0], isl.baseY, isl.pos[1]);
     wrap.rotation.y = (isl.pos[0] * 7 + isl.pos[1] * 13) % 360 * Math.PI / 180;
     // tapered rocky underside so the island reads as floating, tip above water
-    const under = new THREE.Mesh(new THREE.ConeGeometry(ISLAND_W*0.18, 4.0, 9),
+    const under = new THREE.Mesh(new THREE.ConeGeometry(ISLAND_W*0.18, 5.6, 9),
       new THREE.MeshStandardMaterial({ color: 0xc79f6d, roughness: 1, flatShading: true, emissive: 0x5d4020, emissiveIntensity: 0.65 }));
     under.rotation.x = Math.PI;
     under.rotation.y = isl.phase;
-    under.position.y = -1.7;
+    under.position.y = -2.4;
     wrap.add(under);
     scene.add(wrap);
     isl.wrap = wrap; isl.size = size;
@@ -1108,6 +1145,41 @@ async function build() {
     isl.label = label;
     wrap.traverse(o => { if (o.isMesh) { o.userData.island = isl; islandObjs.push(o); } });
     islandObjs.push(label);
+  }
+
+  // message bottles floating on the routes between islands
+  {
+    const bottleSrc = (await loadAsset('library/items/green_bottle.glb')).scene;
+    const scrollSrc = (await loadAsset('library/items/scroll.glb')).scene;
+    BOTTLE_GAMES.forEach((def, i) => {
+      const group = new THREE.Group();
+      group.position.set(def.pos[0], 0, def.pos[1]);
+      const lying = new THREE.Group();
+      lying.rotation.z = 0.38;                    // bobbing upright, tilted
+      lying.rotation.y = i * 1.13;
+      const bottle = normalize(bottleSrc.clone(true), 5.4, 'y');
+      bottle.position.y = -1.1;
+      lying.add(bottle);
+      const scroll = normalize(scrollSrc.clone(true), 1.5, 'y');
+      scroll.position.set(1.7, 0.7, 0.4); scroll.rotation.z = 1.15;
+      lying.add(scroll);
+      lying.position.y = 0.55;
+      group.add(lying);
+      const label = makeLabel(def.label);
+      label.position.y = 6.4;
+      label.userData.aspect = label.scale.x / label.scale.y;
+      group.add(label);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(4.2, 10, 8),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+      hit.position.y = 1.2;
+      group.add(hit);
+      const entry = { ...def, group, lying, labelSprite: label, phase: i * 1.71 };
+      hit.userData.bottle = entry; label.userData.bottle = entry;
+      bottleObjs.push(hit, label);
+      group.traverse(o => { if (o.isMesh && o !== hit) { o.userData.bottle = entry; bottleObjs.push(o); } });
+      scene.add(group);
+      bottles.push(entry);
+    });
   }
 
   // boat assembly
@@ -1196,7 +1268,7 @@ async function build() {
   const edG = await loadAsset('library/characters/npc/edward.glb');
   const edward = new Character(edG.scene, clips, 1.85, { role: 'edward', phase: 1.1, timeOffset: 0.9 });
   const skull = ISLANDS.find(i => i.id === 'skullbone');
-  edward.wrap.position.set(skull.pos[0] - 3.4, skull.baseY + skull.size.y * 0.42, skull.pos[1] + 4.2);
+  edward.wrap.position.set(skull.pos[0] - 4.8, skull.baseY + skull.size.y * 0.42, skull.pos[1] + 5.9);
   edward.wrap.rotation.y = -0.5;
   skull.wrap.updateMatrixWorld(true);
   skull.wrap.attach(edward.wrap); // rides the island bob/sway
@@ -1206,7 +1278,7 @@ async function build() {
   const piG = await loadAsset('pirate_1.glb');
   const pirate = new Character(piG.scene, clips, 1.8, { role: 'pirate', phase: 2.6, timeOffset: 2.1 });
   const sandy = ISLANDS.find(i => i.id === 'sandy');
-  pirate.wrap.position.set(sandy.pos[0] + 2.4, sandy.topY - 0.9, sandy.pos[1] + 3.4);
+  pirate.wrap.position.set(sandy.pos[0] + 3.4, sandy.topY - 0.9, sandy.pos[1] + 4.8);
   pirate.wrap.rotation.y = 0.6;
   sandy.wrap.updateMatrixWorld(true);
   sandy.wrap.attach(pirate.wrap); // rides the island bob/sway
@@ -1238,7 +1310,7 @@ async function build() {
   ISLANDS.forEach((isl, i) => {
     const g = makeCreature('seagull', 1.75 + (i % 3) * 0.22);
     g.kind = 'circle'; g.island = isl;
-    g.radius = 19 + (i * 3.7) % 11;
+    g.radius = 27 + (i * 3.7) % 11;
     g.height = 8 + (i * 2.3) % 7;
     g.speed = (i % 2 ? -1 : 1) * (0.10 + (i % 4) * 0.015);
     g.angle = i * 0.9;
@@ -1295,7 +1367,7 @@ async function build() {
   // gecko + monkey on Bigleaf Bluff, parented to the island wrap (ride the bob)
   const bigleaf = ISLANDS.find(i => i.id === 'bigleaf');
   const gecko = makeCreature('mourning_gecko', 1.35, 0.3);
-  gecko.holder.position.set(bigleaf.pos[0] + 3.6, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] + 2.4);
+  gecko.holder.position.set(bigleaf.pos[0] + 5.0, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] + 2.4);
   scene.add(gecko.holder);
   bigleaf.wrap.updateMatrixWorld(true);
   bigleaf.wrap.attach(gecko.holder);
@@ -1303,7 +1375,7 @@ async function build() {
   gecko.target = gecko.base.clone(); gecko.pause = 0; gecko.heading = 0;
 
   const monkey = makeCreature('monkey', 1.55, 0.5);
-  monkey.holder.position.set(bigleaf.pos[0] - 4.0, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] - 1.8);
+  monkey.holder.position.set(bigleaf.pos[0] - 5.6, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] - 1.8);
   scene.add(monkey.holder);
   bigleaf.wrap.updateMatrixWorld(true);
   bigleaf.wrap.attach(monkey.holder);
@@ -1620,7 +1692,7 @@ async function build() {
     const home = new THREE.Vector3(currentIsland.pos[0], 6, currentIsland.pos[1]);
     const mid = start.clone().lerp(home, 0.42); mid.y = 5;
     const a = innerWidth / innerHeight;
-    const off = a < 0.8 ? new THREE.Vector3(-24, 44, 52) : new THREE.Vector3(-38, 27, 56);
+    const off = a < 0.8 ? new THREE.Vector3(-32, 56, 68) : new THREE.Vector3(-50, 36, 74);
     camera.position.copy(mid).add(off);
     controls.target.copy(mid);
   }
@@ -1634,13 +1706,26 @@ async function build() {
 
   document.getElementById('loading').remove();
   showBanner('Castleberry Cove');
-  window.__wildberry = { sailTo, setHull, setPart, boat, crew, ISLANDS, camera, controls, chest, CATALOG,
+  window.__wildberry = { sailTo, setHull, setPart, boat, crew, ISLANDS, camera, controls, chest, CATALOG, bottles,
+    openBottle(i) { const b = bottles[i]; if (!b) return null;
+      dispatchEvent(new CustomEvent('wb:bottle', { detail: { game: b.game, tab: b.tab || null, label: b.label, line: b.line } }));
+      return b.label; },
+    focusBottle() { if (!boat || !bottles.length) return null;
+      const b = bottles.reduce((a, c) => a.group.position.distanceTo(boat.position) <
+        c.group.position.distanceTo(boat.position) ? a : c);
+      const p = b.group.position.clone();
+      controls.target.copy(p).y = 2;
+      const out = boat.position.clone().sub(p); out.y = 0;
+      if (out.lengthSq() < 1) out.set(0, 0, 1); out.normalize();
+      camera.position.copy(p).add(out.multiplyScalar(30)).add(new THREE.Vector3(6, 13, 0));
+      showBanner('Message bottle: ' + b.label);
+      return b.label; },
     get boatBuild(){return {...boatBuild}}, setWeather, get weather(){return weatherName},
     focusBoat(){ if(!boat) return; const p=boat.position.clone();
       controls.target.copy(p).y=2;
       const out=p.clone().sub(new THREE.Vector3(currentIsland.pos[0],0,currentIsland.pos[1]));
       if(out.lengthSq()<1) out.set(0,0,1); out.normalize();
-      camera.position.copy(p).add(out.multiplyScalar(35)).add(new THREE.Vector3(9,12,0)); },
+      camera.position.copy(p).add(out.multiplyScalar(46)).add(new THREE.Vector3(9,12,0)); },
     capturePhoto(){ renderer.render(scene,camera);
       const src=renderer.domElement, c=document.createElement('canvas');
       c.width=320; c.height=Math.round(320*src.height/src.width);
@@ -1666,7 +1751,7 @@ async function build() {
       crew.kyle.play('happy'); crew.vickie.play('happy'); crew.rochelle.play('happy');
       controls.target.copy(p).y = 2;
       const out = p.clone().sub(new THREE.Vector3(goto.pos[0], 0, goto.pos[1])).normalize();
-      camera.position.copy(p).add(out.multiplyScalar(34)).y = 17;
+      camera.position.copy(p).add(out.multiplyScalar(45)).y = 23;
       showBanner(goto.name, 60000);
     } else {
       sailTo(goto);
@@ -1781,6 +1866,12 @@ renderer.domElement.addEventListener('pointerup', e => {
   }
   const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  const bhits = ray.intersectObjects(bottleObjs, false);
+  if (bhits.length) {
+    const b = bhits[0].object.userData.bottle;
+    dispatchEvent(new CustomEvent('wb:bottle', { detail: { game: b.game, tab: b.tab || null, label: b.label, line: b.line } }));
+    return;
+  }
   const hits = ray.intersectObjects(islandObjs, false);
   if (hits.length) sailTo(hits[0].object.userData.island);
 });
@@ -1819,6 +1910,15 @@ function animate() {
       isl.shadow.scale.set(k, k, 1);
       isl.shadow.material.opacity = 0.62 - bob * 0.1;
     }
+  }
+  for (const b of bottles) {
+    b.group.position.y = Math.sin(elapsed * 0.9 + b.phase) * 0.32;
+    b.lying.rotation.x = Math.sin(elapsed * 0.7 + b.phase) * 0.14;
+    b.lying.rotation.y += dt * 0.05;
+    const dist = camera.position.distanceTo(b.group.position);
+    const h = THREE.MathUtils.clamp(dist * 0.03, 1.3, 4.6);
+    b.labelSprite.scale.set(h * b.labelSprite.userData.aspect, h, 1);
+    b.labelSprite.material.opacity = THREE.MathUtils.clamp((dist - 10) / 16, 0, 1) * THREE.MathUtils.clamp(1.45 - dist / 230, 0, 1);
   }
   for (const cloud of clouds.children) {
     cloud.visible = cloud.position.distanceTo(camera.position) > 62; // never block the view
@@ -1885,8 +1985,8 @@ function animate() {
       const out = boat.position.clone().sub(islC); out.y = 0;
       if (out.lengthSq() < 1) out.set(0,0,1); out.normalize();
       const side = new THREE.Vector3(-out.z, 0, out.x);
-      const want = boat.position.clone().add(out.multiplyScalar(44)).add(side.multiplyScalar(18));
-      want.y = 25;
+      const want = boat.position.clone().add(out.multiplyScalar(58)).add(side.multiplyScalar(24));
+      want.y = 33;
       camera.position.lerp(want, Math.min(dt * 1.5, 1));
       controls.target.lerp(islC.clone().lerp(boat.position, 0.3).setY(7), Math.min(dt * 1.4, 1));
     } else if (idleBlend > 0.02 && !sailing) {
@@ -1903,9 +2003,9 @@ function animate() {
       const cos = Math.cos(ang), sin = Math.sin(ang);
       const nx = off.x * cos - off.z * sin, nz = off.x * sin + off.z * cos;
       off.x = nx; off.z = nz;
-      const wantR = overview ? (a < 0.8 ? 715 : a < 1.2 ? 413 : 341) : 50;
+      const wantR = overview ? (a < 0.8 ? 715 : a < 1.2 ? 413 : 341) : 66;
       const wantH = overview ? (a < 0.8 ? 517 : a < 1.2 ? 183 : 147 + Math.sin(elapsed*0.07)*9)
-                             : 23 + Math.sin(elapsed*0.11)*2.5;
+                             : 30 + Math.sin(elapsed*0.11)*2.5;
       const horiz = Math.hypot(off.x, off.z) || 1;
       const wantHoriz = Math.sqrt(Math.max(wantR*wantR - Math.pow(wantH - controls.target.y, 2), 100));
       const scaleH = 1 + (wantHoriz / horiz - 1) * Math.min(dt * 0.18 * idleBlend, 1);
@@ -2146,20 +2246,31 @@ const ISLAND_GAMES={
  lava:{game:'cannon',label:'Bubble Cannon',line:'Bubbles over the lava lump. Mom aims, Bonus Daughter fires, Son loads.'}};
 const ALL_GAMES=[['cannon','Bubble Cannon'],['runner','Boardwalk Runner'],
  ['sword','Pirate Sword Play'],['minigames','Casual Minigames']];
-function launchGame(game){
+function launchGame(game,tab){
   if(!state)return;
   save();
   location.href=game+'.html?from=voyage&island='+encodeURIComponent(state.island)+
-    '&game='+encodeURIComponent(game);
+    '&game='+encodeURIComponent(game)+(tab?'&tab='+encodeURIComponent(tab):'');
 }
+let bottlePick=null;
+addEventListener('wb:bottle',e=>{
+  bottlePick=e.detail;
+  $('bottleTitle').textContent=e.detail.label;
+  $('bottleLine').textContent=e.detail.line;
+  ['puzzleCard','chatterCard','logCard','studioCard','albumCard','islandCard'].forEach(id=>$(id).classList.remove('open'));
+  $('bottleCard').classList.add('open');
+  if(window.WildberrySFX)WildberrySFX.play('chestOpen');
+});
+$('bottleLater').onclick=()=>$('bottleCard').classList.remove('open');
+$('bottlePlay').onclick=()=>{if(bottlePick)launchGame(bottlePick.game,bottlePick.tab);};
 function openIslandCard(){
   if(!state)return;
   const info=ISLAND_GAMES[state.island]||ISLAND_GAMES.castleberry;
   $('islandTitle').textContent=NAMES[state.island];
   const played=Object.values(state.games||{}).reduce((a,g)=>a+(g.plays||0),0);
   $('islandSub').textContent=info.line+(played?' Games played so far: '+played+'.':'');
-  $('islandGames').innerHTML=ALL_GAMES.map(([g,label])=>
-    '<button data-game="'+g+'"'+(g===info.game?' class="primary"':'')+'>'+label+'</button>').join('');
+  $('islandGames').innerHTML='<button data-game="'+info.game+'" class="primary">'+info.label+'</button>';
+  $('islandSub').textContent+=' Every other game floats out there as a message in a bottle — tap one on the way.';
   document.querySelectorAll('#islandGames button').forEach(b=>b.onclick=()=>launchGame(b.dataset.game));
   ['puzzleCard','chatterCard','logCard','studioCard','albumCard'].forEach(id=>$(id).classList.remove('open'));
   $('islandCard').classList.add('open');
@@ -2223,7 +2334,10 @@ function startGame(){
     if(!s.muted)s.play('coin');paint();};
   paint();setTimeout(paint,600);})();
 $('puzzleBtn').onclick=openPuzzle;
-$('playBtn').onclick=openIslandCard;
+$('playBtn').onclick=()=>{
+  if(window.__wildberry&&window.__wildberry.focusBottle&&window.__wildberry.focusBottle())return;
+  openIslandCard();
+};
 $('islandLater').onclick=()=>$('islandCard').classList.remove('open');
 $('islandPuzzle').onclick=()=>{$('islandCard').classList.remove('open');openPuzzle();};
 $('closePuzzle').onclick=()=>{$('puzzleCard').classList.remove('open');render();};

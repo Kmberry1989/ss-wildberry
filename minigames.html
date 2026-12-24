@@ -269,6 +269,8 @@ for(const k of TABS){
     } sfx('tap');
   };
 }
+{ const want=new URLSearchParams(location.search).get('tab');
+  if(want&&TABS.includes(want))document.getElementById('tab-'+want).click(); }
 // ---------- Word Search ----------
 const WORD_SETS=[
  ['SHELL','COVE','LEAF','BONES','EMBER','SAIL','GEM'],
