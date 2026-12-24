@@ -24,10 +24,16 @@ const BACKGROUND = [
   ['npc/skeleton_tribal', 2.55, 1.70, 0.06],
 ];
 
-// Dancers stay in place (Kyle, Dec 24): the simulated root-travel
-// stepping was removed — wrappers never leave their formation spots.
+// Full original travel (Kyle, Dec 24): the reconverted clips preserve
+// the source hips X/Z at full scale. With rootTravel on, each part's
+// hips track is shifted by the accumulated end displacement of the
+// parts before it, so Part 2 starts exactly where Part 1 ended (and
+// so on) instead of snapping back to the origin at every part change.
+// The cycle reset back to formation happens under the ending fade.
+// Cannon/Sword celebrations leave rootTravel off and their retarget
+// pins hips X/Z, so those dances stay in place.
 
-export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false }) {
+export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false, rootTravel = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -70,7 +76,11 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         const wrap = normalize(model, height);
         wrap.position.set(x, y + height * 0.025, z + dz);
         group.add(wrap);
-        list.push({ wrap, model, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null, offset, home: wrap.position.clone(), part: null, partDur: 0 });
+        let hips = null;
+        model.traverse(o => { if (!hips && o.isBone && /hips$/i.test(o.name)) hips = o; });
+        group.updateMatrixWorld(true);
+        const homeHips = hips ? hips.getWorldPosition(new THREE.Vector3()) : wrap.position.clone();
+        list.push({ wrap, model, hips, homeHips, mixer: new THREE.AnimationMixer(model), rest: snapshotRest(model), actions: {}, active: null, offset, home: wrap.position.clone(), part: null, partDur: 0, carryEnds: {} });
       }
       // Preload + retarget every part for every skeleton (no T-pose, no hitch mid-dance).
       for (const actor of list) {
@@ -78,6 +88,29 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
           const entry = await loadClip(clipPath(name));
           const clip = entry && retargetClip(actor.model, actor.rest, entry);
           if (clip) actor.actions[name] = actor.mixer.clipAction(clip);
+        }
+      }
+      if (rootTravel) {
+        // Carry offsets: bake the accumulated travel into each part's
+        // hips track (local units, so each dancer travels at their own
+        // full scale). All three local components are carried: some
+        // rigs (Skeleton Mom) have a rotated armature, so world-forward
+        // travel lives in the track's local Y, not Z. Crossfades then
+        // blend between identical world positions at part boundaries —
+        // no snap, no wrapper jump.
+        for (const actor of list) {
+          const carry = [0, 0, 0];
+          for (const [name] of PARTS) {
+            const action = actor.actions[name];
+            const track = action && action.getClip().tracks.find(t => /hips\.position$/i.test(t.name));
+            if (track && track.values.length >= 6) {
+              const v = track.values, n = v.length;
+              const endD = [v[n - 3] - v[0], v[n - 2] - v[1], v[n - 1] - v[2]];
+              for (let i = 0; i < n; i += 3) { v[i] += carry[0]; v[i + 1] += carry[1]; v[i + 2] += carry[2]; }
+              carry[0] += endD[0]; carry[1] += endD[1]; carry[2] += endD[2];
+            }
+            actor.carryEnds[name] = { x: carry[0], y: carry[1], z: carry[2] };
+          }
         }
       }
       actors = list;
@@ -93,14 +126,17 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     action.reset();
     action.paused = false;
     action.timeScale = speed;
-    if (loop || actor.offset) { // Idle hold loops; back row phase-shifted, wraps inside the part
+    if (loop) { // Idle hold loops for the music intro
       action.setLoop(THREE.LoopRepeat, Infinity);
       action.clampWhenFinished = false;
-      if (actor.offset) action.time = actor.offset % action.getClip().duration;
     } else {
+      // Parts play once and clamp on the end pose. The back row's tiny
+      // phase offset must not wrap them back to the part's start (that
+      // would snap their travel home for the last few hundredths).
       action.setLoop(THREE.LoopOnce, 1);
       action.clampWhenFinished = true;
     }
+    if (actor.offset) action.time = actor.offset % action.getClip().duration;
     action.fadeIn(fade).play();
     if (actor.active && actor.active !== action) actor.active.fadeOut(fade);
     actor.active = action;
@@ -214,5 +250,25 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     }
   }
 
-  return { play, skip, update, pose, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => ({ part: a.part, offset: a.offset, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), homeX: +a.home.x.toFixed(3), homeZ: +a.home.z.toFixed(3) })); }, parts: PARTS.map(p => p[1]) };
+  function hipsWorld(actor) {
+    group.updateMatrixWorld(true);
+    return actor.hips ? actor.hips.getWorldPosition(new THREE.Vector3()) : actor.wrap.position.clone();
+  }
+  // How far the formation has travelled from its home spots, in world
+  // units — the camera director follows this so framing holds while
+  // the dancers cross the dock.
+  function travelOffset() {
+    if (!actors || !actors.length) return { x: 0, z: 0 };
+    let x = 0, z = 0;
+    for (const a of actors) { const h = hipsWorld(a); x += h.x - a.homeHips.x; z += h.z - a.homeHips.z; }
+    return { x: x / actors.length, z: z / actors.length };
+  }
+  function actorTravel(i) {
+    const a = actors && actors[i];
+    if (!a) return { x: 0, z: 0 };
+    const h = hipsWorld(a);
+    return { x: h.x - a.homeHips.x, z: h.z - a.homeHips.z };
+  }
+
+  return { play, skip, update, pose, travelOffset, actorTravel, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => { const h = hipsWorld(a); return { part: a.part, offset: a.offset, x: +a.wrap.position.x.toFixed(3), z: +a.wrap.position.z.toFixed(3), homeX: +a.home.x.toFixed(3), homeZ: +a.home.z.toFixed(3), hipsX: +h.x.toFixed(3), hipsY: +h.y.toFixed(3), hipsZ: +h.z.toFixed(3), travelX: +(h.x - a.homeHips.x).toFixed(3), travelZ: +(h.z - a.homeHips.z).toFixed(3) }; }); }, parts: PARTS.map(p => p[1]) };
 }
