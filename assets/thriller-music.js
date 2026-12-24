@@ -97,10 +97,12 @@ export function createThrillerMusic() {
     return ctx;
   }
   function load() {
+    if (song) return Promise.resolve(song);
     if (!loadPromise) loadPromise = fetch(MIDI_URL).then(r => {
       if (!r.ok) throw new Error('MIDI fetch ' + r.status);
       return r.arrayBuffer();
-    }).then(buf => { song = parseMidi(buf); return song; });
+    }).then(buf => { song = parseMidi(buf); return song; })
+      .catch(e => { loadPromise = null; throw e; }); // failed load stays retryable
     return loadPromise;
   }
   load().catch(() => {});
@@ -214,17 +216,46 @@ export function createThrillerMusic() {
       if (nextBeat * beatDur >= song.duration && nextIdx >= song.notes.length) break;
     }
   }
-  async function start() {
-    ensureCtx();
-    if (ctx.state === 'suspended') await ctx.resume();
-    await load();
-    if (playing) return;
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setValueAtTime(0.9 * level, ctx.currentTime);
-    playing = true; nextIdx = 0; nextBeat = 0;
-    loopStart = ctx.currentTime + 0.08;
-    scheduler();
-    timer = setInterval(scheduler, 90);
+  // Kyle, Dec 24: the dance must only ever play with the music loaded
+  // and actually audible — never before it, never muted. So start()
+  // gates hard: the MIDI must be fetched and parsed first, and the
+  // AudioContext must be verified 'running' before `playing` is set.
+  // `playing === true` therefore always means loaded + running +
+  // scheduled. Concurrent starts share one attempt (a tap during a
+  // blocked autoplay attempt nudges resume() again inside the
+  // gesture instead of double-scheduling).
+  let startPromise = null;
+  function start() {
+    if (playing && ctx && ctx.state === 'running' && song) return Promise.resolve(true);
+    if (startPromise) { if (ctx) ctx.resume().catch(() => {}); return startPromise; }
+    startPromise = (async () => {
+      ensureCtx();
+      await load(); // MIDI loaded + parsed before any audio clock runs
+      if (ctx.state !== 'running') {
+        // Never await one resume() promise: a blocked autoplay resume
+        // can hang forever even after a later tap unlocks audio.
+        // Poll the state instead, so a gesture nudge (the dedupe
+        // branch above) unblocks this same attempt, and a still-
+        // blocked attempt fails cleanly for the next tap to retry.
+        ctx.resume().catch(() => {});
+        const t0 = Date.now();
+        while (ctx.state !== 'running' && Date.now() - t0 < 2500)
+          await new Promise(r => setTimeout(r, 50));
+      }
+      if (ctx.state !== 'running') throw new Error('audio context not running: ' + ctx.state);
+      if (playing) return true;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(0.9 * level, ctx.currentTime);
+      playing = true; nextIdx = 0; nextBeat = 0;
+      loopStart = ctx.currentTime + 0.08;
+      scheduler();
+      if (timer) clearInterval(timer);
+      timer = setInterval(scheduler, 90);
+      return true;
+    })();
+    const p = startPromise;
+    p.catch(() => {}).then(() => { if (startPromise === p) startPromise = null; });
+    return p;
   }
   function stop() {
     playing = false;
@@ -249,6 +280,10 @@ export function createThrillerMusic() {
     start, stop, rms, stats, setLevel,
     get level() { return level; },
     get playing() { return playing; },
+    get loaded() { return !!song; },
+    // The one gate the dance checks: MIDI loaded, context running,
+    // notes scheduled. Anything less and the video does not play.
+    get audible() { return !!(playing && song && ctx && ctx.state === 'running' && level > 0); },
     get ctx() { return ctx; },
     get analyser() { return analyser; },
     get bpm() { return song ? song.bpm : 120; },

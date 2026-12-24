@@ -894,11 +894,17 @@ function updateDirector(){
 const soundBtn=document.getElementById('sound');
 const playBtn=document.getElementById('play');
 let aliveEnding=false;
-function reflectSound(){soundBtn.classList.toggle('on',music.playing||aliveEnding);}
-// Music and dance start together. Try autoplay first; browsers that
-// block sound without a gesture leave the crew posed behind one big
-// play button, and a single tap anywhere starts both in sync.
-let begun=false,beginning=false,userMuted=false,danceGen=0,currentPart=null,partStartedAt=null;
+// Speaker icon means exactly one thing: music is loaded and playing
+// right now. Off = not playing (waiting, paused, or the song-stopped
+// alive ending).
+function reflectSound(){soundBtn.classList.toggle('on',music.audible);}
+// Kyle, Dec 24: absolute sure the video plays with the music loaded
+// only — not before it, not muted. The dance starts only after the
+// MIDI is loaded and the audio context is verified running
+// (music.audible). Until then the cast stays posed behind the play
+// button. Speaker off pauses the whole show (music + dance frozen,
+// play button back); it never leaves the dance running silent.
+let begun=false,beginning=false,userMuted=false,paused=false,resuming=false,danceGen=0,currentPart=null,partStartedAt=null;
 let readyResolve;const ready=new Promise(r=>readyResolve=r);
 // Dance-to-music timing (MIDI is 120 BPM): the song opens with sparse
 // chords at 0 / 4.07 / 8.13 / 12.20s and the groove kicks in at 16.248s.
@@ -922,7 +928,13 @@ async function danceLoop(gen,firstIdleSeconds){
       onPart:info=>{currentPart=info.name;partStartedAt=music.position;if(info.name==='alive_intro')aliveEnding=false;directorOnPart(info);}});
     if(gen!==danceGen)break;
     aliveEnding=false;
-    if(!userMuted){await music.start().catch(()=>{});reflectSound();}
+    // Next cycle only with the music verified loaded + audible again.
+    // If audio died (interruption, context suspended), pause the show
+    // behind the play button instead of dancing silent.
+    const ok=!userMuted&&await music.start().then(()=>music.audible).catch(()=>false);
+    reflectSound();
+    if(gen!==danceGen)break;
+    if(!ok){paused=true;playBtn.style.display='flex';return;}
     idleSeconds=Math.max(0.5,TIMING.grooveAt-music.position);
   }
 }
@@ -934,40 +946,66 @@ function startDance(){
   danceLoop(gen,idleSeconds);
 }
 function markBegun(){
-  if(begun)return;begun=true;
+  if(begun||!music.audible)return;begun=true;
   playBtn.style.display='none';reflectSound();
   startDance();
 }
 async function begin(fromGesture){
   if(begun||beginning)return;beginning=true;
-  playBtn.style.display='none';
-  await ready;
+  // Play button stays up until the music is loaded and audible; the
+  // posed cast does not move before that. Autoplay is attempted, but
+  // a blocked/slow attempt just leaves the button up for one tap.
+  await ready;                       // models posed, ready to dance
+  playBtn.style.display='flex';
+  await music.ready().catch(()=>{}); // MIDI fetched + parsed
   const ok=await Promise.race([
-    music.start().then(()=>!!(music.playing&&music.ctx&&music.ctx.state==='running')).catch(()=>false),
-    new Promise(r=>setTimeout(()=>r(false),fromGesture?3000:800)),
+    music.start().then(()=>music.audible).catch(()=>false),
+    new Promise(r=>setTimeout(()=>r(false),fromGesture?4000:1200)),
   ]);
   beginning=false;
   if(ok)markBegun();
-  else if(!begun)playBtn.style.display='flex';
+  else if(!begun){playBtn.style.display='flex';reflectSound();}
+}
+// Speaker off = pause the whole show. Music stops AND the dance
+// freezes behind the play button; tap anywhere (or speaker/play) to
+// resume, which restarts music + dance together in sync. The dance
+// never runs muted.
+function pauseShow(){
+  userMuted=true;paused=true;music.stop();reflectSound();
+  playBtn.style.display='flex';
+}
+async function resumeShow(){
+  if(resuming)return;resuming=true;
+  await music.ready().catch(()=>{});
+  const ok=await music.start().then(()=>music.audible).catch(()=>false);
+  resuming=false;reflectSound();
+  if(!ok){paused=true;playBtn.style.display='flex';return;}
+  userMuted=false;paused=false;aliveEnding=false;
+  playBtn.style.display='none';
+  thriller.skip();startDance();
 }
 soundBtn.addEventListener('pointerdown',e=>{
   e.stopPropagation();
   if(!begun){begin(true);return;}
-  if(aliveEnding){userMuted=false;aliveEnding=false;music.start().then(()=>{reflectSound();thriller.skip();startDance();});}
-  else if(music.playing){userMuted=true;music.stop();reflectSound();}
-  else{userMuted=false;music.start().then(()=>{reflectSound();thriller.skip();startDance();});}
+  if(paused||aliveEnding||!music.audible)resumeShow();
+  else pauseShow();
 });
-addEventListener('pointerdown',()=>{if(!begun)begin(true);});
-addEventListener('keydown',()=>{if(!begun)begin(true);});
+addEventListener('pointerdown',()=>{if(!begun)begin(true);else if(paused)resumeShow();});
+addEventListener('keydown',()=>{if(!begun)begin(true);else if(paused)resumeShow();});
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);
   // If a blocked autoplay attempt's music slips in late, start the
-  // dance with it rather than leaving music playing to an empty deck.
-  if(!begun&&music.playing)markBegun();
-  thriller.update(dt);updateDirector();updateAmbience(dt);updateMeteors(dt);updateFireworks(dt);renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,animalState,triggerAnimal,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get aliveEnding(){return aliveEnding;}};
+  // dance with it — but only once it is verified loaded + audible,
+  // never on a suspended/muted context.
+  if(!begun&&music.audible)markBegun();
+  // Audio died mid-show (context suspended/interrupted): pause the
+  // whole show rather than letting the dance run silent.
+  if(begun&&!paused&&music.playing&&!music.audible)pauseShow();
+  if(!paused){thriller.update(dt);updateDirector();updateAmbience(dt);updateMeteors(dt);updateFireworks(dt);}
+  renderer.render(scene,camera);}
+window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,animalState,triggerAnimal,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get paused(){return paused;},get musicLoaded(){return music.loaded;},get musicAudible(){return music.audible;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get aliveEnding(){return aliveEnding;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   if(!begun)await thriller.pose().catch(()=>{});
