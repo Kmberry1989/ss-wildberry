@@ -289,18 +289,28 @@ const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,norm
 const music=createThrillerMusic();
 const soundBtn=document.getElementById('sound');
 function reflectSound(){soundBtn.classList.toggle('on',music.playing);}
-async function startMusic(){await music.start();reflectSound();}
-soundBtn.addEventListener('pointerdown',e=>{e.stopPropagation();if(music.playing){music.stop();reflectSound();}else startMusic();});
-addEventListener('pointerdown',()=>{if(!music.playing)startMusic();});
-addEventListener('keydown',()=>{if(!music.playing)startMusic();});
+// One tap starts it all: music and dance begin together. Autoplay is
+// attempted on load; if the browser blocks audio, the first tap (or key)
+// starts both in sync instead of the dance running silent ahead of it.
+let started=false;
+async function danceLoop(){for(;;)await thriller.play();}
+async function startAll(){
+  if(started)return;
+  try{await Promise.race([music.start(),new Promise(r=>setTimeout(r,350))]);}catch(e){}
+  reflectSound();
+  if(music.ctx&&music.ctx.state==='running'&&music.playing){started=true;danceLoop();}
+}
+soundBtn.addEventListener('pointerdown',e=>{e.stopPropagation();if(!started)startAll();else if(music.playing){music.stop();reflectSound();}else music.start().then(reflectSound);});
+addEventListener('pointerdown',()=>{if(!started)startAll();});
+addEventListener('keydown',()=>{if(!started)startAll();});
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);thriller.update(dt);updateAmbience(dt);renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music};
+window.__thrillerLab={thriller,music,get started(){return started;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   frame();
-  for(;;)await thriller.play();
+  startAll();
 }).catch(e=>{console.error(e);document.getElementById('loading').style.display='none';});
 </script></body></html>
