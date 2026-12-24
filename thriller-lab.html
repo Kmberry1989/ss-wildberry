@@ -1,42 +1,28 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Thriller Lab — S.S. Wildberry</title>
+<title>Skeleton Thriller — S.S. Wildberry</title>
 <style>
-*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#bfe3ee;font-family:Georgia,serif}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#9fd0e8;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage{position:fixed;inset:0}canvas{display:block}
-#panel{position:fixed;top:12px;left:12px;z-index:10;background:rgba(16,48,63,.92);color:#f4ecd8;border-radius:16px;padding:14px 16px;max-width:min(340px,92vw)}
-#panel h1{font-size:21px;margin-bottom:4px}#panel p{font-size:13px;opacity:.85;margin-bottom:10px}
-.row{display:flex;gap:8px;align-items:center;margin:7px 0}
-.row label{flex:0 0 86px;font-size:14px}
-select{flex:1;font-size:15px;padding:7px;border-radius:9px;border:1px solid #d9bd8a;background:#fff8ea;color:#24333d}
-button{font:600 14px Georgia,serif;padding:8px 13px;border-radius:999px;border:2px solid #e8a33d;background:#e8a33d;color:#24333d;cursor:pointer}
-button.ghost{background:transparent;color:#f4ecd8}
-#status{font-size:13px;margin-top:9px;min-height:17px;color:#ffd166}
-#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;color:#24333d;z-index:20}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none}
+#loading span{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,255,255,.45);border-top-color:#e8a33d;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#sound{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(16,48,63,.72);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#sound svg{width:24px;height:24px;fill:#f4ecd8}
+#sound .waves{display:none}
+#sound.on .waves{display:block}
+#sound.on .slash{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<div id="stage"></div><div id="loading">Loading skeleton crew…</div>
-<div id="panel"><h1>Thriller Lab</h1><p>Skeleton Mom, Son and Bonus Daughter, all at once. Full sequence is Idle + Parts 1–4.</p>
-<div class="row"><label for="part">Part</label><select id="part">
-<option value="full">Full sequence (Idle + 1–4)</option>
-<option value="thriller_idle">Thriller Idle</option>
-<option value="thriller_part_1">Thriller Part 1</option>
-<option value="thriller_part_2">Thriller Part 2</option>
-<option value="thriller_part_3">Thriller Part 3</option>
-<option value="thriller_part_4">Thriller Part 4</option>
-</select></div>
-<div class="row"><label for="speed">Speed</label><select id="speed">
-<option value="0.5">0.5× slow</option><option value="0.75">0.75×</option>
-<option value="1" selected>1×</option><option value="1.5">1.5×</option>
-</select></div>
-<div class="row"><button id="play">Play</button><button id="stop" class="ghost">Stop</button><button id="copy" class="ghost">Copy</button></div>
-<div id="status"></div></div>
+<div id="stage"></div><div id="loading"><span></span></div>
+<button id="sound" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.4 3.4 0 0 0 0-4.6L16 8.5zm2.2-2.2a8.2 8.2 0 0 1 0 11.4l-1.2-1.2a6.6 6.6 0 0 0 0-9l1.2-1.2z"/><path class="slash" d="M16.5 9.5l5 5m0-5l-5 5" stroke="#f4ecd8" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createThriller } from './assets/thriller.js';
+import { createThrillerMusic } from './assets/thriller-music.js';
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -44,10 +30,20 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
 stage.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xbfe3ee);
-scene.fog=new THREE.Fog(0xbfe3ee,18,60);
+const scene=new THREE.Scene();
+{const c=document.createElement('canvas');c.width=2;c.height=512;const g=c.getContext('2d');
+const grad=g.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#274b73');grad.addColorStop(.45,'#5d8fb4');grad.addColorStop(.75,'#c9a37e');grad.addColorStop(1,'#f2c48d');
+g.fillStyle=grad;g.fillRect(0,0,2,512);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;scene.background=tex;}
+scene.fog=new THREE.Fog(0x8fb0c4,18,60);
+const moon=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshBasicMaterial({color:0xf6ead2,fog:false}));
+moon.position.set(7.5,6.2,-22);scene.add(moon);
+const moonGlow=new THREE.Mesh(new THREE.CircleGeometry(2.5,40),new THREE.MeshBasicMaterial({color:0xf6ead2,transparent:true,opacity:.18,fog:false}));
+moonGlow.position.set(7.5,6.2,-22.1);scene.add(moonGlow);
+{const n=260,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*70;pos[i*3+1]=4+Math.random()*16;pos[i*3+2]=-24-Math.random()*8;}
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:.07,transparent:true,opacity:.75,fog:false})));}
 const camera=new THREE.PerspectiveCamera(42,1,.1,120);
-function placeCam(){const a=innerWidth/Math.max(1,innerHeight);const k=a<0.75?1.55:a<1.1?1.25:1;
+function placeCam(){const a=innerWidth/Math.max(1,innerHeight);const k=a<0.6?2.55:a<0.75?2.0:a<1.1?1.35:1;
   camera.position.set(0,1.55,5.3*k);camera.lookAt(0,.92,0);}
 scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6f4d,2.2));
 scene.add(new THREE.AmbientLight(0xfff4e0,.5));
@@ -63,7 +59,7 @@ for(let i=-11;i<=11;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,4
 const railMat=new THREE.MeshStandardMaterial({color:0x7a5233,roughness:.85});
 const rail=new THREE.Mesh(new THREE.BoxGeometry(12,.14,.14),railMat);rail.position.set(0,1.05,-1.6);scene.add(rail);
 for(let i=-8;i<=8;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.05,.12),railMat);post.position.set(i*.72,.52,-1.6);scene.add(post);}
-const sea=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshStandardMaterial({color:0x35a3c4,roughness:.6}));
+const sea=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshStandardMaterial({color:0x155e7a,roughness:.6}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-.55;scene.add(sea);
 const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 const loader=new GLTFLoader();loader.setDRACOLoader(draco);
@@ -191,34 +187,22 @@ async function loadClip(file){
   clipCache[file]=entry;return entry;
 }
 
-const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35});
-const status=document.getElementById('status');
-const partEl=document.getElementById('part'),speedEl=document.getElementById('speed');
-let playing=false;
-async function playSelection(){
-  if(playing)thriller.skip();
-  playing=true;
-  const speed=+speedEl.value;
-  status.textContent='Playing '+partEl.options[partEl.selectedIndex].text+' at '+speed+'×';
-  await thriller.play({only:partEl.value==='full'?null:partEl.value,speed});
-  playing=false;status.textContent='Done.';
-}
-document.getElementById('play').onclick=playSelection;
-document.getElementById('stop').onclick=()=>{thriller.skip();status.textContent='Stopped.';};
-document.getElementById('copy').onclick=async()=>{
-  const text='Thriller Lab pick: '+partEl.options[partEl.selectedIndex].text+' ('+partEl.value+') speed '+speedEl.value+'x — skeleton Mom, Son, Bonus Daughter';
-  try{await navigator.clipboard.writeText(text);status.textContent='Copied.';}
-  catch(e){status.textContent=text;}
-};
+const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35,banner:false});
+const music=createThrillerMusic();
+const soundBtn=document.getElementById('sound');
+function reflectSound(){soundBtn.classList.toggle('on',music.playing);}
+async function startMusic(){await music.start();reflectSound();}
+soundBtn.addEventListener('pointerdown',e=>{e.stopPropagation();if(music.playing){music.stop();reflectSound();}else startMusic();});
+addEventListener('pointerdown',()=>{if(!music.playing)startMusic();});
+addEventListener('keydown',()=>{if(!music.playing)startMusic();});
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);thriller.update(dt);renderer.render(scene,camera);}
-window.__thrillerLab={thriller,playSelection};
+window.__thrillerLab={thriller,music};
 thriller.preload().then(async()=>{
   document.getElementById('loading').style.display='none';
   frame();
-  status.textContent='Ready — full sequence playing.';
-  await thriller.play();status.textContent='Done. Pick a part and Play.';
-}).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
+  for(;;)await thriller.play();
+}).catch(e=>{console.error(e);document.getElementById('loading').style.display='none';});
 </script></body></html>

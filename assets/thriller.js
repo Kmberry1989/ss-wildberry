@@ -14,7 +14,7 @@ const SKELETONS = [
   ['skeleton_rochelle', 1.7, 1.66],
 ];
 
-export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7 }) {
+export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -95,7 +95,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     active = true;
     const my = ++token;
     group.visible = true;
-    ensureBanner().style.display = 'block';
+    if (showBanner) ensureBanner().style.display = 'block';
     const done = new Promise(r => { resolveDone = r; });
     (async () => {
       for (const [name, label] of PARTS.filter(p => !only || p[0] === only)) {
