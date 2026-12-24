@@ -10,6 +10,7 @@
 #sound{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(16,48,63,.72);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 #sound svg{width:24px;height:24px;fill:#f4ecd8}
 #moonFlare{position:fixed;inset:0;z-index:6;pointer-events:none}
+#angleFade{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 46%,rgba(154,164,205,.34),rgba(31,42,78,.58) 72%,rgba(13,22,48,.72));will-change:opacity}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:10;background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(8,12,30,.38) 100%)}
 #transformFlash{position:fixed;inset:0;pointer-events:none;z-index:12;opacity:0;background:radial-gradient(ellipse at 50% 46%,rgba(235,250,255,.96) 0%,rgba(168,216,238,.72) 42%,rgba(38,64,104,.55) 78%,rgba(10,18,38,.72) 100%)}
 #sound .waves{display:none}
@@ -56,7 +57,7 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<div id="stage"></div><canvas id="moonFlare"></canvas><div id="curtain"><div class="panel l"></div><div class="panel r"></div><div id="curtainFlash"></div></div><div id="vignette"></div><div id="transformFlash"></div><div id="loading"><span></span></div>
+<div id="stage"></div><canvas id="moonFlare"></canvas><div id="angleFade"></div><div id="curtain"><div class="panel l"></div><div class="panel r"></div><div id="curtainFlash"></div></div><div id="vignette"></div><div id="transformFlash"></div><div id="loading"><span></span></div>
 <button id="play" aria-label="Play"><span><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></button>
 <button id="sound" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.4 3.4 0 0 0 0-4.6L16 8.5zm2.2-2.2a8.2 8.2 0 0 1 0 11.4l-1.2-1.2a6.6 6.6 0 0 0 0-9l1.2-1.2z"/><path class="slash" d="M16.5 9.5l5 5m0-5l-5 5" stroke="#f4ecd8" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
 <script type="module">
@@ -1077,12 +1078,20 @@ function shotPresets(){
   const c=a<0.6?1.3:a<0.75?1.2:a<1.1?1.1:1;       // close: one main dancer
   const d=a<0.6?1.95:a<0.75?1.5:a<1.1?1.25:1.05;       // duo
   const f=a<0.6?1.55:a<0.75?1.35:a<1.1?1.2:1.12;       // finale
+  const sideK=a<0.6?1.9:a<0.75?1.45:a<1.1?1.12:1;     // side follow keeps its angle on phones
+  const sideZ=a<0.6?7.35:a<0.75?6.4:a<1.1?5.6:5.15;   // portrait needs the whole row in frame
+  const pan=a<0.6?.42:a<0.75?.52:.68;                  // slow look pan across the whole group
   const ALL=[0,1,2,3,4,5];
   return {
     wide:     {p:[.43,1.8,HOME_Z+8.0*k],    q:[.43,1.95,HOME_Z+7.4*k],   look:[.43,.95,HOME_Z-.55],actors:ALL},
     wideLow:  {p:[-1.55,.85,HOME_Z+7.3*k], q:[-.75,1.05,HOME_Z+7.0*k], look:[.43,1.1,HOME_Z-.55],actors:ALL},
     wideHigh: {p:[2.85,3.2,HOME_Z+7.8*k],  q:[1.45,2.7,HOME_Z+7.5*k],  look:[.43,.8,HOME_Z-.55],actors:ALL},
     wideOrbit:{p:[-3.35,2.0,HOME_Z+6.6*k], q:[4.21,2.0,HOME_Z+6.6*k],  look:[.43,.95,HOME_Z-.55],actors:ALL},
+    // Kyle, Dec 24: following the whole group from the side should
+    // also pan slowly across them. The camera rides the live group
+    // centroid (so travel never leaves frame) while its side angle
+    // arcs left-to-right and the look target sweeps across the row.
+    sideWide: {p:[-4.75*sideK,1.85,HOME_Z+sideZ*k],q:[4.55*sideK,1.85,HOME_Z+sideZ*k],look:[.43,.98,HOME_Z-.55],actors:ALL,pan:[-pan,pan]},
     mom:      {p:[-2.25,1.55,HOME_Z+3.2*c], q:[-1.35,1.45,HOME_Z+3.0*c],look:[-1.7,1.02,HOME_Z],actors:[0]},
     son:      {p:[.62,1.55,HOME_Z+3.2*c],   q:[-.5,1.45,HOME_Z+3.0*c],  look:[0,1.05,HOME_Z],actors:[1]},
     bonus:    {p:[2.3,1.55,HOME_Z+3.2*c],   q:[1.4,1.45,HOME_Z+3.0*c],  look:[1.7,1.02,HOME_Z],actors:[2]},
@@ -1103,16 +1112,28 @@ function shotPresets(){
 // the music clock while music plays, not wall time, so a cut cannot
 // drift off its hit.
 // cuts per part: [start beat, shot] (alive_intro: seconds, chord hits)
+// Kyle, Dec 24: cuts were sometimes too fast. Dance shots now hold
+// roughly 8-10 seconds (16-20 beats) instead of changing every
+// 4-6 seconds; the angle change itself dissolves smoothly across
+// the accent (see updateDirector), so the music still gets its hit
+// without a hard snap.
 const CUT_PLAN={
-  alive_intro:    [[0,'wide'],[8.127,'duoLeft'],[12.198,'son']],
-  thriller_idle:  [[0,'wide'],[16,'son']],
-  thriller_part_1:[[0,'wideLow'],[12,'mom'],[24,'wide'],[36,'bonus'],[48,'duoLeft']],
-  thriller_part_2:[[0,'son'],[12,'wideHigh'],[24,'duoRight'],[32,'wide']],
-  thriller_part_3:[[0,'bonus'],[12,'wideOrbit'],[24,'mom'],[36,'duoLeft'],[44,'wideLow']],
-  thriller_part_4:[[0,'wide'],[12,'son'],[24,'duoRight'],[36,'mom'],[48,'wideHigh'],[56,'finale']],
+  alive_intro:    [[0,'wide'],[8.127,'sideWide']],
+  thriller_idle:  [[0,'wide']],
+  thriller_part_1:[[0,'wideLow'],[16,'mom'],[32,'wide'],[48,'bonus']],
+  thriller_part_2:[[0,'son'],[18,'duoRight']],
+  thriller_part_3:[[0,'sideWide'],[18,'mom'],[34,'duoLeft']],
+  thriller_part_4:[[0,'wide'],[18,'duoRight'],[36,'mom'],[54,'finale']],
   alive_ending:[[0,'alive']],
 };
-const director={part:null,partStart:0,partDur:0,shot:'wide',fade:0,endedOnce:false,cycle:0,cycleTime:0,frac:0,remain:0,partIndex:0,center:null,centerShot:null,cuts:[],cutLog:[],beat:0,nextCut:null,shotAge:0};
+// First shot of the next part, so the dissolve can also start half a
+// transition before a part boundary instead of jumping halfway there.
+const NEXT_PART_SHOT={alive_intro:'wideLow',thriller_idle:'wideLow',thriller_part_1:'son',thriller_part_2:'sideWide',thriller_part_3:'wide',thriller_part_4:'alive',alive_ending:'wide'};
+const director={part:null,partStart:0,partDur:0,shot:'wide',prevShot:null,fade:0,endedOnce:false,cycle:0,cycleTime:0,frac:0,remain:0,partIndex:0,center:null,centerShot:null,centers:{},cuts:[],cutLog:[],beat:0,nextCut:null,shotAge:0,transition:{active:false,from:null,to:null,k:1,veil:0}};
+const angleFadeEl=document.getElementById('angleFade');
+const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ANGLE_TRANSITION=REDUCED_MOTION?.35:1.05; // seconds, centered on the accent
+const ANGLE_VEIL=REDUCED_MOTION?.08:.22;        // mist dissolve, never a black fade
 function planCuts(name,dur){
   const plan=CUT_PLAN[name]||[[0,'wide']];
   const offset=PART_OFFSETS[name]??0;
@@ -1127,11 +1148,12 @@ function planCuts(name,dur){
       let best=null,bestScore=0;
       for(const a of accents){
         const dt=a.t-(offset+t);
-        if(dt<-0.4||dt>1.6)continue;
+        if(dt<-0.35||dt>0.85)continue;
         const s=a.score-120*Math.abs(dt);
         if(s>bestScore){bestScore=s;best=a;}
       }
-      if(best&&best.t-offset>prevT+2.5&&best.t-offset<dur-1){accent=best;t=best.t-offset;}
+      // Keep the slower shot rhythm even after accent snapping.
+      if(best&&best.t-offset>prevT+6&&best.t-offset<dur-1){accent=best;t=best.t-offset;}
     }
     if(t<=prevT+0.5)t=prevT+0.5;
     cuts.push({t,shot,accent:accent?{t:accent.t,score:accent.score}:null,beat:name==='alive_intro'||name==='alive_ending'?null:at});
@@ -1140,6 +1162,7 @@ function planCuts(name,dur){
   return cuts;
 }
 function directorOnPart({name,dur,last,index}){
+  if(director.part)director.prevShot=director.shot;
   director.part=name;director.partStart=performance.now()/1000;director.partDur=dur;director.last=last;director.partIndex=index;
   director.cuts=planCuts(name,dur);director.cutIdx=-1;
   if(name==='alive_intro'||name==='thriller_idle')director.cycle++;
@@ -1163,6 +1186,7 @@ function updateDirector(){
   const plan=director.cuts.length?director.cuts:[{t:0,shot:'wide'}];
   let idx=0;for(let i=0;i<plan.length;i++)if(t>=plan[i].t)idx=i;
   if(idx!==director.cutIdx){
+    if(idx>0)director.prevShot=plan[idx-1].shot;
     director.cutIdx=idx;
     director.cutLog.push({part:director.part,shot:plan[idx].shot,at:+t.toFixed(3),planned:+plan[idx].t.toFixed(3),accent:plan[idx].accent,musicPos:+music.position.toFixed(3)});
     if(director.cutLog.length>60)director.cutLog.shift();
@@ -1172,40 +1196,83 @@ function updateDirector(){
   const shotStart=plan[idx].t;
   const shotEnd=idx+1<plan.length?plan[idx+1].t:director.partDur;
   director.shotAge=Math.max(0,t-shotStart);
-  const u=smooth((t-shotStart)/Math.max(.001,shotEnd-shotStart));
-  const s=shotPresets()[shotName];
-  // Live centroid of the featured actors (hips), so the shot stays
-  // centered on them wherever the travel has carried the formation.
+  const presets=shotPresets();
   const pos=thriller.positions();
-  let cx=s.look[0],cz=s.look[2];
-  if(pos.length&&s.actors&&s.actors.length){
-    cx=0;cz=0;let n=0;
-    for(const i of s.actors)if(pos[i]){cx+=pos[i].hipsX;cz+=pos[i].hipsZ;n++;}
-    if(n){cx/=n;cz/=n;}else{cx=s.look[0];cz=s.look[2];}
-  }
-  // Smooth the centroid so hip sway doesn't jitter the camera; snap
-  // on a cut so the new angle starts already centered.
-  if(!director.center||director.centerShot!==shotName)director.center={x:cx,z:cz};
-  else{director.center.x+=(cx-director.center.x)*.35;director.center.z+=(cz-director.center.z)*.35;}
-  director.centerShot=shotName;
   director.travel=thriller.travelOffset();
-  // The angle hits with the music: a small punch-in right on the cut
-  // (which itself sits on a beat/accent), then a faint push on every
-  // beat while the dance parts play. Distance only, actors stay
-  // centered; nothing during the alive intro/ending casual sections.
+  // The angle still hits with the music, but gently now: the dissolve
+  // is centered on the beat/accent, with only a faint punch after it
+  // and a faint push on every beat while the dance parts play.
   const dancing=director.part&&director.part.startsWith('thriller_part');
-  const cutPunch=dancing?0.035*Math.exp(-director.shotAge*7):0;
+  const cutPunch=dancing?0.018*Math.exp(-director.shotAge*4):0;
   const beatPhase=director.beat-Math.floor(director.beat);
-  const beatPush=dancing&&music.playing?0.012*Math.exp(-beatPhase*5):0;
+  const beatPush=dancing&&music.playing?0.008*Math.exp(-beatPhase*5):0;
   director.punch=cutPunch+beatPush;
   const distK=1-director.punch;
-  const ox=((s.p[0]+(s.q[0]-s.p[0])*u)-s.look[0])*distK;
-  const oz=((s.p[2]+(s.q[2]-s.p[2])*u)-s.look[2])*distK;
-  camera.position.set(
-    director.center.x+ox,
-    s.p[1]+(s.q[1]-s.p[1])*u+Math.sin(ambT*.9)*.015,
-    director.center.z+oz);
-  camera.lookAt(director.center.x,s.look[1],director.center.z);
+  // One shot's camera state at progress u. The live centroid of its
+  // featured actors keeps it centered wherever the travel has carried
+  // the formation; each shot keeps its own smoothed centroid so the
+  // outgoing and incoming angles can blend without either snapping.
+  function shotState(name,u){
+    const s=presets[name]||presets.wide;
+    let cx=s.look[0],cz=s.look[2];
+    if(pos.length&&s.actors&&s.actors.length){
+      let sx=0,sz=0,n=0;
+      for(const i of s.actors)if(pos[i]){sx+=pos[i].hipsX;sz+=pos[i].hipsZ;n++;}
+      if(n){cx=sx/n;cz=sz/n;}
+    }
+    const saved=director.centers[name];
+    const center=saved?{x:saved.x+(cx-saved.x)*.35,z:saved.z+(cz-saved.z)*.35}:{x:cx,z:cz};
+    director.centers[name]=center;
+    const panX=s.pan?s.pan[0]+(s.pan[1]-s.pan[0])*u:0;
+    const ox=((s.p[0]+(s.q[0]-s.p[0])*u)-s.look[0])*distK;
+    const oz=((s.p[2]+(s.q[2]-s.p[2])*u)-s.look[2])*distK;
+    return {
+      center,
+      pos:{x:center.x+ox,y:s.p[1]+(s.q[1]-s.p[1])*u+Math.sin(ambT*.9)*.015,z:center.z+oz},
+      look:{x:center.x+panX,y:s.look[1],z:center.z},
+      panX,
+    };
+  }
+  const u=smooth((t-shotStart)/Math.max(.001,shotEnd-shotStart));
+  let state=shotState(shotName,u);
+  director.center=state.center;director.centerShot=shotName;director.panX=state.panX;
+  // Smooth screen transition between angles (Kyle, Dec 24): instead
+  // of a hard cut, camera position and look target glide from the
+  // outgoing angle to the incoming one over ~1 second centered on
+  // the accent, under a light mist veil that peaks at the midpoint.
+  // The blend starts half a transition before the cut (toward the
+  // next shot's opening state) and finishes half a transition after
+  // it (from the previous shot's closing state), so the two halves
+  // meet seamlessly at k=0.5 exactly on the musical hit.
+  const half=ANGLE_TRANSITION/2;
+  let blend=null;
+  const upcoming=director.nextCut?{shot:director.nextCut.shot,in:director.nextCut.t-t}
+    :(NEXT_PART_SHOT[director.part]?{shot:NEXT_PART_SHOT[director.part],in:director.partDur-t}:null);
+  if(upcoming&&upcoming.shot!==shotName&&upcoming.in<=half&&upcoming.in>0){
+    const k=smooth(.5-upcoming.in/ANGLE_TRANSITION);
+    blend={from:shotName,to:upcoming.shot,k,other:shotState(upcoming.shot,0),incoming:true};
+  }else if(director.prevShot&&director.prevShot!==shotName&&director.shotAge<half){
+    const k=smooth(.5+director.shotAge/ANGLE_TRANSITION);
+    blend={from:director.prevShot,to:shotName,k,other:shotState(director.prevShot,1),incoming:false};
+  }
+  if(blend){
+    const a=blend.incoming?state:blend.other;
+    const b=blend.incoming?blend.other:state;
+    const k=blend.k;
+    state={
+      center:{x:a.center.x+(b.center.x-a.center.x)*k,z:a.center.z+(b.center.z-a.center.z)*k},
+      pos:{x:a.pos.x+(b.pos.x-a.pos.x)*k,y:a.pos.y+(b.pos.y-a.pos.y)*k,z:a.pos.z+(b.pos.z-a.pos.z)*k},
+      look:{x:a.look.x+(b.look.x-a.look.x)*k,y:a.look.y+(b.look.y-a.look.y)*k,z:a.look.z+(b.look.z-a.look.z)*k},
+      panX:a.panX+(b.panX-a.panX)*k,
+    };
+    director.transition={active:true,from:blend.from,to:blend.to,k:+k.toFixed(3),veil:+(Math.sin(Math.PI*k)*ANGLE_VEIL).toFixed(3)};
+  }else{
+    director.transition={active:false,from:shotName,to:shotName,k:1,veil:0};
+  }
+  angleFadeEl.style.opacity=director.transition.veil;
+  director.cameraPos=state.pos;director.cameraLook=state.look;
+  camera.position.set(state.pos.x,state.pos.y,state.pos.z);
+  camera.lookAt(state.look.x,state.look.y,state.look.z);
   // ---- epic ending: final ~15 seconds, no fade to black ----
   // Torches flare, mist lifts; dolphins from both sides, then the
   // one big whale, then the fireworks barrage; cast flicker-
@@ -1377,7 +1444,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   if(begun&&!paused&&music.playing&&!music.audible)pauseShow();
   if(!paused){thriller.update(dt);updateDirector();updateAmbience(dt);updateMeteors(dt);updateFireworks(dt);updateTransformFlash();}
   renderer.render(scene,camera);drawMoonFlare(ambT);}
-window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,animalState,triggerAnimal,updateAnimals,updateFireworks,scheduleAnimals,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get paused(){return paused;},get musicLoaded(){return music.loaded;},get musicAudible(){return music.audible;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get flare(){return flareState;},water:waterUniforms,get aliveEnding(){return aliveEnding;},triggerTransformFlash,curtainTransform,get curtain(){return{form:curtainForm,running:curtainEl.classList.contains('run'),ageMs:curtainAt?Math.round(performance.now()-curtainAt):null};},get transformFlash(){return transformFlash?{form:transformFlash.form,opacity:+transformFlashEl.style.opacity||0}:null;}};
+window.__thrillerLab={thriller,music,director,updateDirector,camera,timing:TIMING,animals,animalState,triggerAnimal,updateAnimals,updateFireworks,scheduleAnimals,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get paused(){return paused;},get musicLoaded(){return music.loaded;},get musicAudible(){return music.audible;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get flare(){return flareState;},water:waterUniforms,get aliveEnding(){return aliveEnding;},triggerTransformFlash,curtainTransform,get curtain(){return{form:curtainForm,running:curtainEl.classList.contains('run'),ageMs:curtainAt?Math.round(performance.now()-curtainAt):null};},get transformFlash(){return transformFlash?{form:transformFlash.form,opacity:+transformFlashEl.style.opacity||0}:null;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   if(!begun)await thriller.pose().catch(()=>{});
