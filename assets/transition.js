@@ -65,6 +65,7 @@ function preload(){
 /* Launch: fade the Hub picture in, hold briefly, then go. The pending
    flag lets the destination fade the same picture back out. */
 function go(url,game,title){
+  if(game==='minigames')return; /* Kyle Dec 24: casual games being rebuilt, not loadable */
   if(busy)return;busy=true;
   var art=ART[game]||ART.minigames;
   try{sessionStorage.setItem(KEY,JSON.stringify(
@@ -98,7 +99,7 @@ function arrive(){
 function wireHub(){
   document.querySelectorAll('a[href]').forEach(function(a){
     var href=a.getAttribute('href')||'';
-    var m=href.match(/^(cannon|runner|sword|minigames|freeroam)\.html(\?.*)?$/);
+    var m=href.match(/^(cannon|runner|sword|freeroam)\.html(\?.*)?$/);
     if(!m)return;
     a.addEventListener('click',function(e){
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return;
