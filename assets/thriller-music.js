@@ -79,7 +79,7 @@ function parseMidi(buf) {
 export function createThrillerMusic() {
   let ctx = null, master = null, analyser = null, noiseBuf = null;
   let timer = null, playing = false, song = null, loadPromise = null;
-  let loopStart = 0, nextIdx = 0, nextBeat = 0;
+  let loopStart = 0, nextIdx = 0, nextBeat = 0, level = 1;
   const stats = { notes: 0, piano: 0, bass: 0, marimba: 0, steel: 0, bell: 0, shaker: 0, conga: 0, nodes: 0, loops: 0 };
 
   function ensureCtx() {
@@ -220,7 +220,7 @@ export function createThrillerMusic() {
     await load();
     if (playing) return;
     master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setValueAtTime(0.9, ctx.currentTime);
+    master.gain.setValueAtTime(0.9 * level, ctx.currentTime);
     playing = true; nextIdx = 0; nextBeat = 0;
     loopStart = ctx.currentTime + 0.08;
     scheduler();
@@ -241,8 +241,13 @@ export function createThrillerMusic() {
     let sum = 0; for (const v of buf) sum += v * v;
     return Math.sqrt(sum / buf.length);
   }
+  function setLevel(v) { // ending fade: 1 = full, 0 = silent
+    level = Math.max(0, Math.min(1, v));
+    if (ctx && master && playing) master.gain.setTargetAtTime(0.9 * level, ctx.currentTime, 0.12);
+  }
   return {
-    start, stop, rms, stats,
+    start, stop, rms, stats, setLevel,
+    get level() { return level; },
     get playing() { return playing; },
     get ctx() { return ctx; },
     get analyser() { return analyser; },

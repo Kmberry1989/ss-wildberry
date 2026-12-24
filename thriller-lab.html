@@ -10,13 +10,14 @@
 #sound{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(16,48,63,.72);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 #sound svg{width:24px;height:24px;fill:#f4ecd8}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:10;background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(8,12,30,.38) 100%)}
+#fade{position:fixed;inset:0;pointer-events:none;z-index:25;background:radial-gradient(ellipse at 50% 42%,#060a1c 55%,#000 100%);opacity:0}
 #sound .waves{display:none}
 #sound.on .waves{display:block}
 #sound.on .slash{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<div id="stage"></div><div id="vignette"></div><div id="loading"><span></span></div>
+<div id="stage"></div><div id="vignette"></div><div id="fade"></div><div id="loading"><span></span></div>
 <button id="sound" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.4 3.4 0 0 0 0-4.6L16 8.5zm2.2-2.2a8.2 8.2 0 0 1 0 11.4l-1.2-1.2a6.6 6.6 0 0 0 0-9l1.2-1.2z"/><path class="slash" d="M16.5 9.5l5 5m0-5l-5 5" stroke="#f4ecd8" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
 <script type="module">
 import * as THREE from 'three';
@@ -52,9 +53,10 @@ function glowTexture(inner='rgba(255,240,205,1)'){
   const rg=g.createRadialGradient(64,64,2,64,64,64);rg.addColorStop(0,inner);rg.addColorStop(.35,'rgba(255,225,170,.45)');rg.addColorStop(1,'rgba(255,225,170,0)');
   g.fillStyle=rg;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 const glowTex=glowTexture();
+const moonHalos=[];
 for(const [scale,op] of [[7,.5],[12,.22],[20,.10]]){
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:op,depthWrite:false,fog:false}));
-  halo.scale.set(scale,scale,1);halo.position.set(7.5,6.4,-24.5);scene.add(halo);}
+  halo.scale.set(scale,scale,1);halo.position.set(7.5,6.4,-24.5);scene.add(halo);moonHalos.push({halo,op,scale});}
 // twinkling stars, two layers
 const starLayers=[];
 for(const [n,size,op] of [[220,.075,.85],[160,.045,.6]]){
@@ -124,7 +126,7 @@ for(let i=0;i<26;i++){
     opacity:behind?.22+Math.random()*.15:.08+Math.random()*.07}));
   const w=5+Math.random()*8;sp.scale.set(w,w*.30,1);
   sp.position.set((Math.random()-.5)*22,behind?.25+Math.random()*.8:.08+Math.random()*.3,behind?-2.5-Math.random()*7:1.6+Math.random()*2.2);
-  scene.add(sp);mists.push({sp,speed:.10+Math.random()*.22,baseY:sp.position.y,phase:Math.random()*7});}}
+  scene.add(sp);mists.push({sp,speed:.10+Math.random()*.22,baseY:sp.position.y,phase:Math.random()*7,baseOp:sp.material.opacity});}}
 // fireflies and drifting dust
 const motes=[];
 for(const [n,color,size,op,area] of [[70,0xffd98a,.075,.9,1],[130,0xdfe8ff,.04,.5,0]]){
@@ -133,13 +135,18 @@ for(const [n,color,size,op,area] of [[70,0xffd98a,.075,.9,1],[130,0xdfe8ff,.04,.
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const mat=new THREE.PointsMaterial({color,size,map:glowTex,transparent:true,opacity:op,depthWrite:false,alphaTest:.01,blending:THREE.AdditiveBlending});
   const pts=new THREE.Points(geo,mat);scene.add(pts);motes.push({geo,mat,seed,n,firefly:!!area,baseOp:op});}
-let ambT=0;
+let ambT=0,endingK=0; // endingK 0..1 drives the finale flare/mist/fog
 function updateAmbience(dt){
   ambT+=dt;const t=ambT;
-  for(const m of mists){m.sp.position.x+=m.speed*dt;if(m.sp.position.x>15)m.sp.position.x=-15;
-    m.sp.position.y=m.baseY+Math.sin(t*.25+m.phase)*.07;}
+  for(const m of mists){m.sp.position.x+=m.speed*dt*(1+endingK);if(m.sp.position.x>15)m.sp.position.x=-15;
+    m.sp.position.y=m.baseY+Math.sin(t*.25+m.phase)*.07+endingK*.35;
+    m.sp.material.opacity=Math.min(.85,m.baseOp*(1+endingK*1.8));}
   for(const L of lanterns){const f=.88+.12*Math.sin(t*9+L.phase)+.05*Math.sin(t*23+L.phase*2);
-    L.pt.intensity=9*f;L.glow.material.opacity=.55*f;}
+    L.pt.intensity=9*f*(1+endingK*2.2);L.glow.material.opacity=Math.min(1,.55*f*(1+endingK*1.4));
+    const gs=1.7*(1+endingK*.9);L.glow.scale.set(gs,gs,1);}
+  scene.fog.density=.020+endingK*.016;
+  for(const h of moonHalos){h.halo.material.opacity=h.op*(1+endingK*1.5);
+    const s=h.scale*(1+endingK*.35);h.halo.scale.set(s,s,1);}
   for(const sl of starLayers)sl.mat.opacity=sl.base*(.72+.28*Math.sin(t*1.7+sl.phase));
   glitterMat.opacity=.42+.22*Math.sin(t*2.6)+.10*Math.sin(t*7.3);
   for(const mo of motes){
@@ -156,7 +163,7 @@ function updateAmbience(dt){
         pos[i*3+2]=sz;
       }}
     mo.geo.attributes.position.needsUpdate=true;
-    if(mo.firefly)mo.mat.opacity=mo.baseOp*(.55+.45*Math.sin(t*2.2));}
+    if(mo.firefly)mo.mat.opacity=Math.min(1,mo.baseOp*(.55+.45*Math.sin(t*2.2))*(1+endingK*1.2));}
 }
 
 const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
@@ -287,13 +294,82 @@ async function loadClip(file){
 
 const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35,banner:false});
 const music=createThrillerMusic();
+// ---------- camera director: cuts between everybody and the main three ----------
+// Main row Mom -1.7 / Son 0 / Bonus Daughter 1.7 at z .35; any background
+// dancers sit behind at z ~-.9, x to +-2.6 — wide shots frame them all.
+const fadeEl=document.getElementById('fade');
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+function shotPresets(){
+  const a=innerWidth/Math.max(1,innerHeight);
+  const k=a<0.6?2.95:a<0.75?2.3:a<1.1?1.55:1.12;      // wide: everybody fits
+  const c=a<0.6?1.55:a<0.75?1.35:a<1.1?1.15:1;       // close: one main dancer
+  const d=a<0.6?2.1:a<0.75?1.7:a<1.1?1.3:1.05;       // duo
+  return {
+    wide:     {p:[0,1.7,6.1*k],      q:[0,1.85,5.5*k],    look:[0,.95,-.25]},
+    wideLow:  {p:[-2.6,.7,5.4*k],    q:[-1.4,.95,5.2*k],  look:[.2,1.1,-.25]},
+    wideHigh: {p:[2.8,3.1,5.9*k],    q:[1.2,2.6,5.7*k],   look:[-.2,.8,-.25]},
+    wideOrbit:{p:[-4.2,1.9,4.6*k],   q:[4.2,1.9,4.6*k],   look:[0,.95,-.25]},
+    mom:      {p:[-2.25,1.55,3.2*c], q:[-1.35,1.45,3.0*c],look:[-1.7,1.02,.35]},
+    son:      {p:[.62,1.55,3.2*c],   q:[-.5,1.45,3.0*c],  look:[0,1.05,.35]},
+    bonus:    {p:[2.3,1.55,3.2*c],   q:[1.4,1.45,3.0*c],  look:[1.7,1.02,.35]},
+    duoLeft:  {p:[-.85,1.65,4.3*d],  q:[-.6,1.55,4.0*d],  look:[-.85,.95,.15]},
+    duoRight: {p:[.85,1.65,4.3*d],   q:[.6,1.55,4.0*d],   look:[.85,.95,.15]},
+    finale:   {p:[0,1.55,6.6*k],     q:[0,2.35,5.2*k],    look:[0,1.0,-.3]},
+  };
+}
+// cuts per part: [fraction of part, shot]
+const CUT_PLAN={
+  thriller_idle:  [[0,'wide'],[.55,'son']],
+  thriller_part_1:[[0,'wideLow'],[.24,'mom'],[.47,'wide'],[.70,'bonus'],[.88,'duoLeft']],
+  thriller_part_2:[[0,'son'],[.30,'wideHigh'],[.58,'duoRight'],[.82,'wide']],
+  thriller_part_3:[[0,'bonus'],[.22,'wideOrbit'],[.52,'mom'],[.74,'duoLeft'],[.90,'wideLow']],
+  thriller_part_4:[[0,'wide'],[.20,'son'],[.40,'duoRight'],[.56,'mom'],[.70,'wideHigh'],[.82,'finale']],
+};
+const director={part:null,partStart:0,partDur:0,shot:'wide',fade:0,endedOnce:false,cycle:0};
+function directorOnPart({name,dur,last}){
+  director.part=name;director.partStart=performance.now()/1000;director.partDur=dur;director.last=last;
+  if(name==='thriller_idle')director.cycle++;
+}
+function updateDirector(){
+  if(!director.part)return;
+  const t=performance.now()/1000-director.partStart;
+  const frac=director.partDur>0?t/director.partDur:0;
+  const plan=CUT_PLAN[director.part]||[[0,'wide']];
+  let idx=0;for(let i=0;i<plan.length;i++)if(frac>=plan[i][0])idx=i;
+  const shotName=plan[idx][1];director.shot=shotName;
+  const shotStart=plan[idx][0]*director.partDur;
+  const shotEnd=(idx+1<plan.length?plan[idx+1][0]:1)*director.partDur;
+  const u=smooth((t-shotStart)/Math.max(.001,shotEnd-shotStart));
+  const s=shotPresets()[shotName];
+  camera.position.set(
+    s.p[0]+(s.q[0]-s.p[0])*u,
+    s.p[1]+(s.q[1]-s.p[1])*u+Math.sin(ambT*.9)*.015,
+    s.p[2]+(s.q[2]-s.p[2])*u);
+  camera.lookAt(s.look[0],s.look[1],s.look[2]);
+  // ---- fantastic ending: last part, final ~9 seconds ----
+  const remain=director.partDur-t;
+  if(director.last){
+    endingK=smooth((9-remain)/9);
+    // fade to black over the last 6.5s, fully black before the loop restarts
+    director.fade=smooth((6.5-remain)/5.5);
+    if(director.fade>.98)director.endedOnce=true;
+    music.setLevel(1-director.fade*.88);
+  }else{
+    endingK=0;
+    if(director.part==='thriller_idle'&&director.endedOnce){
+      director.fade=1-smooth(t/2.8);           // fade back in on the new cycle
+      music.setLevel(.12+.88*smooth(t/2.8));
+    }else{director.fade=0;music.setLevel(1);}
+  }
+  fadeEl.style.opacity=director.fade.toFixed(3);
+}
 const soundBtn=document.getElementById('sound');
 function reflectSound(){soundBtn.classList.toggle('on',music.playing);}
 // One tap starts it all: music and dance begin together. Autoplay is
 // attempted on load; if the browser blocks audio, the first tap (or key)
 // starts both in sync instead of the dance running silent ahead of it.
 let started=false;
-async function danceLoop(){for(;;)await thriller.play();}
+async function danceLoop(){for(;;)await thriller.play({onPart:directorOnPart});}
 async function startAll(){
   if(started)return;
   try{await Promise.race([music.start(),new Promise(r=>setTimeout(r,350))]);}catch(e){}
@@ -306,8 +382,8 @@ addEventListener('keydown',()=>{if(!started)startAll();});
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();placeCam();}
 addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);thriller.update(dt);updateAmbience(dt);renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music,get started(){return started;}};
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);thriller.update(dt);updateAmbience(dt);updateDirector();renderer.render(scene,camera);}
+window.__thrillerLab={thriller,music,director,camera,get started(){return started;},get endingK(){return endingK;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   frame();

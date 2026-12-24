@@ -89,7 +89,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
   function skip() { finish(); }
 
   // Plays Idle + Parts 1-4 back to back (~115s). Resolves when done or skipped.
-  async function play({ only = null, speed = 1 } = {}) {
+  async function play({ only = null, speed = 1, onPart = null } = {}) {
     const list = await build();
     if (!list.length || !list[0].actions.thriller_part_1) return;
     active = true;
@@ -98,11 +98,14 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     if (showBanner) ensureBanner().style.display = 'block';
     const done = new Promise(r => { resolveDone = r; });
     (async () => {
-      for (const [name, label] of PARTS.filter(p => !only || p[0] === only)) {
+      const parts = PARTS.filter(p => !only || p[0] === only);
+      for (let pi = 0; pi < parts.length; pi++) {
+        const [name, label] = parts[pi];
         if (!active || token !== my) return;
         if (banner) banner.textContent = 'Skeleton ' + label + ' — tap to skip';
         let dur = 0;
         for (const actor of list) dur = Math.max(dur, playPart(actor, name, speed));
+        if (onPart) onPart({ name, label, dur, index: pi, total: parts.length, last: pi === parts.length - 1 });
         await new Promise(r => setTimeout(r, Math.max(0, dur * 1000 - 300)));
       }
       if (active && token === my) finish();
