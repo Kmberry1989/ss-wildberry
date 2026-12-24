@@ -273,7 +273,7 @@ function snapshotRest(model) {
   return rest;
 }
 
-function retargetClip(model, restPose, entry) {
+function retargetClip(model, restPose, entry, yawFix = 0) {
   const src = entry.scene;
   if (!entry.srcRest) {
     entry.srcRest = [];
@@ -322,7 +322,9 @@ function retargetClip(model, restPose, entry) {
       const srcBone = srcBones.get(p.srcNorm);
       const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
       const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
-      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      let desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      if (yawFix) desiredWorldQ = new THREE.Quaternion()
+        .setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawFix).multiply(desiredWorldQ);
       tgtWorldQ.set(p.norm, desiredWorldQ);
       const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
         ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
@@ -421,7 +423,10 @@ let RUN_ORDER = [CREW_RUN, 'running_elaine', 'sprint', CREW_JOG, 'jog', 'jog_ela
 let PIRATE_WALK_ORDER = [PIRATE_WALK, 'walk_formal', 'happy_walk'];
 let SKELETON_WALK_ORDER = [SKELETON_WALK, 'zombie_walk'];
 const ALIASES = {
-  idle: () => [IDLE_CLIP, 'idle_foldarms', 'talking', 'idle'],
+  // Elaine idle turns the whole body around looking about, so the crew
+  // read as not facing their direction (Kyle, Dec 24). Folded-arms idle
+  // keeps the body on the heading.
+  idle: () => ['idle_foldarms', 'talking', IDLE_CLIP, 'idle'],
   walk: () => WALK_ORDER,
   run: () => [...RUN_ORDER, ...WALK_ORDER],
   jog: () => ['jog', 'jog_gesture', 'jog_elaine', ...WALK_ORDER],
@@ -437,7 +442,7 @@ const ALIASES = {
   jumpLand: ['jump_land', 'idle'],
   roll: ['roll', 'jump_start', 'happy'],
   swimIdle: () => ['swim_idle', IDLE_CLIP, 'idle'],
-  swordIdle: () => [IDLE_CLIP, 'idle_foldarms', 'idle'],  // sword_idle reads arms-out/T-ish
+  swordIdle: () => ['idle_foldarms', IDLE_CLIP, 'idle'],  // sword_idle arms-out; Elaine idle turns away
   swordBlock: () => ['sword_block_idle', 'sword_block', 'sword_idle', IDLE_CLIP, 'idle'],
   blockImpact: () => ['sword_block_impact', 'hit_knockback', 'sword_block', IDLE_CLIP],
   swordWalk: () => ['sword_walk', ...WALK_ORDER],
@@ -551,7 +556,11 @@ class Character {
     this.wrap.quaternion.identity();
     this.wrap.scale.setScalar(1);
     this.wrap.updateMatrixWorld(true);
-    const clip = retargetClip(this.model, this.restPose, entry);
+    // Crew idle clips land facing opposite the heading (front to camera
+    // at heading PI while walk faces away); NPC idle is correct as-is.
+    const yawFix = this.crew && (name === 'idle_foldarms' || name === IDLE_CLIP)
+      ? Math.PI : 0;
+    const clip = retargetClip(this.model, this.restPose, entry, yawFix);
     this.wrap.position.copy(savedPos);
     this.wrap.quaternion.copy(savedQuat);
     this.wrap.scale.copy(savedScale);
@@ -590,9 +599,15 @@ class Character {
     this.current = next; this.currentName = name;
     return name;
   }
-  playNamed(name, { loop = true, fade = 0.15, timeScale = 1 } = {}) {
+  playNamed(name, { loop = true, fade = 0.15, timeScale = 1, restart = false } = {}) {
     const next = this.ensureAction(name);
     if (!next) return null;
+    // Patrol/retreat call this every frame with the same clip: resetting
+    // here froze the pirate at frame 0 while he slid along his route.
+    if (next === this.current && !restart) {
+      next.timeScale = timeScale;
+      return name;
+    }
     next.reset();
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     next.clampWhenFinished = !loop;
@@ -856,6 +871,7 @@ async function build() {
   for (const [key, file, h] of crewDefs) {
     const g = await loadAsset(file);
     const ch = new Character(cloneSkinned(g.scene), PLAYER_CLIPS, h);
+    ch.crew = true;
     scene.add(ch.wrap);
     attachWeapons(ch);
     players[key] = ch;
@@ -863,6 +879,7 @@ async function build() {
     try {
       const sg = await loadAsset('library/characters/players/skeleton_' + key + '.glb');
       const sk = new Character(cloneSkinned(sg.scene), PLAYER_CLIPS, h);
+      sk.crew = true;
       sk.wrap.visible = false;
       scene.add(sk.wrap);
       attachWeapons(sk);
@@ -1001,7 +1018,7 @@ function attack() {
   if (!P.sword) setSword(true);
   const name = comboClipFor(step, player);
   if (!name) return;
-  player.playNamed(name, { loop: false, fade: 0.08, timeScale: finisher ? 1.05 : 1.18 });
+  player.playNamed(name, { loop: false, fade: 0.08, restart: true, timeScale: finisher ? 1.05 : 1.18 });
   const dur = player.actions[name].getClip().duration / (finisher ? 1.05 : 1.18);
   P.lock = Math.min(Math.max(dur * 0.8, 0.34), finisher ? 1.5 : 1.05);
   P.lockKind = 'attack';
@@ -1110,7 +1127,7 @@ function makeDuel(name, normalCh, skeletonCh, home, kind) {
   return { name, normalCh, skeletonCh, ch: normalCh, home: home.clone(), kind,
     mode: kind === 'pirate' ? 'patrol' : 'idle', hp: 3, skeleton: false,
     wp: 0, pause: 0, attackCd: 1.6, strafeDir: 1, strafeT: 2, timer: 0,
-    strikeT: -1, heading: 0, seq: null };
+    strikeT: -1, heading: kind === 'edward' ? 2.2 : 0, seq: null };
 }
 function initDuels() {
   duels.length = 0;
@@ -1380,7 +1397,7 @@ function updateDuel(d, dt) {
         d.mode = 'strike'; d.timer = 0.85; d.strikeT = 0.28;
         const avail = ['library/great-sword/great_sword_attack','library/sword-and-shield/sword_and_shield_slash','library/sword-and-shield/sword_and_shield_slash_5','sword_dash'].filter(n => ch.canPlay(n));
         if (avail.length) ch.playNamed(avail[Math.floor(Math.random() * avail.length)],
-          { loop: false, fade: 0.08 });
+          { loop: false, fade: 0.08, restart: true });
         else ch.play('swordIdle', { fade: 0.1 });
       }
       break;
@@ -1461,7 +1478,7 @@ function updatePlayer(dt) {
     }
   }
   const locked = P.lock > 0 && P.lockKind !== 'dodge';
-  P.lockTarget = P.sword ? nearestDuel(10) : null;
+  P.lockTarget = P.sword ? nearestDuel(6.5) : null;  // engage range only; farther, face movement
 
   if (P.mode === 'swim') {
     P.swimT -= dt;
@@ -1480,15 +1497,17 @@ function updatePlayer(dt) {
     if (P.lockKind === 'dodge' && P.lock > 0) {
       speed = 7.2;
       P.pos.addScaledVector(P.rollDir, speed * dt);
-    } else if (P.sword && P.mode === 'ground' && !locked) {
-      // Sword drawn: lock-on-ish facing. Face the nearest duelist, else the
-      // camera forward; W advances, S backpedals, A/D strafe around.
+    } else if (P.sword && P.mode === 'ground' && !locked && (P.lockTarget || P.blocking)) {
+      // Sword drawn with a duelist in range (or blocking): lock-on facing.
+      // Face the target; W advances, S backpedals, A/D strafe around.
+      // No target: fall through to normal movement and face where you go
+      // (Kyle, Dec 24: players don't face their direction).
       let wantHeading;
       if (P.lockTarget) {
         const tp = P.lockTarget.ch.wrap.position;
         wantHeading = Math.atan2(tp.x - P.pos.x, tp.z - P.pos.z);
       } else {
-        wantHeading = Math.atan2(-Math.sin(cam.yaw), -Math.cos(cam.yaw));
+        wantHeading = P.heading;
       }
       let dh = wantHeading - P.heading;
       while (dh > Math.PI) dh -= Math.PI * 2;
@@ -1525,7 +1544,9 @@ function updatePlayer(dt) {
       while (d < -Math.PI) d += Math.PI * 2;
       P.heading += d * Math.min(dt * 10, 1);
       if (P.lockKind === 'emote') { P.lock = 0; P.lockKind = null; }
-      P.moveClip = running ? 'run' : (P.skeleton ? 'skeletonWalk' : 'walk');
+      P.moveClip = P.skeleton ? 'skeletonWalk'
+        : P.sword ? (running ? 'swordRun' : 'swordWalk')
+        : (running ? 'run' : 'walk');
     }
     // knockback impulse decay
     if (P.knock.lengthSq() > 0.001) {
@@ -1925,6 +1946,10 @@ window.__fr = {
       clipsLoaded: Object.keys(clipLib).length,
       actions: player ? Object.keys(player.actions) : [],
       pirateClip: pirate ? pirate.currentName : null,
+      clipTime: player && player.current ? +player.current.time.toFixed(2) : null,
+      pirateClipTime: pirate && pirate.current ? +pirate.current.time.toFixed(2) : null,
+      wrapRotY: player ? +player.wrap.rotation.y.toFixed(2) : null,
+      pirateWrapRotY: pirate ? +pirate.wrap.rotation.y.toFixed(2) : null,
       combat: window.__fr.combat.state(),
       camPos: camera.position.toArray().map(v => +v.toFixed(2)),
       camTarget: cam.target.toArray().map(v => +v.toFixed(2)),
