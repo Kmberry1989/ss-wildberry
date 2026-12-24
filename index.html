@@ -869,7 +869,8 @@ const ISLANDS = [
 const ISLAND_W = 27;      // island width in world units
 const DOCK_DIST = 24.5;
 const BOAT_SCALE = 1.45;  // ship reads big against the islands
-const FLOAT_Y = 3.6;      // island base floats just above the water
+const BOAT_LIFT = 0.9;    // Kyle Dec 24: bring the boat up, hull clear of the water
+const FLOAT_Y = 1.7;      // Kyle Dec 24: islands down, base just above the water, slight float
 
 const islandObjs = [];
 let boat, crew = {}, npcs = [];
@@ -1692,7 +1693,7 @@ function animate() {
     const bh = swellH(boat.position.x, boat.position.z);
     const bhF = swellH(boat.position.x + Math.sin(boat.rotation.y)*4, boat.position.z + Math.cos(boat.rotation.y)*4);
     const bhS = swellH(boat.position.x + Math.cos(boat.rotation.y)*3, boat.position.z - Math.sin(boat.rotation.y)*3);
-    boat.position.y = bh * 0.42 * wCur.amp + Math.sin(elapsed * 1.4) * 0.07;
+    boat.position.y = BOAT_LIFT + bh * 0.42 * wCur.amp + Math.sin(elapsed * 1.4) * 0.07;
     boat.rotation.z = Math.sin(elapsed * 1.1) * 0.02 * wCur.wind + (bhS - bh) * 0.05 * wCur.amp + (window.__wbBoatRock||0);
     boat.rotation.x = Math.cos(elapsed * 0.9) * 0.014 * wCur.wind + (bh - bhF) * 0.045 * wCur.amp;
     // cinematic chase camera while sailing: low side angle, island ahead
