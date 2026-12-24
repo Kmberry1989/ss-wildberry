@@ -22,12 +22,13 @@ const SKELETONS = [
 // animation, then get along (casual clips, facing front) just before
 // the transform into the dance.
 const ALIVE = {
-  'players/skeleton_vickie': ['players/player_vickie', 'assets/animations/clap.glb', 'assets/animations/library/gestures/standing_arguing.glb'],
-  'players/skeleton_kyle': ['players/player_kyle', 'assets/animations/library/mixamo-new/standing_thumbs_up.glb', 'assets/animations/library/gestures/angry_point.glb'],
-  'players/skeleton_rochelle': ['players/player_rochelle', 'assets/animations/wave.glb', 'assets/animations/library/gestures/annoyed_head_shake.glb'],
-  'npc/skeleton_edward': ['npc/edward', 'assets/animations/library/mixamo-new/quick_informal_bow.glb', 'assets/animations/library/gestures/yelling.glb'],
-  'npc/skeleton_pirate_1': ['npc/pirate_1', 'assets/animations/laugh.glb', 'assets/animations/library/gestures/angry.glb'],
-  'npc/skeleton_tribal': ['npc/tribal_1', 'assets/animations/library/mixamo-new/salute.glb', 'assets/animations/library/gestures/shaking_head_no.glb'],
+  // 4th: uncertain/lost ending clip; 5th: their own laugh (Kyle, Dec 24)
+  'players/skeleton_vickie': ['players/player_vickie', 'assets/animations/clap.glb', 'assets/animations/library/gestures/standing_arguing.glb', 'assets/animations/library/double-agent/looking_around.glb', 'assets/animations/library/elaines-quest-mixamo/laughing.glb'],
+  'players/skeleton_kyle': ['players/player_kyle', 'assets/animations/library/mixamo-new/standing_thumbs_up.glb', 'assets/animations/library/gestures/angry_point.glb', 'assets/animations/library/double-agent/shrugging.glb', 'assets/animations/laugh.glb'],
+  'players/skeleton_rochelle': ['players/player_rochelle', 'assets/animations/wave.glb', 'assets/animations/library/gestures/annoyed_head_shake.glb', 'assets/animations/library/gestures/surprised.glb', 'assets/animations/library/gestures/excited.glb'],
+  'npc/skeleton_edward': ['npc/edward', 'assets/animations/library/mixamo-new/quick_informal_bow.glb', 'assets/animations/library/gestures/yelling.glb', 'assets/animations/library/mixamo-new/looking_down.glb', 'assets/animations/library/gestures/silly_dancing.glb'],
+  'npc/skeleton_pirate_1': ['npc/pirate_1', 'assets/animations/laugh.glb', 'assets/animations/library/gestures/angry.glb', 'assets/animations/library/gestures/drunk_idle_variation.glb', 'assets/animations/library/elaines-quest/laugh.glb'],
+  'npc/skeleton_tribal': ['npc/tribal_1', 'assets/animations/library/mixamo-new/salute.glb', 'assets/animations/library/gestures/shaking_head_no.glb', 'assets/animations/library/double-agent/looking_around_2.glb', 'assets/animations/library/gestures/standing_cheering.glb'],
 };
 // Background dancers (Thriller page): file, x, height, seconds of phase
 // offset into each part. Kyle: no real delay, very slight at most, and
@@ -109,6 +110,8 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
           actor.alive = await loadForm(ALIVE[file][0], x, height, dz, offset);
           actor.alive.casualPath = ALIVE[file][1];
           actor.alive.arguePath = ALIVE[file][2];
+          actor.alive.endingPath = ALIVE[file][3];
+          actor.alive.laughPath = ALIVE[file][4];
           actor.alive.wrap.visible = false;
         }
         list.push(actor);
@@ -136,7 +139,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
       }
       if (aliveCast) for (const actor of list) {
         if (!actor.alive) continue;
-        for (const [key, path] of [['casual', actor.alive.casualPath], ['argue', actor.alive.arguePath]]) {
+        for (const [key, path] of [['casual', actor.alive.casualPath], ['argue', actor.alive.arguePath], ['ending', actor.alive.endingPath], ['laugh', actor.alive.laughPath]]) {
           if (!path) continue;
           const entry = await loadClip(path);
           const clip = entry && retargetClip(actor.alive.model, actor.alive.rest, entry);
@@ -429,7 +432,12 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         }
         if (onTransform) onTransform('alive');
         if (onEnding) onEnding();
-        list.forEach((actor, i) => playCasual(actor, i));
+        // Uncertain/lost first — what just happened? — then everyone
+        // laughs differently once it lands (Kyle, Dec 24).
+        list.forEach((actor, i) => playCasual(actor, i, 'ending'));
+        setTimeout(() => {
+          if (active && token === my) list.forEach((actor, i) => playCasual(actor, i, 'laugh'));
+        }, 4200);
         if (onPart) onPart({ name: 'alive_ending', label: 'Alive Ending', dur: endingSeconds, index: 5, total: 6, last: false });
         const endAt = performance.now() + endingSeconds * 1000;
         while (active && token === my && performance.now() < endAt)

@@ -725,15 +725,15 @@ function splash(x,z,power=1){
     splashPos.set([x+Math.cos(a)*r,-.45,z+Math.sin(a)*r],i*3);
     const sp=(.7+Math.random()*1.9)*power;
     splashVel.set([Math.cos(a)*sp,(3.4+Math.random()*3.6)*Math.sqrt(power),Math.sin(a)*sp],i*3);
-    splashLife[i]=.7+Math.random()*.55;}
+    splashLife[i]=.35+Math.random()*.3;}
   const ring=splashRings[ringCursor];ringCursor=(ringCursor+1)%splashRings.length;
   ring.position.x=x;ring.position.z=z;ring.scale.setScalar(.9*power);
-  ring.userData={life:1.3,max:1.3,grow:5.5*power};ring.visible=true;
+  ring.userData={life:.8,max:.8,grow:11*power};ring.visible=true;
 }
 function updateSplash(dt){
   for(let i=0;i<SPLASH_N;i++){
     if(splashLife[i]<=0)continue;
-    splashLife[i]-=dt;splashVel[i*3+1]-=dt*9.5;
+    splashLife[i]-=dt;splashVel[i*3+1]-=dt*26; // splash down fast (Kyle, Dec 24)
     splashPos[i*3]+=splashVel[i*3]*dt;
     splashPos[i*3+1]+=splashVel[i*3+1]*dt;
     splashPos[i*3+2]+=splashVel[i*3+2]*dt;
@@ -754,7 +754,7 @@ const spoutPts=new THREE.Points(spoutGeo,new THREE.PointsMaterial({color:0xeaf7f
 spoutPts.frustumCulled=false;scene.add(spoutPts);
 let spoutLife=0;
 function spout(x,y,z){
-  spoutLife=1.5;
+  spoutLife=.8;
   music.sfx('spout');
   for(let i=0;i<SPOUT_N;i++){
     spoutPos.set([x,y,z],i*3);
@@ -764,7 +764,7 @@ function updateSpout(dt){
   if(spoutLife<=0)return;
   spoutLife-=dt;
   for(let i=0;i<SPOUT_N;i++){
-    spoutVel[i*3+1]-=dt*6;
+    spoutVel[i*3+1]-=dt*16;
     spoutPos[i*3]+=spoutVel[i*3]*dt;
     spoutPos[i*3+1]+=spoutVel[i*3+1]*dt;
     spoutPos[i*3+2]+=spoutVel[i*3+2]*dt;}
@@ -790,7 +790,9 @@ async function loadAnimals(){
 }
 loadAnimals().catch(e=>console.error('animals',e));
 // one scheduled pass per kind; dir flips the crossing direction
-const ANIMAL_DUR={whale:6.5,dolphins:7,gulls:7.5,chatter:8};
+// Kyle, Dec 24: animals land/move ~3x faster — whale 6.5->2.2s,
+// dolphins 7->2.35s, Chatter's end swipe 8->2.4s across the stage.
+const ANIMAL_DUR={whale:2.2,dolphins:2.35,gulls:7.5,chatter:2.4};
 function triggerAnimal(kind,dir=1,opts={}){
   animals.active[kind]={t:0,dur:ANIMAL_DUR[kind],dir,splashed:new Set(),...opts};
   const list=kind==='whale'?[animals.whale]:kind==='chatter'?[animals.chatter]:animals[kind];
@@ -819,10 +821,10 @@ function updateAnimals(dt,t){
       w.holder.position.set(x,(-1.9+arc*3.7)*big,z);
       // nose (+Z) leads the travel, nose up while rising, down on the dive
       w.holder.rotation.set(-Math.cos(u*Math.PI)*.55,dir>0?Math.PI/2:-Math.PI/2,arc*.12,'YXZ');
-      const beat=Math.sin(t*1.5);
+      const beat=Math.sin(t*4.2);
       setBone(w,'spine_3',beat*.07,0,0);
-      setBone(w,'spine_4',Math.sin(t*1.5-.7)*.11,0,0);
-      setBone(w,'tail',-Math.sin(t*1.5-1.4)*.2,0,0);
+      setBone(w,'spine_4',Math.sin(t*4.2-1.2)*.11,0,0);
+      setBone(w,'tail',-Math.sin(t*4.2-2.4)*.2,0,0);
       setBone(w,'pectoral_l_1',0,0,-.25+Math.sin(t*1.1)*.12);
       setBone(w,'pectoral_r_1',0,0,.25-Math.sin(t*1.1)*.12);
       setBone(w,'pectoral_l_2',0,0,-.15);setBone(w,'pectoral_r_2',0,0,.15);
@@ -835,13 +837,13 @@ function updateAnimals(dt,t){
         // Finale: three arc in from each side, meeting behind the
         // dock and crossing to the opposite side (Kyle, Dec 24).
         const side=st.both?(i<3?1:-1):dir,slot=i%3;
-        const lu=Math.max(0,Math.min(1,u*1.25-slot*.11)),arc=Math.sin(lu*Math.PI);
+        const lu=Math.max(0,Math.min(1,u*1.18-slot*.055)),arc=Math.sin(lu*Math.PI);
         const x=side*(-12.5+25*lu),z=-10-slot*1.3-(side<0?.7:0);
         d.holder.visible=lu>0&&lu<1;
         d.holder.position.set(x,-1.6+arc*3.5,z);
         // nose (+Z) leads the travel, nose up while rising
         d.holder.rotation.set(-Math.cos(lu*Math.PI)*.8,side>0?Math.PI/2:-Math.PI/2,0,'YXZ');
-        const beat=Math.sin(t*7+d.phase)*.3;
+        const beat=Math.sin(t*16+d.phase)*.3;
         setBone(d,'spine_3',beat*.4,0,0);setBone(d,'spine_4',beat*.6,0,0);
         setBone(d,'tail',-beat,0,0);
         setBone(d,'pectoral_l',0,0,-.2);setBone(d,'pectoral_r',0,0,.2);
@@ -859,10 +861,14 @@ function updateAnimals(dt,t){
       });
     }else if(kind==='chatter'){
       const c=animals.chatter;
-      const x=dir*(-13+26*u),z=-5.2;
-      c.holder.position.set(x,2.95+Math.sin(u*Math.PI*3)*.45,z);
-      c.holder.rotation.set(Math.sin(t*2.2)*.06,dir>0?Math.PI/2:-Math.PI/2,dir*Math.sin(t*1.7)*.16);
-      flapBird(c,t,15,.95);
+      // End swipe (Kyle, Dec 24): Chatter reappears and swipes fast
+      // across the front of the stage, flickering the cast back to
+      // human as he passes (transform + screen flash land with him).
+      const x=dir*(-8.5+17*u),z=st.swipe?5.4:-5.2;
+      c.holder.scale.setScalar(st.swipe?1.65:1.25);
+      c.holder.position.set(x,(st.swipe?2.15:2.95)+Math.sin(u*Math.PI*3)*.35,z);
+      c.holder.rotation.set(Math.sin(t*2.2)*.06,dir>0?Math.PI/2:-Math.PI/2,dir*(st.swipe?.45:Math.sin(t*1.7)*.16));
+      flapBird(c,t,st.swipe?24:15,.95);
       setBone(c,'tail_1',.15+Math.sin(t*3.1)*.14,0,0);
       setBone(c,'tail_2',.15+Math.sin(t*3.1+.7)*.17,0,0);
     }
@@ -877,6 +883,7 @@ const ANIMAL_PLAN=[
   ['alive_intro',.03,'gulls',1,{far:true}],
   ['thriller_part_4',.74,'dolphins',1,{both:true}],
   ['thriller_part_4',.865,'whale',-1,{big:true}],
+  ['thriller_part_4',.935,'chatter',1,{swipe:true}], // swipes across, cast flickers human
 ];
 function animalState(){
   const pos=o=>o?{x:+o.holder.position.x.toFixed(2),y:+o.holder.position.y.toFixed(2),z:+o.holder.position.z.toFixed(2),visible:o.holder.visible}:null;
