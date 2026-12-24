@@ -19,6 +19,9 @@ button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);bo
 button.on{background:#b7791f;border-color:#e0a83c;color:#fff}
 .pickRow{display:grid;grid-template-columns:86px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px}
 .pickRow .catName{font-size:13px;font-weight:700}
+.numGrid{display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:5px;align-items:center;font-size:12px;font-weight:700}
+.numGrid input{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:7px;padding:7px 5px;font-size:12.5px}
+#selectedName{font-size:15px;font-weight:800;color:#e0a83c}
 select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 8px;font-size:13.5px;font-weight:700}
 .slider{display:grid;grid-template-columns:64px 1fr 52px;gap:8px;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px}
 input[type=range]{width:100%;accent-color:#e0a83c}
@@ -30,10 +33,20 @@ input[type=range]{width:100%;accent-color:#e0a83c}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="app">
- <div id="stage"><div id="now">Boat Lab<small>Standard Wildberry boat · drag to orbit</small></div><div id="loading">Rigging the boat…</div></div>
+ <div id="stage"><div id="now">Boat Lab<small>Click anything · W move · E rotate · R scale · drag empty sea to orbit</small></div><div id="loading">Rigging the boat…</div></div>
  <div id="panel">
-  <div><h1>Boat Lab</h1><p class="sub">Pick the parts, place the crew, copy the positions.</p></div>
-  <section><h2>Boat parts</h2><div id="parts"></div></section>
+  <div><h1>Boat Lab</h1><p class="sub">Click the hull, sail, flag, wheel, seat or crew, then drag the gizmo. W move, E rotate, R scale.</p></div>
+  <section><h2>Gizmo</h2><div id="selectedName">Nothing selected</div>
+   <div class="row" style="margin-top:7px" id="gizmoModes">
+    <button data-mode="translate" class="on">Move (W)</button><button data-mode="rotate">Rotate (E)</button><button data-mode="scale">Scale (R)</button></div>
+   <div class="row" style="margin-top:6px">
+    <button id="spaceBtn">Local</button><button id="snapBtn">Snap off</button><button id="resetSel">Reset selected</button></div>
+   <div class="numGrid" style="margin-top:9px"><span></span><span>X</span><span>Y</span><span>Z</span>
+    <span>Position</span><input id="num-px" type="number" step="0.05"><input id="num-py" type="number" step="0.05"><input id="num-pz" type="number" step="0.05">
+    <span>Rotation°</span><input id="num-rx" type="number" step="1"><input id="num-ry" type="number" step="1"><input id="num-rz" type="number" step="1">
+    <span>Scale</span><input id="num-sx" type="number" step="0.05"><input id="num-sy" type="number" step="0.05"><input id="num-sz" type="number" step="0.05"></div>
+  </section>
+  <section><h2>Boat parts — full catalog</h2><div id="parts"></div></section>
   <section><h2>Crew member</h2><div class="row" id="who"></div></section>
   <section><h2>Position</h2><div id="sliders"></div>
    <div class="row" style="margin-top:8px"><button id="resetOne">Reset member</button><button id="resetAll">Reset all</button></div></section>
@@ -48,6 +61,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -96,7 +110,7 @@ function forceOpaque(root) {
 const assetCache = {};
 async function loadAsset(file) {
   if (assetCache[file]) return assetCache[file];
-  const gltf = await loader.loadAsync('./assets/' + file);
+  const gltf = await loader.loadAsync('./assets/' + file.split('/').map(encodeURIComponent).join('/'));
   assetCache[file] = gltf;
   forceOpaque(gltf.scene);
   gltf.scene.updateMatrixWorld(true);
@@ -404,13 +418,33 @@ class Character {
     this.overlay(t);
   }
 }
-const CATALOG={
- hull:[{id:'a',name:'Hull A',file:'hull_a.glb'},{id:'b',name:'Hull B',file:'hull_b.glb'},{id:'c',name:'Hull C',file:'hull_c.glb'}],
- sail:[{id:'pirate',name:'Pirate Sail',file:'sail_pirate.glb'},{id:'a',name:'Sail A',file:'sail_a.glb'},{id:'b',name:'Sail B',file:'sail_b.glb'},{id:'c',name:'Sail C',file:'sail_c.glb'}],
- flag:[{id:'a',name:'Flag A',file:'flag_a.glb'},{id:'b',name:'Flag B',file:'flag_b.glb'},{id:'c',name:'Flag C',file:'flag_c.glb'},{id:'d',name:'Flag D',file:'flag_d.glb'}],
- wheel:[{id:'wooden',name:'Wooden Wheel',file:'wheel.glb'},{id:'brass',name:'Brass Wheel',file:'wheel_brass.glb'},{id:'pirate',name:'Pirate Wheel',file:'wheel_pirate.glb'},{id:'aqua',name:'Aqua Wheel',file:'wheel_aqua.glb'}],
- seat:[{id:'pirate',name:'Pirate Seat',file:'seat.glb'},{id:'cream',name:'Cream Seat',file:'seat_cream.glb'},{id:'teal',name:'Teal Seat',file:'seat_teal.glb'},{id:'royal',name:'Royal Seat',file:'seat_royal.glb'}]};
-const build={hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
+const STANDARD={
+ hull:[{id:'std-a',name:'Standard Hull A',file:'hull_a.glb'},{id:'std-b',name:'Standard Hull B',file:'hull_b.glb'},{id:'std-c',name:'Standard Hull C',file:'hull_c.glb'}],
+ sail:[{id:'std-pirate',name:'Standard Pirate Sail',file:'sail_pirate.glb'},{id:'std-a',name:'Standard Sail A',file:'sail_a.glb'},{id:'std-b',name:'Standard Sail B',file:'sail_b.glb'},{id:'std-c',name:'Standard Sail C',file:'sail_c.glb'}],
+ flag:[{id:'std-a',name:'Standard Flag A',file:'flag_a.glb'},{id:'std-b',name:'Standard Flag B',file:'flag_b.glb'},{id:'std-c',name:'Standard Flag C',file:'flag_c.glb'},{id:'std-d',name:'Standard Flag D',file:'flag_d.glb'}],
+ wheel:[{id:'std-wooden',name:'Standard Wooden Wheel',file:'wheel.glb'},{id:'std-brass',name:'Standard Brass Wheel',file:'wheel_brass.glb'},{id:'std-pirate',name:'Standard Pirate Wheel',file:'wheel_pirate.glb'},{id:'std-aqua',name:'Standard Aqua Wheel',file:'wheel_aqua.glb'}],
+ seat:[{id:'std-pirate',name:'Standard Pirate Seat',file:'seat.glb'},{id:'std-cream',name:'Standard Cream Seat',file:'seat_cream.glb'},{id:'std-teal',name:'Standard Teal Seat',file:'seat_teal.glb'},{id:'std-royal',name:'Standard Royal Seat',file:'seat_royal.glb'}]};
+const CATALOG=JSON.parse(JSON.stringify(STANDARD));
+const LIBRARY_DIRS={hull:'library/boats/hulls/',sail:'library/boats/sails/',flag:'library/boats/flags/',wheel:'library/steering-wheels/',seat:'library/seats/'};
+async function loadFullCatalog(){
+ try{
+  const m=await (await fetch('./assets/library/manifest.json')).json();
+  for(const f of m.files){
+   const rel=f.path.replace(/^assets\//,'');
+   for(const [cat,dir] of Object.entries(LIBRARY_DIRS)){
+    if(!rel.startsWith(dir))continue;
+    const base=rel.slice(dir.length);
+    if(base.includes('/'))continue; // seats/islands are islands, not seats
+    const pretty=base.replace(/\.glb$/i,'').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+    CATALOG[cat].push({id:'lib:'+rel,name:pretty,file:rel});
+   }
+  }
+  for(const cat of Object.keys(CATALOG))
+   CATALOG[cat].sort((a,b)=>a.id.startsWith('std')===b.id.startsWith('std')?a.name.localeCompare(b.name,undefined,{numeric:true}):a.id.startsWith('std')?-1:1);
+ }catch(e){console.warn('[wildberry] full catalog manifest failed',e);}
+ return Object.fromEntries(Object.entries(CATALOG).map(([k,v])=>[k,v.length]));
+}
+const build={hull:'std-a',sail:'std-pirate',flag:'std-a',wheel:'std-wooden',seat:'std-pirate'};
 const partObjs={hull:{},sail:{},flag:{},wheel:{},seat:{}};
 const boat=new THREE.Group(); boat.scale.setScalar(1.45); scene.add(boat);
 const CREW=[
@@ -420,6 +454,8 @@ const CREW=[
 let deckY=1.2, selected='mom';
 const state={}; CREW.forEach(c=>state[c.key]={...c.def});
 const chars={};
+let chestObj=null;
+const defaultTransforms={};
 const FIELDS=[['x','Left / right',-3,3,0.05],['y','Up / down',-1.5,2.5,0.05],['z','Front / back',-4.2,4.2,0.05],['rot','Turn °',-180,180,1],['scale','Scale',0.6,1.5,0.01]];
 function applyCrew(){
  for(const c of CREW){const s=state[c.key],ch=chars[c.key];if(!ch)continue;
@@ -428,10 +464,14 @@ function applyCrew(){
   ch.wrap.scale.setScalar(s.scale);ch.setBase();}
  updatePicks();
 }
+function fmtT(o){if(!o)return 'not loaded';
+ const r=o.rotation;return `pos ${o.position.x.toFixed(2)}, ${o.position.y.toFixed(2)}, ${o.position.z.toFixed(2)} · rot ${Math.round(r.x*180/Math.PI)}°, ${Math.round(r.y*180/Math.PI)}°, ${Math.round(r.z*180/Math.PI)}° · scale ${o.scale.x.toFixed(2)}, ${o.scale.y.toFixed(2)}, ${o.scale.z.toFixed(2)}`;}
+function partName(cat,id){const p=CATALOG[cat].find(x=>x.id===id);return p?`${p.name} (${p.file})`:id;}
 function picksText(){
- const lines=[`Boat: hull ${build.hull}, sail ${build.sail}, flag ${build.flag}, wheel ${build.wheel}, seat ${build.seat}`];
- for(const c of CREW){const s=state[c.key];
-  lines.push(`${c.label}: x ${s.x.toFixed(2)}, y ${s.y.toFixed(2)}, z ${s.z.toFixed(2)}, rot ${Math.round(s.rot)}°, scale ${s.scale.toFixed(2)}`);}
+ const lines=[];
+ for(const cat of Object.keys(CATALOG))lines.push(`${cat[0].toUpperCase()+cat.slice(1)}: ${partName(cat,build[cat])} · ${fmtT(partObjs[cat][build[cat]])}`);
+ for(const c of CREW)lines.push(`${c.label}: ${fmtT(chars[c.key]?.wrap)}`);
+ if(chestObj)lines.push(`Chest: ${fmtT(chestObj)}`);
  return lines.join('\n');
 }
 function updatePicks(){document.getElementById('picks').textContent=picksText();}
@@ -439,18 +479,15 @@ function buildPanel(){
  const parts=document.getElementById('parts');
  for(const [cat,list] of Object.entries(CATALOG)){
   const row=document.createElement('div');row.className='pickRow';
-  row.innerHTML=`<span class="catName">${cat[0].toUpperCase()+cat.slice(1)}</span>`;
+  row.innerHTML=`<span class="catName">${cat[0].toUpperCase()+cat.slice(1)} (${list.length})</span>`;
   const sel=document.createElement('select');sel.dataset.cat=cat;
   for(const p of list){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);}
   sel.value=build[cat];
-  sel.onchange=()=>{build[cat]=sel.value;
-   for(const [id,w] of Object.entries(partObjs[cat]))w.visible=id===sel.value;
-   if(cat==='hull')placeParts();
-   applyCrew();};
+  sel.onchange=()=>selectPart(cat,sel.value);
   row.appendChild(sel);parts.appendChild(row);}
  const who=document.getElementById('who');
  for(const c of CREW){const b=document.createElement('button');b.textContent=c.label;b.dataset.key=c.key;
-  b.onclick=()=>{selected=c.key;syncPanel();};who.appendChild(b);}
+  b.onclick=()=>{selected=c.key;syncPanel();if(chars[c.key])selectObject(chars[c.key].wrap);};who.appendChild(b);}
  const sl=document.getElementById('sliders');
  for(const [f,label,min,max,step] of FIELDS){
   const row=document.createElement('div');row.className='slider';
@@ -473,6 +510,117 @@ function syncPanel(){
  for(const [f] of FIELDS){const inp=document.querySelector(`input[data-field="${f}"]`);if(inp)inp.value=state[selected][f];}
  syncVals();updatePicks();
 }
+
+// ---------- gizmo selection ----------
+const gizmo=new TransformControls(camera,renderer.domElement);
+gizmo.setSize(0.95); gizmo.setSpace('local'); scene.add(gizmo);
+let selectedObj=null, selectedLabel='', snapOn=false;
+const selectable=[];
+function registerSelectable(obj,label,kind,key){
+ obj.userData.selectLabel=label; obj.userData.selectKind=kind; obj.userData.selectKey=key;
+ obj.traverse(o=>o.userData.selectRoot=obj);
+ if(!selectable.includes(obj))selectable.push(obj);
+}
+function syncNumeric(){
+ if(!selectedObj)return; const o=selectedObj;
+ const vals={px:o.position.x,py:o.position.y,pz:o.position.z,
+  rx:o.rotation.x*180/Math.PI,ry:o.rotation.y*180/Math.PI,rz:o.rotation.z*180/Math.PI,
+  sx:o.scale.x,sy:o.scale.y,sz:o.scale.z};
+ for(const [k,v] of Object.entries(vals)){const el=document.getElementById('num-'+k);
+  if(el&&document.activeElement!==el)el.value=(Math.round(v*100)/100);}
+}
+function syncCrewFromWrap(key){
+ const ch=chars[key]; if(!ch)return; const s=state[key],w=ch.wrap;
+ s.x=w.position.x; s.z=w.position.z; s.y=w.position.y-(deckY-0.75+0.043);
+ s.rot=w.rotation.y*180/Math.PI; s.scale=w.scale.x; ch.setBase();
+ if(selected===key)syncPanel();
+}
+function selectObject(obj,label){
+ selectedObj=obj; selectedLabel=label||obj?.userData.selectLabel||'';
+ document.getElementById('selectedName').textContent=selectedLabel||'Nothing selected';
+ if(obj){gizmo.attach(obj);
+  if(obj.userData.selectKind==='crew'){selected=obj.userData.selectKey;syncPanel();}
+ }else gizmo.detach();
+ syncNumeric(); updatePicks();
+}
+gizmo.addEventListener('dragging-changed',e=>{controls.enabled=!e.value;});
+gizmo.addEventListener('objectChange',()=>{
+ if(selectedObj?.userData.selectKind==='crew')syncCrewFromWrap(selectedObj.userData.selectKey);
+ syncNumeric(); updatePicks();
+});
+function setGizmoMode(mode){gizmo.setMode(mode);
+ document.querySelectorAll('#gizmoModes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));}
+document.querySelectorAll('#gizmoModes button').forEach(b=>b.onclick=()=>setGizmoMode(b.dataset.mode));
+document.getElementById('spaceBtn').onclick=e=>{
+ const next=gizmo.space==='local'?'world':'local'; gizmo.setSpace(next);
+ e.currentTarget.textContent=next[0].toUpperCase()+next.slice(1);};
+document.getElementById('snapBtn').onclick=e=>{
+ snapOn=!snapOn;
+ gizmo.translationSnap=snapOn?0.1:null;
+ gizmo.rotationSnap=snapOn?THREE.MathUtils.degToRad(15):null;
+ gizmo.scaleSnap=snapOn?0.05:null;
+ e.currentTarget.textContent=snapOn?'Snap on':'Snap off';
+ e.currentTarget.classList.toggle('on',snapOn);};
+document.getElementById('resetSel').onclick=()=>{
+ if(!selectedObj)return; const d=defaultTransforms[selectedObj.userData.selectKind+':'+selectedObj.userData.selectKey];
+ if(d){selectedObj.position.copy(d.position);selectedObj.rotation.copy(d.rotation);selectedObj.scale.copy(d.scale);}
+ if(selectedObj.userData.selectKind==='crew')syncCrewFromWrap(selectedObj.userData.selectKey);
+ syncNumeric();updatePicks();};
+for(const id of ['px','py','pz','rx','ry','rz','sx','sy','sz']){
+ document.getElementById('num-'+id).addEventListener('input',e=>{
+  if(!selectedObj)return; const v=parseFloat(e.target.value); if(!isFinite(v))return;
+  const o=selectedObj;
+  if(id[0]==='p')o.position[id[1]]=v;
+  else if(id[0]==='r')o.rotation[id[1]]=v*Math.PI/180;
+  else o.scale[id[1]]=Math.max(0.05,v);
+  if(o.userData.selectKind==='crew')syncCrewFromWrap(o.userData.selectKey);
+  updatePicks();
+ });}
+addEventListener('keydown',e=>{
+ if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
+ const k=e.key.toLowerCase();
+ if(k==='w')setGizmoMode('translate'); else if(k==='e')setGizmoMode('rotate');
+ else if(k==='r')setGizmoMode('scale');
+ else if(k==='q')document.getElementById('spaceBtn').click();
+});
+// click (not orbit drag) selects; gizmo handles win over picking
+const raycaster=new THREE.Raycaster(); let downAt=null;
+renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY,gizmo.axis];});
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!downAt||downAt[2]){downAt=null;return;}
+ const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]); downAt=null;
+ if(moved>6)return;
+ const r=renderer.domElement.getBoundingClientRect();
+ const ndc=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ raycaster.setFromCamera(ndc,camera);
+ const roots=selectable.filter(o=>o.visible);
+ const hits=raycaster.intersectObjects(roots,true);
+ for(const h of hits){const root=h.object.userData.selectRoot;
+  if(root&&root.visible){selectObject(root);return;}}
+});
+async function ensurePart(cat,id){
+ if(partObjs[cat][id])return partObjs[cat][id];
+ const part=CATALOG[cat].find(x=>x.id===id); if(!part)return null;
+ const g=await loadAsset(part.file);
+ if(cat==='sail'||cat==='flag')g.scene.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide;});
+ const norm={hull:[8,'z'],sail:[4.6,'y'],flag:[1.7,'x'],wheel:[1.25,'y'],seat:[1.05,'y']};
+ const wrap=normalize(g.scene,norm[cat][0],norm[cat][1]);
+ wrap.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ wrap.visible=false; partObjs[cat][id]=wrap; boat.add(wrap);
+ registerSelectable(wrap,`${cat[0].toUpperCase()+cat.slice(1)} — ${part.name}`,'part',cat);
+ return wrap;
+}
+async function selectPart(cat,id){
+ const prev=partObjs[cat][build[cat]];
+ const wrap=await ensurePart(cat,id); if(!wrap)return;
+ if(prev&&prev!==wrap){wrap.position.copy(prev.position);wrap.rotation.copy(prev.rotation);wrap.scale.copy(prev.scale);}
+ build[cat]=id;
+ const sel=document.querySelector(`select[data-cat="${cat}"]`); if(sel)sel.value=id;
+ for(const [pid,w] of Object.entries(partObjs[cat]))w.visible=pid===id;
+ if(cat==='hull')deckY=wrap.userData.size.y*0.58;
+ selectObject(wrap);
+}
+
 function placeParts(){
  deckY=partObjs.hull[build.hull]?partObjs.hull[build.hull].userData.size.y*0.58:1.2;
  const place={
@@ -484,35 +632,32 @@ function placeParts(){
    w.position.set(...place[cat](w));
    if(cat==='wheel')w.rotation.set(-0.18,0,0);
    if(cat==='seat')w.rotation.set(0,Math.PI,0);
-   w.visible=build[cat]===id;}
+   w.visible=build[cat]===id;
+   if(w.visible)defaultTransforms['part:'+cat]={position:w.position.clone(),rotation:w.rotation.clone(),scale:w.scale.clone()};}
 }
 async function buildBoat(){
- await Promise.all(['anim_idle.glb','chest.glb',...Object.values(CATALOG).flat().map(x=>x.file),...CREW.map(c=>c.file)].map(f=>loadAsset(f)));
+ await Promise.all(['anim_idle.glb','chest.glb',...Object.entries(build).map(([cat,id])=>CATALOG[cat].find(x=>x.id===id).file),...CREW.map(c=>c.file)].map(f=>loadAsset(f)));
  const idleG=await loadAsset('anim_idle.glb');
  const clips={idle:{scene:idleG.scene,clip:idleG.animations[0]}};
  const norm={hull:[8,'z'],sail:[4.6,'y'],flag:[1.7,'x'],wheel:[1.25,'y'],seat:[1.05,'y']};
- for(const [cat,list] of Object.entries(CATALOG))
-  for(const part of list){
-   const g=await loadAsset(part.file);
-   if(cat==='sail'||cat==='flag')g.scene.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide;});
-   const wrap=normalize(g.scene,norm[cat][0],norm[cat][1]);
-   wrap.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-   partObjs[cat][part.id]=wrap;boat.add(wrap);}
+ for(const cat of Object.keys(CATALOG))await ensurePart(cat,build[cat]);
  placeParts();
  const chestG=await loadAsset('chest.glb');
  const chest=normalize(chestG.scene,0.85,'x');
- chest.position.set(-0.8,deckY-0.75,2.75);chest.rotation.y=0.5;boat.add(chest);
+ chest.position.set(-0.8,deckY-0.75,2.75);chest.rotation.y=0.5;boat.add(chest);chestObj=chest;registerSelectable(chest,'Chest','chest','chest');defaultTransforms['chest:chest']={position:chest.position.clone(),rotation:chest.rotation.clone(),scale:chest.scale.clone()};
  for(const [i,c] of CREW.entries()){
   const g=await loadAsset(c.file);
   const ch=new Character(g.scene,clips,1.72,{role:c.role,phase:i*1.3,timeOffset:i*0.7});
-  ch.wrap.visible=false;boat.add(ch.wrap);chars[c.key]=ch;ch.setBase();}
+  ch.wrap.visible=false;boat.add(ch.wrap);chars[c.key]=ch;ch.setBase();registerSelectable(ch.wrap,c.label,'crew',c.key);}
  applyCrew();
- for(const c of CREW)chars[c.key].wrap.visible=true;
+ for(const c of CREW){chars[c.key].wrap.visible=true;const w=chars[c.key].wrap;
+  defaultTransforms['crew:'+c.key]={position:w.position.clone(),rotation:w.rotation.clone(),scale:w.scale.clone()};}
+ selectObject(partObjs.sail[build.sail]);
  document.getElementById('loading').remove();
- window.__boatLab={build,state,chars,partObjs,boat,select:k=>{selected=k;syncPanel();},picksText};
+ window.__boatLab={build,state,chars,partObjs,boat,CATALOG,gizmo,selectObject,selectPart,setGizmoMode,get selectedObj(){return selectedObj;},select:k=>{selected=k;syncPanel();},picksText};
 }
-buildPanel();resize();
-buildBoat().catch(e=>{console.error(e);document.getElementById('loading').textContent='Could not rig the boat.';});
+loadFullCatalog().then(counts=>{window.__catalogCounts=counts;buildPanel();resize();
+buildBoat().catch(e=>{console.error(e);document.getElementById('loading').textContent='Could not rig the boat.';});});
 const clock=new THREE.Clock();let t=0;
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);t+=dt;
  boat.position.y=Math.sin(t*0.8)*0.07;boat.rotation.z=Math.sin(t*0.6)*0.012;
