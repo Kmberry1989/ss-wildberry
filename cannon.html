@@ -596,13 +596,12 @@ skyDome.position.z=-30;scene.add(skyDome);
 const ENVS={
  lava:{name:'Lava Lump',island:'assets/island-lava-lump.glb',top:0x5a4a7a,mid:0xf2a65a,bot:0xffd9a0,sea:0x3a6ea8,deck:0x7a4a35,hull:0x6e2430,cloud:0xf7c8a0,sun:0xffb066,sunI:3.1,hemi:0xffd9b0,rim:0xff8a4d,props:'ember'},
  skullbone:{name:'Skullbone Bay',island:'assets/island-skullbone-bay.glb',top:0x3d5a80,mid:0x98c1d9,bot:0xe0fbfc,sea:0x2a7a9e,deck:0x8a6a4d,hull:0x4a3a5a,cloud:0xdfe9f2,sun:0xfff0d0,sunI:2.7,hemi:0xdcecf5,rim:0xbcd6ee,props:'bones'},
- balloon:{name:"Edward's Balloon",island:'assets/island-skullbone-bay.glb',top:0x4aa3df,mid:0xa8ddf0,bot:0xfff3d6,sea:0x35a0c0,deck:0xa8794d,hull:0xb03a4a,cloud:0xffffff,sun:0xfff6da,sunI:3.2,hemi:0xeaf6ff,rim:0xffe0b3,props:'pennants'},
  castleberry:{name:'Castleberry Cove',island:'assets/island-castleberry-cove.glb',top:0x5fb8dd,mid:0xbfe8f2,bot:0xfdf3d8,sea:0x2e9db8,deck:0x9a6b43,hull:0x8e2f3c,cloud:0xffffff,sun:0xfff0d0,sunI:3.0,hemi:0xeaf6ff,rim:0xffe0b3,props:'flags'},
  sandy:{name:'Sandy Steps Isle',island:'assets/island-sandy-steps-isle.glb',top:0x63c7e8,mid:0xc4ecf5,bot:0xfff0c8,sea:0x38b8c8,deck:0xb08a58,hull:0xc06038,cloud:0xfffaf0,sun:0xfff6da,sunI:3.3,hemi:0xfff4e0,rim:0xffd9a0,props:'shells'},
  bigleaf:{name:'Bigleaf Bluff',island:'assets/island-bigleaf-bluff.glb',top:0x4fb286,mid:0xb8e6c8,bot:0xf2f8d8,sea:0x2a9e8e,deck:0x7a5a38,hull:0x3e6e46,cloud:0xf4fff4,sun:0xfff0c8,sunI:3.0,hemi:0xe4f5dc,rim:0xc8e6a0,props:'leaves'},
  gemshine:{name:'Gemshine Cay',island:'assets/island-gemshine-cay.glb',top:0x7a5fc0,mid:0xc8b8f0,bot:0xffe8f4,sea:0x4a7ec2,deck:0x8a6a58,hull:0x5a3a8e,cloud:0xf4ecff,sun:0xffe8ff,sunI:3.0,hemi:0xeadcff,rim:0xd8b8ff,props:'crystals'},
  snowcap:{name:'Snowcap Nook',island:'assets/island-snowcap-nook.glb',top:0x8fc8e8,mid:0xd8eef8,bot:0xffffff,sea:0x5aa8c8,deck:0xa8b8c0,hull:0x3a6e8e,cloud:0xffffff,sun:0xffffff,sunI:3.1,hemi:0xf0f8ff,rim:0xc8e4ff,props:'snow'}};
-const ENV_ORDER=['lava','skullbone','balloon','castleberry','sandy','bigleaf','gemshine','snowcap'];
+const ENV_ORDER=['lava','skullbone','castleberry','sandy','bigleaf','gemshine','snowcap'];
 let envTarget=null,envName='lava';
 const envProps=new THREE.Group();scene.add(envProps);
 function buildEnvProps(kind){
@@ -617,9 +616,6 @@ function buildEnvProps(kind){
         new THREE.MeshStandardMaterial({color:0xff7a2a,emissive:0xff5500,emissiveIntensity:1.6})),x,y+1.02,z);}
     else if(kind==='bones'){const b=add(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1.25,7),mat(0xf2ead8)),x,y+.45,z);
       b.rotation.z=side*.7;add(new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),mat(0xf2ead8)),x,y+.95,z);}
-    else if(kind==='pennants'){const cols=[0xd63a4e,0xe8a81c,0x1f8fa8,0x4da653];
-      const t=add(new THREE.Mesh(new THREE.ConeGeometry(.34,.8,3),mat(cols[i])),x,TOPY-.4-i*.55,-4.5);
-      t.rotation.x=Math.PI;t.scale.z=.18;}
     else if(kind==='flags'){const pole=add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.7,6),mat(0x7a5233)),x,y+.8,z);
       const f=add(new THREE.Mesh(new THREE.BoxGeometry(.72,.42,.04),mat(i%2?0xd63a4e:0xe8a81c)),x+side*.38,y+1.42,z);}
     else if(kind==='shells'){const sh=add(new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),mat(i%2?0xffc8d8:0xfff0d8)),x,y+.12,z);
