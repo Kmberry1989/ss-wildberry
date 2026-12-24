@@ -24,37 +24,10 @@ const BACKGROUND = [
   ['npc/skeleton_tribal', 2.55, 1.70, 0.06],
 ];
 
-// Simulated root travel: the converted clips are in-place (hips XZ was
-// stripped), so the wrapper steps forward/sideways/back in short beat-length
-// pulses with holds between, returning to formation before each part ends.
-// Waypoints: [fraction of part, sideways x, forward z] (forward = +z, to camera).
-const TRAVEL = {
-  thriller_idle:  [[0,0,0],[.30,.14,.10],[.58,-.14,.10],[.82,0,0]],
-  thriller_part_1:[[0,0,0],[.14,0,.48],[.32,.38,.48],[.50,.38,0],[.68,-.38,0],[.84,0,0]],
-  thriller_part_2:[[0,0,0],[.16,-.42,.12],[.34,-.42,.52],[.52,.42,.52],[.70,.42,0],[.86,0,0]],
-  thriller_part_3:[[0,0,0],[.15,0,.58],[.33,-.36,.58],[.51,-.36,.05],[.69,.36,.05],[.85,0,0]],
-  thriller_part_4:[[0,0,0],[.14,.40,.15],[.30,.40,.60],[.46,-.40,.60],[.62,-.40,.10],[.78,0,0]],
-};
-const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-// Two half-steps with a hold between, so travel reads as steps, not sliding.
-function stepped(u) {
-  if (u <= 0) return 0; if (u >= 1) return 1;
-  if (u < .38) return .5 * smooth01(u / .38);
-  if (u < .62) return .5;
-  return .5 + .5 * smooth01((u - .62) / .38);
-}
-function travelOffset(name, t, dur) {
-  const pts = TRAVEL[name]; if (!pts || !dur) return [0, 0];
-  const f = Math.max(0, Math.min(1, t / dur));
-  let i = 0; while (i + 1 < pts.length && f >= pts[i + 1][0]) i++;
-  if (i === 0) return [pts[0][1], pts[0][2]];
-  const [f1, x1, z1] = pts[i], [f0, x0, z0] = pts[i - 1];
-  // Move in a ~1s stepped pulse starting at the waypoint, then hold.
-  const u = stepped((f - f1) * dur / 1.0);
-  return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u];
-}
+// Dancers stay in place (Kyle, Dec 24): the simulated root-travel
+// stepping was removed — wrappers never leave their formation spots.
 
-export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false, travel = false }) {
+export function createThriller({ THREE, loader, scene, retargetClip, snapshotRest, normalize, forceOpaque, loadClip, clipPath = n => 'assets/animations/library/thriller/' + n + '.glb', z = 0.6, y = 0, heightScale = 1, spread = 1.7, banner: showBanner = true, background = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -219,16 +192,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
 
   function update(dt) {
     if (!active || !actors) return;
-    for (const a of actors) {
-      a.mixer.update(dt);
-      if (travel && a.active && a.part) {
-        // Back row steps with the main three: barely delayed, near-full size.
-        const delay = a.offset ? .04 : 0, amp = a.offset ? .9 : 1;
-        const t = Math.max(0, a.active.time / (a.active.timeScale || 1) - delay);
-        const [ox, oz] = travelOffset(a.part, t, a.partDur);
-        a.wrap.position.set(a.home.x + ox * amp, a.home.y, a.home.z + oz * amp);
-      }
-    }
+    for (const a of actors) a.mixer.update(dt);
   }
 
   // Show the crew frozen in the opening Thriller Idle pose, waiting to

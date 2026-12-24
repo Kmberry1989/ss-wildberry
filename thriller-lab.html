@@ -335,7 +335,7 @@ async function loadClip(file){
   clipCache[file]=entry;return entry;
 }
 
-const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35,banner:false,background:true,travel:true});
+const thriller=createThriller({THREE,loader,scene,retargetClip,snapshotRest,normalize,forceOpaque,loadClip,z:.35,banner:false,background:true});
 const music=createThrillerMusic();
 // ---------- camera director: cuts between everybody and the main three ----------
 // Main row Mom -1.7 / Son 0 / Bonus Daughter 1.7 at z .35; background
