@@ -415,7 +415,7 @@ class Character {
   }
 }
 const STANDARD={
- hull:[{id:'std-a',name:'Standard Hull A',file:'hull_a.glb'},{id:'std-b',name:'Standard Hull B',file:'hull_b.glb'},{id:'std-c',name:'Standard Hull C',file:'hull_c.glb'}],
+ hull:[{id:'std-default',name:'S.S. Wildberry (Default)',file:'boat-default.glb'},{id:'std-a',name:'Standard Hull A',file:'hull_a.glb'},{id:'std-b',name:'Standard Hull B',file:'hull_b.glb'},{id:'std-c',name:'Standard Hull C',file:'hull_c.glb'}],
  sail:[{id:'std-pirate',name:'Standard Pirate Sail',file:'sail_pirate.glb'},{id:'std-a',name:'Standard Sail A',file:'sail_a.glb'},{id:'std-b',name:'Standard Sail B',file:'sail_b.glb'},{id:'std-c',name:'Standard Sail C',file:'sail_c.glb'}],
  flag:[{id:'std-a',name:'Standard Flag A',file:'flag_a.glb'},{id:'std-b',name:'Standard Flag B',file:'flag_b.glb'},{id:'std-c',name:'Standard Flag C',file:'flag_c.glb'},{id:'std-d',name:'Standard Flag D',file:'flag_d.glb'}],
  wheel:[{id:'std-wooden',name:'Standard Wooden Wheel',file:'wheel.glb'},{id:'std-brass',name:'Standard Brass Wheel',file:'wheel_brass.glb'},{id:'std-pirate',name:'Standard Pirate Wheel',file:'wheel_pirate.glb'},{id:'std-aqua',name:'Standard Aqua Wheel',file:'wheel_aqua.glb'}],
@@ -440,7 +440,7 @@ async function loadFullCatalog(){
  }catch(e){console.warn('[wildberry] full catalog manifest failed',e);}
  return Object.fromEntries(Object.entries(CATALOG).map(([k,v])=>[k,v.length]));
 }
-const build={hull:'std-a',sail:'std-pirate',flag:'std-a',wheel:'std-wooden',seat:'std-pirate'};
+const build={hull:'std-default',sail:'std-pirate',flag:'std-a',wheel:'std-wooden',seat:'std-pirate'};
 const partObjs={hull:{},sail:{},flag:{},wheel:{},seat:{}};
 const boat=new THREE.Group(); boat.scale.setScalar(1.45); scene.add(boat);
 const CREW=[
@@ -458,6 +458,15 @@ const SOCKETS=[['Mast','sail'],['FlagTop','flag'],['Wheel','wheel'],['Seat','sea
  ['CrewMom','mom'],['CrewSon','son'],['CrewBonusDaughter','bonus'],['Chest','chest']];
 const socketSets={}, socketObjs={};
 function defaultSockets(){
+ if(build.hull==='std-default')return {
+  Mast:{pos:[0,2.6,0.55],rot:[0,0,0],scale:[1,1,1]},
+  FlagTop:{pos:[0,8.6,0.55],rot:[0,0,0],scale:[1,1,1]},
+  Wheel:{pos:[0,1.45,-2.55],rot:[-10,0,0],scale:[1,1,1]},
+  Seat:{pos:[1.15,1.45,-2.7],rot:[0,180,0],scale:[1,1,1]},
+  CrewMom:{pos:[-1.1,2.68,-0.75],rot:[0,32,0],scale:[1,1,1]},
+  CrewSon:{pos:[0,2.68,-2.15],rot:[0,0,0],scale:[1,1,1]},
+  CrewBonusDaughter:{pos:[1.1,2.68,-0.75],rot:[0,-32,0],scale:[1,1,1]},
+  Chest:{pos:[-0.85,1.6,2.95],rot:[0,29,0],scale:[1,1,1]}};
  const crewSock=c=>({pos:[c.def.x,deckY-0.75+c.def.y+0.043,c.def.z],rot:[0,c.def.rot,0],scale:[c.def.scale,c.def.scale,c.def.scale]});
  return {
   Mast:{pos:[0,deckY-0.9,1.15],rot:[0,0,0],scale:[1,1,1]},
@@ -516,7 +525,7 @@ function makeSocketMarkers(){
  }
 }
 const PRESETS={
- standard:{hull:'std-a',sail:'std-pirate',flag:'std-a',wheel:'std-wooden',seat:'std-pirate',crew:'normal'},
+ standard:{hull:'std-default',sail:'std-pirate',flag:'std-a',wheel:'std-wooden',seat:'std-pirate',crew:'normal'},
  pirate:{hull:'std-b',sail:'std-pirate',flag:'std-b',wheel:'std-pirate',seat:'std-pirate',crew:'normal'},
  cozy:{hull:'std-c',sail:'std-a',flag:'std-c',wheel:'std-aqua',seat:'std-cream',crew:'normal'},
  skeleton:{hull:'std-b',sail:'std-pirate',flag:'std-d',wheel:'std-pirate',seat:'std-royal',crew:'skeleton'}};
@@ -700,7 +709,8 @@ async function ensurePart(cat,id){
  const g=await loadAsset(part.file);
  if(cat==='sail'||cat==='flag')g.scene.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide;});
  const norm={hull:[8,'z'],sail:[4.6,'y'],flag:[1.7,'x'],wheel:[1.25,'y'],seat:[1.05,'y']};
- const wrap=normalize(g.scene,norm[cat][0],norm[cat][1]);
+ const n=(cat==='hull'&&id==='std-default')?[8,'x']:norm[cat];
+ const wrap=normalize(g.scene,n[0],n[1]);
  wrap.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  wrap.visible=false; partObjs[cat][id]=wrap; boat.add(wrap);
  registerSelectable(wrap,`${cat[0].toUpperCase()+cat.slice(1)} — ${part.name}`,'part',cat);
@@ -711,19 +721,30 @@ async function selectPart(cat,id){
  build[cat]=id;
  const sel=document.querySelector(`select[data-cat="${cat}"]`); if(sel)sel.value=id;
  for(const [pid,w] of Object.entries(partObjs[cat]))w.visible=pid===id;
- if(cat==='hull'){deckY=wrap.userData.size.y*0.58;
-  wrap.position.set(0,-wrap.userData.size.y*0.42,0);wrap.rotation.set(0,0,0);wrap.scale.set(1,1,1);
+ if(cat==='hull'){
+  if(id==='std-default'){deckY=2.2;wrap.position.set(0,-1.35,0);wrap.rotation.set(0,-Math.PI/2,0);}
+  else{deckY=wrap.userData.size.y*0.58;wrap.position.set(0,-wrap.userData.size.y*0.42,0);wrap.rotation.set(0,0,0);}
+  wrap.scale.set(1,1,1);
   ensureSocketSet(id);}
+ refreshPartVisibility();
  applySockets();
  selectObject(wrap);
 }
 
+function refreshPartVisibility(){
+ const complete=build.hull==='std-default';
+ for(const cat of ['sail','flag','wheel','seat'])
+  for(const [id,w] of Object.entries(partObjs[cat]))w.visible=!complete&&build[cat]===id;
+}
 function placeParts(){
  const hull=partObjs.hull[build.hull];
- deckY=hull?hull.userData.size.y*0.58:1.2;
- if(hull){hull.position.set(0,-hull.userData.size.y*0.42,0);hull.visible=true;}
+ if(build.hull==='std-default'){deckY=2.2;
+  if(hull){hull.position.set(0,-1.35,0);hull.rotation.set(0,-Math.PI/2,0);hull.visible=true;}}
+ else{deckY=hull?hull.userData.size.y*0.58:1.2;
+  if(hull){hull.position.set(0,-hull.userData.size.y*0.42,0);hull.rotation.set(0,0,0);hull.visible=true;}}
  for(const cat of Object.keys(CATALOG))
   for(const [id,w] of Object.entries(partObjs[cat]))w.visible=build[cat]===id;
+ refreshPartVisibility();
  ensureSocketSet(build.hull); applySockets();
 }
 async function buildBoat(){

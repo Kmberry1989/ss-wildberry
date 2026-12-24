@@ -874,9 +874,10 @@ const FLOAT_Y = 3.6;      // island base floats just above the water
 const islandObjs = [];
 let boat, crew = {}, npcs = [];
 let creatures = null, updateCreatures = null;
-let hulls = {}, currentHull = 'a';
+let hulls = {}, currentHull = 'default';
+let boatChest = null, boatChatter = null;
 const CATALOG = {
-  hull:[{id:'a',name:'Hull A',file:'hull_a.glb',price:0},{id:'b',name:'Hull B',file:'hull_b.glb',price:75},{id:'c',name:'Hull C',file:'hull_c.glb',price:125}],
+  hull:[{id:'default',name:'S.S. Wildberry',file:'boat-default.glb',price:0},{id:'a',name:'Hull A',file:'hull_a.glb',price:0},{id:'b',name:'Hull B',file:'hull_b.glb',price:75},{id:'c',name:'Hull C',file:'hull_c.glb',price:125}],
   sail:[{id:'pirate',name:'Pirate Sail',file:'sail_pirate.glb',price:0},{id:'a',name:'Sail A',file:'sail_a.glb',price:25},{id:'b',name:'Sail B',file:'sail_b.glb',price:50},{id:'c',name:'Sail C',file:'sail_c.glb',price:75}],
   flag:[{id:'a',name:'Flag A',file:'flag_a.glb',price:0},{id:'b',name:'Flag B',file:'flag_b.glb',price:25},{id:'c',name:'Flag C',file:'flag_c.glb',price:50},{id:'d',name:'Flag D',file:'flag_d.glb',price:75}],
   wheel:[{id:'wooden',name:'Wooden Wheel',file:'wheel.glb',price:0},{id:'brass',name:'Brass Wheel',file:'wheel_brass.glb',price:50},{id:'pirate',name:'Pirate Wheel',file:'wheel_pirate.glb',price:75},{id:'aqua',name:'Aqua Wheel',file:'wheel_aqua.glb',price:100}],
@@ -884,7 +885,7 @@ const CATALOG = {
 };
 window.WB_CATALOG = CATALOG;
 let partObjs = {hull:{},sail:{},flag:{},wheel:{},seat:{}};
-let boatBuild = {hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
+let boatBuild = {hull:'default',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
 let sailing = null, currentIsland = ISLANDS[0];
 const banner = document.getElementById('banner');
 let bannerTimer = 0;
@@ -985,6 +986,9 @@ async function build() {
   scene.add(boat);
   const partPlace = {
     hull:  {norm:[8,'z'],    pos:h=>[0,-h.userData.size.y*0.42,0]},
+    // Kyle's complete default boat: bow +X in the file, rotate bow to +Z,
+    // length 8, waterline ~1.35 above the keel
+    hullDefault: {norm:[8,'x'], pos:()=>[0,-1.35,0], rot:[0,-Math.PI/2,0]},
     sail:  {norm:[4.6,'y'],  pos:()=>[0,deckYref()-0.9,1.15], dbl:true},
     flag:  {norm:[1.7,'x'],  pos:()=>[0.35,deckYref()+3.1,1.15], dbl:true},
     wheel: {norm:[1.25,'y'], pos:()=>[ -0.55,deckYref()-0.75,-2.85], rot:[-0.18,0,0]},
@@ -995,7 +999,8 @@ async function build() {
     for (const part of parts) {
       const g = await loadAsset(part.file);
       if (partPlace[cat].dbl) g.scene.traverse(o=>{ if(o.isMesh) o.material.side=THREE.DoubleSide; });
-      const wrap = normalize(g.scene, partPlace[cat].norm[0], partPlace[cat].norm[1]);
+      const place = (cat === 'hull' && part.id === 'default') ? partPlace.hullDefault : partPlace[cat];
+      const wrap = normalize(g.scene, place.norm[0], place.norm[1]);
       partObjs[cat][part.id] = wrap;
       boat.add(wrap);
     }
@@ -1004,17 +1009,19 @@ async function build() {
   const deckY = deckYref();
   for (const cat of Object.keys(CATALOG)) {
     for (const [id, wrap] of Object.entries(partObjs[cat])) {
-      wrap.position.set(...partPlace[cat].pos(wrap));
-      if (partPlace[cat].rot) wrap.rotation.set(...partPlace[cat].rot);
+      const place = (cat === 'hull' && id === 'default') ? partPlace.hullDefault : partPlace[cat];
+      wrap.position.set(...place.pos(wrap));
+      if (place.rot) wrap.rotation.set(...place.rot);
       wrap.visible = boatBuild[cat] === id;
     }
   }
+  refreshPartVisibility();
 
   const chestG = await loadAsset('chest.glb');
   const chest = normalize(chestG.scene, 0.85, 'x');
   chest.position.set(-0.8, deckY - 0.75, 2.75);
   chest.rotation.y = 0.5;
-  boat.add(chest);
+  boat.add(chest); boatChest = chest;
 
   // crew aboard
   const crewDefs = [
@@ -1097,7 +1104,7 @@ async function build() {
   const chatter = makeCreature('captain_chatter', 0.9, 0.5);
   chatter.holder.position.set(-1.28, deckY - 0.28, -3.42);
   chatter.holder.rotation.y = 0.35;
-  boat.add(chatter.holder);
+  boat.add(chatter.holder); boatChatter = chatter;
   let chatterFlutter = 0, chatterCardWasOpen = false;
   window.__wbChatterFlutter = () => { chatterFlutter = 1.8; };
 
@@ -1276,7 +1283,7 @@ async function build() {
       chatterFlutter = Math.max(0, chatterFlutter - dt);
       const excite = chatterFlutter > 0 ? Math.min(chatterFlutter, 1) : 0;
       const hop = excite * Math.abs(Math.sin(t * 9)) * 0.16;
-      chatter.holder.position.y = deckY - 0.28 + hop + Math.sin(t * 2.2) * 0.015;
+      chatter.holder.position.y = (boatBuild.hull === 'default' ? 2.1 : deckY - 0.28) + hop + Math.sin(t * 2.2) * 0.015;
       chatter.holder.rotation.y = 0.35 + Math.sin(t * 0.55) * 0.4 + excite * Math.sin(t * 7) * 0.25;
       const a = 0.08 + excite * (0.55 + Math.sin(t * 16) * 0.45);
       setRot(chatter, 'wing_l_1', 0, 0, -a); setRot(chatter, 'wing_r_1', 0, 0, a);
@@ -1452,6 +1459,7 @@ async function build() {
     setRot(monkey, 'spine', mMove ? 0.14 : Math.sin(t * 1.6) * 0.05, 0, 0);
   };
 
+  applyBoatLayout();
   // start docked at Castleberry Cove, facing the island
   const start = dockPoint(currentIsland, new THREE.Vector3(64, 0, 58));
   boat.position.copy(start);
@@ -1547,11 +1555,40 @@ function arrive(island) {
 }
 
 // ---------- hull switcher ----------
+// The default boat is complete (sail/flag/cabin built in): hide loose parts
+// while it is equipped, and fit crew/chest/Chatter to its deck.
+function refreshPartVisibility() {
+  const complete = boatBuild.hull === 'default';
+  for (const cat of ['sail','flag','wheel','seat'])
+    for (const [k, o] of Object.entries(partObjs[cat]))
+      o.visible = !complete && boatBuild[cat] === k;
+}
+function applyBoatLayout() {
+  refreshPartVisibility();
+  if (!crew.kyle) return;
+  if (boatBuild.hull === 'default') {
+    // deck inside the red rim, cabin amidships, mast just forward of cabin
+    crew.kyle.wrap.position.set(0, 2.68, -2.15);      // cabin roof aft, steering
+    crew.vickie.wrap.position.set(-1.1, 2.68, -0.75);
+    crew.rochelle.wrap.position.set(1.1, 2.68, -0.75);
+    if (boatChest) boatChest.position.set(-0.85, 1.6, 2.95);
+    if (boatChatter) boatChatter.holder.position.set(-1.5, 2.1, -3.4);
+  } else {
+    const dy = partObjs.hull.a ? partObjs.hull.a.userData.size.y * 0.58 : 1.2;
+    crew.kyle.wrap.position.set(-0.15, dy - 0.75, -3.3);
+    crew.vickie.wrap.position.set(-1.25, dy - 0.75, 0.35);
+    crew.rochelle.wrap.position.set(1.25, dy - 0.75, 0.35);
+    if (boatChest) boatChest.position.set(-0.8, dy - 0.75, 2.75);
+    if (boatChatter) boatChatter.holder.position.set(-1.28, dy - 0.28, -3.42);
+  }
+  for (const ch of Object.values(crew)) ch.setBase();
+}
 function setPart(cat, id) {
   if (!partObjs[cat] || !partObjs[cat][id]) return false;
   boatBuild[cat] = id;
   for (const [k, o] of Object.entries(partObjs[cat])) o.visible = k === id;
-  if (cat === 'hull') { currentHull = id;
+  refreshPartVisibility();
+  if (cat === 'hull') { currentHull = id; applyBoatLayout();
     document.querySelectorAll('#hulls button').forEach(b =>
       b.classList.toggle('on', b.dataset.hull === id)); }
   dispatchEvent(new CustomEvent('wb:part',{detail:{cat,id}}));
@@ -1783,8 +1820,8 @@ const $=id=>document.getElementById(id);
 const role='crew'; // player controls Mom, Son and Bonus Daughter together
 const SAVE_KEY='wb-singleplayer-v1';
 let state=null;
-const STARTERS=['hull:a','sail:pirate','flag:a','wheel:wooden','seat:pirate'];
-function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'a',boat:{hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],weather:'clear',island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{},games:{}};}
+const STARTERS=['hull:default','hull:a','sail:pirate','flag:a','wheel:wooden','seat:pirate'];
+function blank(){return {created:Date.now(),updatedAt:Date.now(),hull:'default',boat:{hull:'default',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'},owned:[...STARTERS],album:[],weather:'clear',island:'castleberry',coins:0,solved:{},solvedCount:0,puzzle:null,chatter:null,log:[],crew:{},activity:{},games:{}};}
 function migrate(st){
   const base=blank();
   st=(st&&typeof st==='object')?st:{};
@@ -1793,6 +1830,7 @@ function migrate(st){
   const savedBoatHull=st.boat&&st.boat.hull;
   st.boat={...base.boat,...(st.boat||{})};
   if(st.hull&&!savedBoatHull)st.boat.hull=st.hull;
+  if(st.boat.hull==='a')st.boat.hull='default'; // old default -> Kyle's S.S. Wildberry
   st.hull=st.boat.hull;
   st.owned=Array.isArray(st.owned)?[...new Set([...STARTERS,...st.owned])]:[...STARTERS];
   st.album=Array.isArray(st.album)?st.album.slice(-12):[];
