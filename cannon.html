@@ -756,7 +756,7 @@ async function buildScene(){
   const cg=await loader.loadAsync(CANNON_ASSET);
   const cannonModel=cg.scene;forceOpaque(cannonModel);
   cannonModel.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  cannonModel.rotation.x=-Math.PI/2; // muzzle +Z -> up
+  // uploaded cannon.glb: barrel native muzzle-up (+Y), breech knob at bottom
   const cannonWrap=normalizeFit(cannonModel,1.6);
   cannonBase=buildCannonBase();scene.add(cannonBase);
   cannonPivot=new THREE.Group();cannonPivot.position.set(0,DECK_Y+1.0,.35);

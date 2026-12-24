@@ -478,7 +478,7 @@ async function buildScene(){
   const cg=await loader.loadAsync('./assets/cannon.glb');
   const cannonModel=cg.scene;forceOpaque(cannonModel);
   cannonModel.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  cannonModel.rotation.x=-Math.PI/2;
+  // uploaded cannon.glb: barrel native muzzle-up (+Y)
   const cannonWrap=normalize(cannonModel,1.45);
   const pivot=new THREE.Group();pivot.position.set(0.35,0.95,0.1);pivot.rotation.z=-0.18;
   cannonWrap.position.set(0,-0.72,0);pivot.add(cannonWrap);scene.add(pivot);
