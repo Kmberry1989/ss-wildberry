@@ -577,35 +577,36 @@ async function buildScene(){
   cannonWrap.position.set(0,-.8,0);cannonPivot.add(cannonWrap);scene.add(cannonPivot);
   loadedBall=makeBubble(0);loadedBall.scale.setScalar(.92);
   loadedBall.position.set(0,.98,0);cannonPivot.add(loadedBall);
-  // cannonball pile by Son
+  // cannonball pile by Son, on the crew's back layer behind the cannon
   const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
   pileGroup=new THREE.Group();scene.add(pileGroup);
-  for(const[px,py,pz]of[[-2.25,.32,1.05],[-1.68,.32,1.1],[-1.97,.32,.5],[-1.97,.85,.78]]){
-    const b=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),pileMat);
+  for(const[px,py,pz]of[[-2.86,.27,-.62],[-2.38,.27,-.68],[-2.62,.27,-1.02],[-2.62,.72,-.8]]){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),pileMat);
     b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);pileTop=b;
   }
   // ball Kyle actually picks up + the replacement that rolls in
-  heldBall=new THREE.Mesh(new THREE.SphereGeometry(.30,18,14),pileMat);
+  heldBall=new THREE.Mesh(new THREE.SphereGeometry(.26,18,14),pileMat);
   heldBall.castShadow=true;heldBall.visible=false;scene.add(heldBall);
-  rollBall=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),pileMat);
+  rollBall=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),pileMat);
   rollBall.castShadow=true;rollBall.visible=false;scene.add(rollBall);
   // chest for the win
   const chg=await loader.loadAsync('./assets/chest.glb');
   chest=normalize(chg.scene,1.15);forceOpaque(chest);
-  chest.position.set(3.15,DECK_Y,.7);chest.visible=false;scene.add(chest);
-  // crew: Mom aims (left of cannon, sight/point), Bonus Daughter fires (right), Son loads (far left)
-  // Mom away from the cannon aiming up at the sky, Bonus Daughter firing side, Son loading
+  chest.position.set(3.75,DECK_Y,-.75);chest.visible=false;scene.add(chest);
+  // crew on a back layer behind the cannon (z=-.82, feet on the deck in
+  // front of the rail), clear of the cannon and its base in front:
+  // Mom aims (far left), Son loads (left), Bonus Daughter fires (right)
   mom=await buildActor('./assets/player_vickie.glb',1.95,['idle',CANNON_PICKS.mom.aim,CANNON_PICKS.mom.idle,CANNON_PICKS.mom.celebrate,CANNON_PICKS.mom.react]);
   mom.homeClip=CANNON_PICKS.mom.idle;mom.idlePool=[];
-  mom.wrap.position.set(-3.05,DECK_Y,.8);mom.baseY=DECK_Y;mom.baseX=-3.05;mom.wrap.rotation.y=.3;
+  mom.wrap.position.set(-3.35,DECK_Y,-.82);mom.baseY=DECK_Y;mom.baseX=-3.35;mom.wrap.rotation.y=.18;
   playLoop(mom,mom.homeClip);mom.nextGesture=perf+2600;
   bonus=await buildActor('./assets/player_rochelle.glb',1.95,['idle',CANNON_PICKS.bonus.fire,CANNON_PICKS.bonus.idle,CANNON_PICKS.bonus.celebrate,CANNON_PICKS.bonus.react]);
   bonus.homeClip=CANNON_PICKS.bonus.idle;bonus.idlePool=[];
-  bonus.wrap.position.set(1.22,DECK_Y,.9);bonus.baseY=DECK_Y;bonus.baseX=1.22;bonus.wrap.rotation.y=-.3;
+  bonus.wrap.position.set(1.78,DECK_Y,-.82);bonus.baseY=DECK_Y;bonus.baseX=1.78;bonus.wrap.rotation.y=-.18;
   playLoop(bonus,bonus.homeClip);offsetSharedIdle(bonus);bonus.nextGesture=perf+1500;
   son=await buildActor('./assets/player_kyle.glb',2.05,['idle',CANNON_PICKS.son.load,CANNON_PICKS.son.idle,CANNON_PICKS.son.celebrate,CANNON_PICKS.son.react]);
   son.homeClip=CANNON_PICKS.son.idle;son.idlePool=[];
-  son.wrap.position.set(-1.55,DECK_Y,1.0);son.baseY=DECK_Y;son.baseX=-1.55;son.wrap.rotation.y=.5;
+  son.wrap.position.set(-1.8,DECK_Y,-.82);son.baseY=DECK_Y;son.baseX=-1.8;son.wrap.rotation.y=.3;
   playLoop(son,son.homeClip);son.nextGesture=perf+2000;
   // Captain Chatter on a post
   chatterPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,1.5,8),ropeMat);
@@ -896,9 +897,11 @@ function updateTrajectory(){
     if(hit){for(let j=i+1;j<trajDots.length;j++)trajDots[j].visible=false;break;}
   }
   if(cannonPivot)cannonPivot.rotation.z=-state.aim;
-  if(mom){mom.aimLean=-state.aim*.38;mom.wrap.rotation.y=.3+state.aim*.4;}
-  if(bonus)bonus.wrap.rotation.y=-.3+state.aim*.28; // whole crew tracks the aim
-  if(son)son.wrap.rotation.y=.5+state.aim*.22;
+  // crew only glances with the aim — no whole-body lean (Mom's Look
+  // Behind pick reads as falling over if the wrap tilts with the barrel)
+  if(mom){mom.aimLean=-state.aim*.05;mom.wrap.rotation.y=.18+state.aim*.15;}
+  if(bonus)bonus.wrap.rotation.y=-.18+state.aim*.1;
+  if(son)son.wrap.rotation.y=.3+state.aim*.08;
 }
 function setAim(angle){
   state.aim=THREE.MathUtils.clamp(angle,-1.15,1.15);
@@ -923,7 +926,7 @@ function updateLoadSeq(){
     if(pileTop)pileTop.visible=false;
     if(heldBall)heldBall.visible=true;
     loadSeq.rollStart=perf+250;loadSeq.rolling=true;
-    if(rollBall){rollBall.visible=true;rollBall.position.set(-6.8,DECK_Y+.32,.78);rollBall.rotation.set(0,0,0);}
+    if(rollBall){rollBall.visible=true;rollBall.position.set(-6.8,DECK_Y+.27,-.38);rollBall.rotation.set(0,0,0);}
   }
   if(loadSeq.grabbed&&!loadSeq.released&&heldBall&&son.hands.left&&son.hands.right){
     son.hands.left.getWorldPosition(_hv1);son.hands.right.getWorldPosition(_hv2);
@@ -932,11 +935,12 @@ function updateLoadSeq(){
   }
   if(loadSeq.rolling&&rollBall&&perf>=loadSeq.rollStart){
     const rt=Math.min(1,(perf-loadSeq.rollStart)/1500),e=1-Math.pow(1-rt,3);
-    const x=-6.8+(-1.97+6.8)*e;
-    rollBall.rotation.z=-(x+6.8)/.32; // rolling, not sliding
-    // roll along the deck, then hop up into the top slot at the end
-    const hop=rt>.82?Math.sin((rt-.82)/.18*Math.PI)*.0+(rt-.82)/.18*.53:0;
-    rollBall.position.set(x,DECK_Y+.32+hop,.78);
+    const x=-6.8+(-2.62+6.8)*e;
+    rollBall.rotation.z=-(x+6.8)/.27; // rolling, not sliding
+    // roll along the deck in front of the crew, then hop up and back
+    // into the pile's top slot on the crew layer at the end
+    const hopT=rt>.82?(rt-.82)/.18:0;
+    rollBall.position.set(x,DECK_Y+.27+hopT*.45,-.38-hopT*.42);
     if(rt>=1){loadSeq.rolling=false;rollBall.visible=false;if(pileTop)pileTop.visible=true;}
   }
   if(!loadSeq.released&&t>=loadSeq.releaseAt){
