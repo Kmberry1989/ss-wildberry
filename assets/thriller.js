@@ -41,8 +41,10 @@ const BACKGROUND = [
 // hips track is shifted by the accumulated end displacement of the
 // parts before it, so Part 2 starts exactly where Part 1 ended (and
 // so on) instead of snapping back to the origin at every part change.
-// The cycle reset back to formation happens at the loop point,
-// under the finale mist and animal celebration (no fade to black).
+// The Thriller page loops seamlessly with no fade to black: the cast
+// transforms alive where the dance ended and glides home during the
+// epic ending, so the next alive intro starts in full view, no snap.
+
 // Cannon/Sword celebrations leave rootTravel off and their retarget
 // pins hips X/Z, so those dances stay in place.
 
@@ -98,7 +100,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
       }
       for (const { file, x0, h0, dz, offset } of cast) { const x = x0 / 1.7 * spread, height = h0 * heightScale;
         const skel = await loadForm(file, x, height, dz, offset);
-        const actor = { ...skel, skeleton: skel, alive: null, form: 'skeleton', offset, part: null, partDur: 0, carryEnds: {}, transformT: 1 };
+        const actor = { ...skel, skeleton: skel, alive: null, form: 'skeleton', offset, part: null, partDur: 0, carryEnds: {}, transformT: 1, resetFrom: null, resetStart: 0, resetDelay: 0, resetDur: 0 };
         if (aliveCast && ALIVE[file]) {
           actor.alive = await loadForm(ALIVE[file][0], x, height, dz, offset);
           actor.alive.casualPath = ALIVE[file][1];
@@ -248,7 +250,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     if (banner) banner.style.display = 'none';
     waiting = false;
     for (const a of actors || []) {
-      a.mixer.stopAllAction(); a.active = null; a.wrap.position.copy(a.home); a.wrap.scale.setScalar(1);
+      a.resetFrom = null; a.mixer.stopAllAction(); a.active = null; a.wrap.position.copy(a.home); a.wrap.scale.setScalar(1);
       if (a.alive) { a.alive.mixer.stopAllAction(); a.alive.active = null; a.alive.wrap.position.copy(a.alive.home); a.alive.wrap.scale.setScalar(1); a.alive.wrap.visible = false; a.skeleton.wrap.visible = true; a.form = 'skeleton'; }
     }
     if (resolveDone) { const r = resolveDone; resolveDone = null; r(); }
@@ -260,7 +262,7 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
   // long (idleLoops passes, gently time-scaled) so Part 1 can land on a
   // musical cue; beatCounts + bpm time-scale each dance part to an exact
   // number of beats so every part starts on the beat.
-  async function play({ only = null, speed = 1, idleSeconds = 0, idleLoops = 4, bpm = 0, beatCounts = null, onPart = null, syncNow = null, endingSeconds = 12, onTransform = null, onEnding = null } = {}) {
+  async function play({ only = null, speed = 1, idleSeconds = 0, idleLoops = 4, bpm = 0, beatCounts = null, onPart = null, syncNow = null, endingSeconds = 12, onTransform = null, onEnding = null, seamlessLoop = false } = {}) {
     const list = await build();
     if (!list.length || !list[0].actions.thriller_part_1) return;
     active = true; waiting = false;
@@ -268,6 +270,27 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     group.visible = true;
     if (showBanner) ensureBanner().style.display = 'block';
     const done = new Promise(r => { resolveDone = r; });
+    if (seamlessLoop && rootTravel && !aliveCast) {
+      // No black frame and no snap: place each wrapper where the last
+      // part actually ended, crossfade into Idle there, then glide the
+      // wrapper home over the intro. On the first cycle travel is zero,
+      // so this is a no-op. The camera follows hips world position, so
+      // the actors stay centered throughout the glide.
+      for (const actor of list) {
+        const h = hipsWorld(actor);
+        const dx = h.x - actor.homeHips.x, dz = h.z - actor.homeHips.z;
+        if (Math.hypot(dx, dz) > 0.01) {
+          actor.wrap.position.set(actor.home.x + dx, actor.home.y, actor.home.z + dz);
+          actor.resetFrom = actor.wrap.position.clone();
+          actor.resetStart = performance.now() / 1000;
+          actor.resetDelay = 0.75;
+          actor.resetDur = Math.max(4, (idleSeconds || 10) - 1.5);
+        } else {
+          actor.wrap.position.copy(actor.home);
+          actor.resetFrom = null;
+        }
+      }
+    }
     const syncStart = syncNow ? syncNow() : 0;
     const perfStart = performance.now();
     let elapsedTarget = 0;
@@ -343,6 +366,18 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         // ended, song stops (page callback), casual different
         // animations each while the finale ambience plays out.
         transform('alive');
+        if (seamlessLoop) {
+          // Seamless loop reset in full view: alive cast glides home
+          // during the epic ending casual animations, finishing before
+          // the next alive intro. Wall-clock timing in update().
+          for (const actor of list) {
+            if (!actor.alive) continue;
+            actor.resetFrom = actor.alive.wrap.position.clone();
+            actor.resetStart = performance.now() / 1000;
+            actor.resetDelay = 1;
+            actor.resetDur = Math.max(3, endingSeconds - 2.5);
+          }
+        }
         if (onTransform) onTransform('alive');
         if (onEnding) onEnding();
         list.forEach((actor, i) => playCasual(actor, i));
@@ -351,7 +386,12 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
         while (active && token === my && performance.now() < endAt)
           await new Promise(r => setTimeout(r, Math.min(100, Math.max(5, endAt - performance.now()))));
       }
-      if (active && token === my) finish();
+      if (active && token === my) {
+        if (seamlessLoop) {
+          // Stay visible: next play() starts the alive intro at home.
+          if (resolveDone) { const r = resolveDone; resolveDone = null; r(); }
+        } else finish();
+      }
     })();
     return done;
   }
@@ -361,6 +401,13 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     for (const a of actors) {
       const cur = a.form === 'alive' && a.alive ? a.alive : a.skeleton;
       cur.mixer.update(dt);
+      if (a.resetFrom) {
+        const elapsed = performance.now() / 1000 - a.resetStart;
+        const u = Math.max(0, Math.min(1, (elapsed - a.resetDelay) / Math.max(0.001, a.resetDur)));
+        const k = u * u * (3 - 2 * u);
+        cur.wrap.position.lerpVectors(a.resetFrom, cur.home, k);
+        if (u >= 1) { cur.wrap.position.copy(cur.home); a.resetFrom = null; }
+      }
       if (a.transformT < 1) {
         a.transformT = Math.min(1, a.transformT + dt / .55);
         cur.wrap.scale.setScalar(1 + .16 * Math.sin(Math.PI * a.transformT));
@@ -424,5 +471,5 @@ export function createThriller({ THREE, loader, scene, retargetClip, snapshotRes
     return { x: h.x - cur.homeHips.x, z: h.z - cur.homeHips.z };
   }
 
-  return { play, skip, update, pose, transform, travelOffset, actorTravel, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => { const h = hipsWorld(a), cur = current(a); return { part: a.part, form: a.form, file: cur.file, offset: a.offset, x: +cur.wrap.position.x.toFixed(3), z: +cur.wrap.position.z.toFixed(3), homeX: +cur.home.x.toFixed(3), homeZ: +cur.home.z.toFixed(3), hipsX: +h.x.toFixed(3), hipsY: +h.y.toFixed(3), hipsZ: +h.z.toFixed(3), travelX: +(h.x - cur.homeHips.x).toFixed(3), travelZ: +(h.z - cur.homeHips.z).toFixed(3) }; }); }, parts: PARTS.map(p => p[1]) };
+  return { play, skip, update, pose, transform, travelOffset, actorTravel, setY(v){group.position.y=v-y;}, preload: build, get active() { return active; }, positions() { return (actors || []).map(a => { const h = hipsWorld(a), cur = current(a); return { part: a.part, form: a.form, file: cur.file, offset: a.offset, x: +cur.wrap.position.x.toFixed(3), z: +cur.wrap.position.z.toFixed(3), homeX: +cur.home.x.toFixed(3), homeZ: +cur.home.z.toFixed(3), hipsX: +h.x.toFixed(3), hipsY: +h.y.toFixed(3), hipsZ: +h.z.toFixed(3), travelX: +(h.x - cur.homeHips.x).toFixed(3), travelZ: +(h.z - cur.homeHips.z).toFixed(3), resetting: !!a.resetFrom }; }); }, parts: PARTS.map(p => p[1]) };
 }
