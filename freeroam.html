@@ -883,7 +883,7 @@ async function build() {
     scene.add(pirateSkeleton.wrap);
   } catch (e) { /* pirate skeleton optional */ }
 
-  const edG = await loadAsset('skeleton_edward.glb');
+  const edG = await loadAsset('library/characters/npc/edward.glb');
   edward = new Character(cloneSkinned(edG.scene), NPC_CLIPS, 1.85);
   edward.wrap.position.set(-7.2, PLATEAU_Y, 7.6);
   edward.wrap.rotation.y = 2.2;

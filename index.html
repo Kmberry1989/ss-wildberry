@@ -884,7 +884,7 @@ async function build() {
   const ALL = ['anim_idle.glb','animations/walk_unarmed2.glb','anim_wave.glb','anim_happy.glb',
     ...ISLANDS.map(i => i.file),
     ...Object.values(CATALOG).flat().map(p=>p.file),'chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
-    'skeleton_edward.glb','pirate_1.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
+    'library/characters/npc/edward.glb','pirate_1.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
   await Promise.all(ALL.map(f => loadAsset(f)));
 
   // animations first (shared source skeletons)
@@ -996,7 +996,7 @@ async function build() {
   }
 
   // NPCs
-  const edG = await loadAsset('skeleton_edward.glb');
+  const edG = await loadAsset('library/characters/npc/edward.glb');
   const edward = new Character(edG.scene, clips, 1.85, { role: 'edward', phase: 1.1, timeOffset: 0.9 });
   const skull = ISLANDS.find(i => i.id === 'skullbone');
   edward.wrap.position.set(skull.pos[0] - 3.4, skull.baseY + skull.size.y * 0.42, skull.pos[1] + 4.2);

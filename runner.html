@@ -522,7 +522,6 @@ async function loadProp(path,targetH,fit=false){
 }
 let chatter=null,chatterWings=[];
 const gulls=[];
-let edwardBalloon=null;
 const clipCache={};
 const CLIP_ALIAS={"chest_open": "library/double-agent/picking_up_object", "climb_up": "library/double-agent/climbing_ladder", "consume": "library/gestures/sitting_drinking", "crouch_idle": "library/double-agent/crouch_idle", "crouch_walk": "library/double-agent/crouch_walk", "dance": "library/elaines-quest-mixamo/macarena_dance", "death": "library/double-agent/death", "driving": "library/double-agent/driving", "hit_chest": "library/double-agent/hit_reaction", "hit_head": "library/double-agent/medium_hit_to_head", "hit_knockback": "library/double-agent/shoulder_hit_and_fall", "idle": "library/elaines-quest-mixamo/idle", "idle_foldarms": "library/double-agent/standing_idle", "interact": "library/elaines-quest-mixamo/button_pushing", "jog": "jog_gesture", "jump_land": "library/elaines-quest-mixamo/jumping_down", "jump_loop": "library/elaines-quest-mixamo/jumping", "jump_start": "library/elaines-quest-mixamo/jumping_up", "pickup": "library/elaines-quest-mixamo/picking_up_item", "pistol_aim": "library/double-agent/pistol_aim", "pistol_idle": "library/double-agent/pistol_idle", "pistol_reload": "library/double-agent/grabbing_pistol", "pistol_shoot": "library/double-agent/pistol_fire_recoil", "punch_cross": "library/double-agent/jab_cross", "punch_jab": "library/double-agent/lead_jab", "rail_call": "library/gestures/standing_greeting", "rail_idle": "library/double-agent/standing_idle", "roll": "library/double-agent/stand_to_roll", "sitting_enter": "stand_to_sit", "sitting_exit": "sit_to_stand", "sitting_idle": "library/double-agent/sitting_idle", "slide_exit": "library/double-agent/crouch_to_stand", "slide_loop": "library/double-agent/crouch_walk", "slide_start": "library/great-sword/great_sword_slide_attack", "sprint": "sprint_forward", "swim": "library/gestures/swimming_to_edge", "swim_idle": "library/gestures/swimming_to_edge", "sword_a": "library/sword-and-shield/sword_and_shield_slash", "sword_attack": "library/double-agent/sword_attack", "sword_b": "library/sword-and-shield/sword_and_shield_slash_5", "sword_block": "library/sword-and-shield/sword_and_shield_block", "sword_c": "library/great-sword/great_sword_high_spin_attack", "sword_combo": "library/double-agent/sword_and_shield_slash_advancing_combo", "sword_dash": "library/double-agent/sword_and_shield_slash_advancing", "sword_heavy": "library/great-sword/great_sword_attack", "sword_idle": "library/sword-and-shield/sword_and_shield_idle", "talking": "library/gestures/talking", "walk": "walk_unarmed2", "walk_carry": "carry_heavy", "walk_formal": "walk_gesture", "zombie_walk": "library/elaines-quest-enemy/zombie_walk"};
 async function loadClip(id){
@@ -931,20 +930,6 @@ addEventListener('resize',resize);resize();
     const isl=await loadProp(path,h);
     if(isl){isl.position.set(x,-.9,z);isl.rotation.y=ry;bgGroup.add(isl);}
   }
-  const ed=await loadProp('./assets/skeleton_edward.glb',1.7);
-  if(ed){
-    edwardBalloon=new THREE.Group();
-    const balloon=new THREE.Mesh(new THREE.SphereGeometry(1.9,20,16),
-      new THREE.MeshStandardMaterial({color:0xd63a4e,roughness:.55}));
-    balloon.scale.y=1.15;balloon.position.y=2.9;edwardBalloon.add(balloon);
-    const basket=new THREE.Mesh(new THREE.BoxGeometry(1.1,.8,1.1),
-      new THREE.MeshStandardMaterial({color:0x8a5a35,roughness:.9}));
-    basket.position.y=.35;edwardBalloon.add(basket);
-    ed.position.y=.55;ed.scale.setScalar(.8);edwardBalloon.add(ed);
-    edwardBalloon.position.set(19,6.5,-72);
-    edwardBalloon.scale.setScalar(.85);
-    scene.add(edwardBalloon);
-  }
   const ch=await loadProp('./assets/captain_chatter.glb',.85,true);
   if(ch){
     chatter=ch;chatter.visible=false;scene.add(chatter);
@@ -1109,10 +1094,6 @@ function frame(now){
   for(const c of clouds){
     c.position.x+=c.userData.speed*dt;
     if(c.position.x>55)c.position.x=-55;
-  }
-  if(edwardBalloon){
-    edwardBalloon.position.y=6.5+Math.sin(now*.0006)*.5;
-    edwardBalloon.position.x=19+Math.sin(now*.00023)*2.5;
   }
   if(chatter){
     chatterT-=dt;
