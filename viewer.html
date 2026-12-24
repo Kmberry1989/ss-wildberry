@@ -540,7 +540,7 @@ async function attachSword() {
   holder.add(sword);
   // Equip spec from assets/library/weapons/README.md: grip origin, blade +Y.
   holder.position.set(0, 0.02, 0.01);
-  holder.rotation.set(0, 0, 0); // blade +Y = hand local +Y; X90 turned it through the body
+  holder.rotation.set(0, 0, -0.30); // blade +Y, tilted up ~17deg so it reads held, not straight through the hand (Kyle Dec 24)
   currentModel.updateMatrixWorld(true);
   const ws = new THREE.Vector3(); hand.getWorldScale(ws);
   const modelH = currentRestBox ? (currentRestBox.max.y - currentRestBox.min.y) : 1.7;

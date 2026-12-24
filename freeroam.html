@@ -101,13 +101,13 @@ const CREW_JOG = 'jog_gesture';
 const PIRATE_WALK = 'walk_orc_swagger'; // Kyle pick: Orc Swagger
 const SKELETON_WALK = 'walk_enemy'; // Kyle pick: Enemy Walk
 
-// Kyle's real player swords (grip origin at the handle). Blade axis is assumed
-// +Y; adjust per-weapon rot if a model ships blade +Z. Until the files land in
+// Kyle's real player swords (grip origin at the handle). Blade +Y, rot z -0.30
+// tilts the blade up ~17deg so it reads held, not straight through the hand. Until the files land in
 // assets/library/weapons/, the scimitar prop stands in for all three.
 // Weapon switch keys: Z / X / C + buttons (README says 1/2/3, but those switch character here).
 const WEAPONS = [
-  { id: 'rapier',     name: 'Rapier',     file: 'library/weapons/rapier.glb',     length: 0.90, rot: [0, 0, 0], offset: [0, 0.02, 0.01] },
-  { id: 'fencing',    name: 'Fencing',    file: 'library/weapons/fencing.glb',    length: 0.90, rot: [0, 0, 0], offset: [0, 0.02, 0.01] },
+  { id: 'rapier',     name: 'Rapier',     file: 'library/weapons/rapier.glb',     length: 0.90, rot: [0, 0, -0.30], offset: [0, 0.02, 0.01] },
+  { id: 'fencing',    name: 'Fencing',    file: 'library/weapons/fencing.glb',    length: 0.90, rot: [0, 0, -0.30], offset: [0, 0.02, 0.01] },
 ];
 const WEAPON_PLACEHOLDER = 'library/items/scimitar2.glb';
 

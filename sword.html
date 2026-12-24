@@ -260,7 +260,7 @@ async function attachRapier(actor){
   const holder=new THREE.Group();const sword=rapierProto.clone(true);forceOpaque(sword);
   sword.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   holder.add(sword);holder.position.set(0,.02,.01);
-  holder.rotation.set(-Math.PI/2,0,0); // blade forward in side-on duel stance
+  holder.rotation.set(-Math.PI/2+0.30,0,0); // blade forward, tip rotated up ~17deg so it reads held (Kyle Dec 24)
   hand.add(holder);actor.rapier=holder;
   actor.wrap.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(sword),size=box.getSize(new THREE.Vector3());

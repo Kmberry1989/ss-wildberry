@@ -706,9 +706,9 @@ async function attachWeapon(){
   const proto=await loadWeapon(w);
   if(!proto)return;
   const obj=proto.clone(true);
-  // blade +Y already aligns with hand-bone local +Y (fingers/forearm axis);
-  // rotating X 90deg turned the blade through the body (Kyle Dec 16)
-  obj.rotation.set(0,0,0);
+  // blade +Y aligns with hand-bone local +Y; tilt z -0.30 (~17deg) up so the
+  // sword reads held, not straight through the hand (Kyle Dec 24)
+  obj.rotation.set(0,0,-0.30);
   obj.position.set(0,0.02,0.01);
   const ws=new THREE.Vector3();current.rightHand.getWorldScale(ws);
   const inv=1/Math.max(ws.x,1e-6);
