@@ -1,8 +1,8 @@
 /* Voyage bridge: shared sound toggle + return-to-voyage rewards.
    No background sounds (Kyle, Dec 23): no ambience/music/waves loops in
    any game — only established reaction/action SFX play.
-   Games launched with ?from=voyage&island=<id>&game=<id> show a return
-   chip; coins earned in the game are banked into the voyage save. */
+   Games launched with ?from=voyage&island=<id>&game=<id> show a small
+   return arrow; coins earned in the game are banked into the voyage save. */
 (function(){
 'use strict';
 var q=new URLSearchParams(location.search);
@@ -45,7 +45,8 @@ function updateEarned(){
   var now=scanCoins();
   if(baseline===null)baseline=now;
   earned=Math.max(earned,now-baseline);
-  if(chip)chip.textContent='Return to Voyage'+(earned>0?' · +'+earned+' coins':'');
+  if(chip){var label='Return to Voyage'+(earned>0?' · +'+earned+' coins':'');
+    chip.setAttribute('aria-label',label);chip.title=label;}
   return earned;
 }
 function returnNow(){
@@ -59,10 +60,12 @@ function returnNow(){
 function makeReturn(){
   if(!fromVoyage)return;
   chip=document.createElement('button');chip.id='wbReturnVoyage';chip.type='button';
-  chip.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;'+
-    'background:#b7791f;color:#fff;border:1.5px solid #e0a83c;border-radius:999px;'+
-    'padding:10px 16px;font:800 14px -apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;'+
-    'box-shadow:0 4px 16px rgba(10,32,44,.4)';
+  chip.style.cssText='position:fixed;left:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9999;'+
+    'width:42px;height:42px;padding:0;display:grid;place-items:center;'+
+    'background:#b7791f;color:#fff;border:1.5px solid #e0a83c;border-radius:50%;cursor:pointer;'+
+    'box-shadow:0 4px 16px rgba(10,32,44,.4);-webkit-tap-highlight-color:transparent';
+  chip.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">'+
+    '<path d="M19 12H5m6-7-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   chip.onclick=function(e){e.stopPropagation();returnNow();};
   document.body.appendChild(chip);updateEarned();
   setInterval(updateEarned,700);
