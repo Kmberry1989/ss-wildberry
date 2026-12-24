@@ -1,9 +1,9 @@
 {
-  "count": 160,
-  "totalBytes": 15029488,
+  "count": 161,
+  "totalBytes": 15249320,
   "categories": {
     "boats": 41,
-    "characters": 14,
+    "characters": 15,
     "creatures": 7,
     "environments": 8,
     "items": 65,
@@ -203,6 +203,10 @@
     {
       "path": "assets/library/characters/npc/skeleton_pirate_1.glb",
       "bytes": 247980
+    },
+    {
+      "path": "assets/library/characters/npc/skeleton_tribal.glb",
+      "bytes": 219832
     },
     {
       "path": "assets/library/characters/npc/tribal_1.glb",

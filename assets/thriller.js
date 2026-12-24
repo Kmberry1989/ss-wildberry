@@ -21,7 +21,7 @@ const SKELETONS = [
 const BACKGROUND = [
   ['npc/skeleton_edward', -0.85, 1.74, 0.02],
   ['npc/skeleton_pirate_1', 0.85, 1.72, 0.04],
-  ['npc/tribal_1', 2.55, 1.70, 0.06],
+  ['npc/skeleton_tribal', 2.55, 1.70, 0.06],
 ];
 
 // Simulated root travel: the converted clips are in-place (hips XZ was

@@ -251,6 +251,7 @@
     ["Edward","npc/edward","Edward E. Bawdy"],
     ["Skeleton Edward","npc/skeleton_edward","skeleton Edward"],
     ["Skeleton Pirate","npc/skeleton_pirate_1","pirate"],
+    ["Skeleton Tribal","npc/skeleton_tribal","skeleton tribal"],
     ["Tribal","npc/tribal_1","Bigleaf Bluff"]
   ];
   var islands = [
@@ -279,7 +280,7 @@
   }).join("");
 
   // Live library stats from the manifest; fall back to known counts.
-  var fallback = {count:155, categories:{boats:41,characters:13,environments:8,items:64,seats:15,"steering-wheels":7,creatures:7}};
+  var fallback = {count:161, categories:{boats:41,characters:15,creatures:7,environments:8,items:65,seats:15,"steering-wheels":7,weapons:3}};
   function renderStats(m){
     var stats = document.getElementById("stats"), html =
       '<div class="stat"><b>' + m.count + '</b><span>models total</span></div>';
