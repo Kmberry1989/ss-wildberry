@@ -199,6 +199,10 @@ function play(id,variant){
 }
 function startLoop(id,variant){
  if(id==='rainLoop')return false; /* removed per Kyle — safe no-op */
+ /* No background sounds in games (Kyle, Dec 23): waves/music loops may
+    only be auditioned in the Sound Lab, never started by a game. */
+ if((id==='wavesLoop'||id==='voyageMusic')&&
+    !/sound-lab\.html$/.test(location.pathname))return false;
  if(!LOOP_IDS[id])return play(id,variant);
  stopLoop(id);
  var step=function(){

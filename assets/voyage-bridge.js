@@ -1,4 +1,6 @@
-/* Voyage bridge: shared sound toggle/ambience + return-to-voyage rewards.
+/* Voyage bridge: shared sound toggle + return-to-voyage rewards.
+   No background sounds (Kyle, Dec 23): no ambience/music/waves loops in
+   any game — only established reaction/action SFX play.
    Games launched with ?from=voyage&island=<id>&game=<id> show a return
    chip; coins earned in the game are banked into the voyage save. */
 (function(){
@@ -10,12 +12,11 @@ var game=q.get('game')||location.pathname.split('/').pop().replace('.html','');
 var baseline=null,earned=0,started=false;
 function sfx(){return window.WildberrySFX;}
 function ensureAudible(){var s=sfx();if(!s)return;s.unlock();if(s.volume<0.7)s.setVolume(0.9);}
-function startAmbience(){var s=sfx();if(!s||s.muted||started)return;started=true;
-  ensureAudible();s.startLoop('wavesLoop');s.startLoop('voyageMusic');}
+function startAmbience(){/* removed per Kyle — no background sounds */}
 function stopAmbience(){var s=sfx();if(!s)return;started=false;
   s.stopLoop('wavesLoop');s.stopLoop('voyageMusic');}
 ['pointerdown','touchstart','keydown'].forEach(function(ev){
-  window.addEventListener(ev,function(){ensureAudible();startAmbience();paint();},{passive:true});
+  window.addEventListener(ev,function(){ensureAudible();paint();},{passive:true});
 });
 var toggle=null;
 function paint(){if(toggle)toggle.textContent=(sfx()&&sfx().muted)?'Sound off':'Sound on';}
@@ -27,7 +28,7 @@ function makeToggle(){
     'padding:8px 14px;font:800 13px -apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer';
   toggle.onclick=function(e){e.stopPropagation();var s=sfx();if(!s)return;
     ensureAudible();s.setMuted(!s.muted);
-    if(s.muted)stopAmbience();else{startAmbience();s.play('coin');}
+    if(s.muted)stopAmbience();else s.play('coin');
     paint();};
   document.body.appendChild(toggle);paint();
 }
