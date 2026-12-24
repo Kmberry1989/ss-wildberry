@@ -20,10 +20,43 @@
 #play svg{width:40px;height:40px;fill:#f4ecd8;margin-left:6px}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){#play span{animation:none}}
+/* Mist curtain (Kyle, Dec 24): two fog panels sweep in from the
+   wings and meet centre-stage while the cast flicker-transforms
+   behind them, a flash pops as the new form settles, then the
+   curtain parts and drifts back out — masking the swap both ways
+   (alive->skeleton at the groove, skeleton->alive at the end). */
+#curtain{position:fixed;inset:0;z-index:14;pointer-events:none;overflow:hidden;visibility:hidden}
+#curtain.run{visibility:visible}
+#curtain .panel{position:absolute;top:-12%;height:124%;width:72%;opacity:0;will-change:transform,opacity;
+ background:
+  radial-gradient(ellipse 70% 46% at 78% 30%,rgba(226,236,255,.85),rgba(226,236,255,0) 70%),
+  radial-gradient(ellipse 60% 40% at 88% 68%,rgba(196,214,244,.8),rgba(196,214,244,0) 72%),
+  radial-gradient(ellipse 90% 60% at 30% 50%,rgba(160,182,224,.75),rgba(160,182,224,0) 75%),
+  repeating-linear-gradient(93deg,rgba(240,246,255,.09) 0 44px,rgba(120,145,195,.07) 44px 96px,rgba(240,246,255,.05) 96px 150px),
+  linear-gradient(90deg,rgba(38,54,96,.88),rgba(96,122,178,.72) 55%,rgba(190,210,242,.55));
+ -webkit-mask-image:linear-gradient(90deg,#000 62%,transparent 99%);mask-image:linear-gradient(90deg,#000 62%,transparent 99%)}
+#curtain .panel.r{right:0;transform:scaleX(-1)}
+#curtain .panel.l{left:0}
+#curtain[data-form="alive"] .panel{background:
+  radial-gradient(ellipse 70% 46% at 78% 30%,rgba(255,240,205,.88),rgba(255,240,205,0) 70%),
+  radial-gradient(ellipse 60% 40% at 88% 68%,rgba(250,214,150,.8),rgba(250,214,150,0) 72%),
+  radial-gradient(ellipse 90% 60% at 30% 50%,rgba(214,178,128,.72),rgba(214,178,128,0) 75%),
+  repeating-linear-gradient(93deg,rgba(255,248,228,.09) 0 44px,rgba(190,150,95,.07) 44px 96px,rgba(255,248,228,.05) 96px 150px),
+  linear-gradient(90deg,rgba(84,60,34,.86),rgba(168,128,78,.70) 55%,rgba(242,214,168,.52))}
+#curtainFlash{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 46%,rgba(255,252,240,.95),rgba(220,232,255,.45) 46%,rgba(220,232,255,0) 78%)}
+#curtain[data-form="alive"] #curtainFlash{background:radial-gradient(ellipse at 50% 46%,rgba(255,250,228,.97),rgba(255,220,150,.5) 46%,rgba(255,220,150,0) 78%)}
+#curtain.run .panel.l{animation:curtainL 1.55s cubic-bezier(.45,.02,.25,1) both}
+#curtain.run .panel.r{animation:curtainR 1.55s cubic-bezier(.45,.02,.25,1) both}
+#curtain.run #curtainFlash{animation:curtainFlash 1.55s linear both}
+@keyframes curtainL{0%{transform:translateX(-112%);opacity:0}14%{opacity:.97}36%{transform:translateX(-2%)}56%{transform:translateX(-2%);opacity:.97}100%{transform:translateX(-112%);opacity:0}}
+@keyframes curtainR{0%{transform:scaleX(-1) translateX(-112%);opacity:0}14%{opacity:.97}36%{transform:scaleX(-1) translateX(-2%)}56%{transform:scaleX(-1) translateX(-2%);opacity:.97}100%{transform:scaleX(-1) translateX(-112%);opacity:0}}
+@keyframes curtainFlash{0%,30%{opacity:0}40%{opacity:.42}50%{opacity:.08}60%{opacity:.3}72%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#curtain.run #curtainFlash{animation-name:curtainFlashSoft}@keyframes curtainFlashSoft{0%,34%{opacity:0}52%{opacity:.35}100%{opacity:0}}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<div id="stage"></div><canvas id="moonFlare"></canvas><div id="vignette"></div><div id="transformFlash"></div><div id="loading"><span></span></div>
+<div id="stage"></div><canvas id="moonFlare"></canvas><div id="curtain"><div class="panel l"></div><div class="panel r"></div><div id="curtainFlash"></div></div><div id="vignette"></div><div id="transformFlash"></div><div id="loading"><span></span></div>
 <button id="play" aria-label="Play"><span><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></button>
 <button id="sound" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.4 3.4 0 0 0 0-4.6L16 8.5zm2.2-2.2a8.2 8.2 0 0 1 0 11.4l-1.2-1.2a6.6 6.6 0 0 0 0-9l1.2-1.2z"/><path class="slash" d="M16.5 9.5l5 5m0-5l-5 5" stroke="#f4ecd8" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
 <script type="module">
@@ -1235,6 +1268,20 @@ let readyResolve;const ready=new Promise(r=>readyResolve=r);
 // count (60/38/51/74.5 beats) so every part starts on the beat and the
 // full cycle is 128s (64 bars), lining the next Idle intro up with the
 // music again.
+
+// Mist-curtain transform mask (Kyle, Dec 24): sweep the fog panels
+// in over the flicker-transform, flash as the new form settles
+// (~0.95s flicker), then part. Cool mist into skeleton form, warm
+// gold mist back into alive form.
+const curtainEl=document.getElementById('curtain');
+let curtainForm=null,curtainAt=0;
+function curtainTransform(form){
+  curtainForm=form;curtainAt=performance.now();
+  curtainEl.dataset.form=form;
+  curtainEl.classList.remove('run');void curtainEl.offsetWidth;
+  curtainEl.classList.add('run');
+}
+curtainEl.addEventListener('animationend',e=>{if(e.target.id==='curtainFlash')curtainEl.classList.remove('run');});
 const TIMING={bpm:120,grooveAt:16.248,idleLoops:4,beatCounts:[null,60,38,51,74.5]};
 const ALIVE_SECONDS=14;
 async function danceLoop(gen,firstIdleSeconds){
@@ -1246,7 +1293,9 @@ async function danceLoop(gen,firstIdleSeconds){
     await thriller.play({idleSeconds,idleLoops:TIMING.idleLoops,bpm:TIMING.bpm,beatCounts:TIMING.beatCounts,endingSeconds:ALIVE_SECONDS,seamlessLoop:true,
       syncNow:()=>music.position,
       onEnding:()=>{aliveEnding=true;music.stop();music.setLevel(1);reflectSound();}, // SFX stay enabled: fireworks/splashes carry the alive ending
-      onTransform:form=>triggerTransformFlash(form),
+      // Curtain + flash mask the swap both ways; Chatter's end swipe
+      // (animal plan, Part 4) flickers them back human as he crosses.
+      onTransform:form=>{curtainTransform(form);triggerTransformFlash(form);},
       onPart:info=>{currentPart=info.name;partStartedAt=music.position;if(info.name==='alive_intro')aliveEnding=false;directorOnPart(info);}});
     if(gen!==danceGen)break;
     aliveEnding=false;
@@ -1328,7 +1377,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   if(begun&&!paused&&music.playing&&!music.audible)pauseShow();
   if(!paused){thriller.update(dt);updateDirector();updateAmbience(dt);updateMeteors(dt);updateFireworks(dt);updateTransformFlash();}
   renderer.render(scene,camera);drawMoonFlare(ambT);}
-window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,animalState,triggerAnimal,updateAnimals,updateFireworks,scheduleAnimals,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get paused(){return paused;},get musicLoaded(){return music.loaded;},get musicAudible(){return music.audible;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get flare(){return flareState;},water:waterUniforms,get aliveEnding(){return aliveEnding;},triggerTransformFlash,get transformFlash(){return transformFlash?{form:transformFlash.form,opacity:+transformFlashEl.style.opacity||0}:null;}};
+window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,animalState,triggerAnimal,updateAnimals,updateFireworks,scheduleAnimals,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get fade(){return 0;},get begun(){return begun;},get started(){return begun;},get paused(){return paused;},get musicLoaded(){return music.loaded;},get musicAudible(){return music.audible;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get flare(){return flareState;},water:waterUniforms,get aliveEnding(){return aliveEnding;},triggerTransformFlash,curtainTransform,get curtain(){return{form:curtainForm,running:curtainEl.classList.contains('run'),ageMs:curtainAt?Math.round(performance.now()-curtainAt):null};},get transformFlash(){return transformFlash?{form:transformFlash.form,opacity:+transformFlashEl.style.opacity||0}:null;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   if(!begun)await thriller.pose().catch(()=>{});
