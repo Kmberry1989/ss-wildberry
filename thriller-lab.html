@@ -74,8 +74,10 @@ for(const [n,size,op] of [[220,.075,.85],[160,.045,.6]]){
 // shooting stars / meteor shower (Kyle, Dec 24): a lone streak now and
 // then early on, building to a proper shower as the dance and music pick
 // up, heaviest in the finale. All meteors fall the same way from one
-// radiant, like a real shower. Pure sky dressing — no fade, no UI.
-const meteorState={active:0,spawned:0,intensity:0,bursts:0};
+// radiant, like a real shower, but never all at once — every spawn is
+// queued and staggered with a randomized gap (Kyle, Dec 24). Pure sky
+// dressing — no fade, no UI.
+const meteorState={active:0,spawned:0,intensity:0,bursts:0,queued:0,minGap:Infinity};
 const meteors=[];
 {const c=document.createElement('canvas');c.width=256;c.height=32;const g=c.getContext('2d');
 const grad=g.createLinearGradient(0,0,256,0);
@@ -95,7 +97,12 @@ for(let i=0;i<42;i++){
     depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
   head.visible=false;head.renderOrder=3;scene.add(head);
   meteors.push({trail,head,mat,active:false,life:0,maxLife:1,vx:0,vy:0,len:4,peak:1});}}
-let meteorAcc=0,meteorBurst=0,meteorLastPart=null;
+let meteorAcc=0,meteorLastPart=null,meteorGap=0,meteorClock=0,meteorLastSpawn=-Infinity;
+const meteorQueue=[]; // {delay,big} — staggered, one spawn at a time
+function queueMeteors(n,span,big=true){
+  // spread a burst across several seconds instead of firing it in a clump
+  for(let i=0;i<n;i++)meteorQueue.push({delay:.35+(i+Math.random()*.8)*(span/n),big});
+  meteorQueue.sort((a,b)=>a.delay-b.delay);}
 function spawnMeteor(big){
   const m=meteors.find(x=>!x.active);if(!m)return;
   const speed=(big?17:13)+Math.random()*7;               // units/sec across the sky
@@ -109,27 +116,38 @@ function spawnMeteor(big){
   m.trail.rotation.z=Math.atan2(m.vy,m.vx);
   m.head.scale.set(big?1.5:1.0,big?1.5:1.0,1);
   m.active=true;m.trail.visible=true;m.head.visible=true;
-  meteorState.spawned++;}
+  meteorState.spawned++;
+  if(meteorLastSpawn>-Infinity)meteorState.minGap=Math.min(meteorState.minGap,meteorClock-meteorLastSpawn);
+  meteorLastSpawn=meteorClock;}
 function updateMeteors(dt){
-  // intensity follows the show: quiet in the Idle intro, a burst when the
-  // groove lands (Part 1) and at each later part, full shower in finale
+  // intensity follows the show: quiet in the Idle intro, a spread-out
+  // volley when the groove lands (Part 1) and at each later part, a
+  // steadier shower in the finale — staggered, never all at once
+  meteorClock+=dt;meteorGap-=dt;
   const part=typeof currentPart!=='undefined'?currentPart:null;
   if(part!==meteorLastPart){
-    if(part==='thriller_part_1')meteorBurst+=7;
-    else if(part==='thriller_part_3')meteorBurst+=5;
-    else if(part==='thriller_part_4')meteorBurst+=9;
-    if(meteorBurst>0)meteorState.bursts++;
+    if(part==='thriller_part_1'){queueMeteors(7,6);meteorState.bursts++;}
+    else if(part==='thriller_part_3'){queueMeteors(5,5);meteorState.bursts++;}
+    else if(part==='thriller_part_4'){queueMeteors(9,7);meteorState.bursts++;}
     meteorLastPart=part;}
   let rate=.10;                                          // lone shooting star ~every 10s
-  if(part==='thriller_part_2')rate=.45;
-  else if(part==='thriller_part_3')rate=.9;
-  else if(part==='thriller_part_4')rate=1.8;
-  rate+=endingK*7;                                       // finale: meteor shower
+  if(part==='thriller_part_2')rate=.30;
+  else if(part==='thriller_part_3')rate=.55;
+  else if(part==='thriller_part_4')rate=1.0;
+  rate+=endingK*3.2;                                     // finale: meteor shower
   meteorState.intensity=rate;
   meteorAcc+=dt*rate;
-  while(meteorAcc>=1){meteorAcc-=1;spawnMeteor(endingK>.35||Math.random()<.3);}
-  if(meteorBurst>0){const n=Math.min(meteorBurst,Math.ceil(dt*14));meteorBurst-=n;
-    for(let i=0;i<n;i++)spawnMeteor(true);}
+  if(meteorAcc>=1){meteorAcc=-Math.random()*.8;          // jitter the next one
+    meteorQueue.push({delay:0,big:endingK>.35||Math.random()<.3});
+    meteorQueue.sort((a,b)=>a.delay-b.delay);}
+  for(const q of meteorQueue)q.delay-=dt;
+  meteorState.queued=meteorQueue.length;
+  // at most one spawn per frame, and only after a randomized breather —
+  // a queued volley trickles in over seconds, it never lands as a clump
+  if(meteorGap<=0&&meteorQueue.length&&meteorQueue[0].delay<=0){
+    spawnMeteor(meteorQueue.shift().big);
+    meteorGap=(endingK>.35?.24:.34)+Math.random()*.5;
+    meteorState.queued=meteorQueue.length;}
   let active=0;
   for(const m of meteors){
     if(!m.active)continue;
@@ -426,22 +444,22 @@ loader.loadAsync('./assets/library/boats/boat_enemy_pirate.glb').then(g=>{
   forceOpaque(g.scene);
   const box=new THREE.Box3().setFromObject(g.scene);
   const size=box.getSize(new THREE.Vector3());
-  const s=12.5/Math.max(size.x,size.z); // ~12.5 long, mast ~12.5 tall
+  const s=10.5/Math.max(size.x,size.z); // ~10.5 long, mast ~10.5 tall (a little smaller, Kyle Dec 24)
   g.scene.scale.setScalar(s);
-  g.scene.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s-.35,-(box.min.z+size.z/2)*s);
+  g.scene.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s-.30,-(box.min.z+size.z/2)*s);
   shipInner=new THREE.Group();shipInner.add(g.scene);
   // warm lanterns: stern and masthead, soft in the mist
-  for(const [ly,lz,ls,op] of [[4.6,-5.4,2.0,.55],[11.6,0,1.3,.45],[3.4,4.6,1.4,.4]]){
+  for(const [ly,lz,ls,op] of [[3.9,-4.5,1.7,.55],[9.7,0,1.1,.45],[2.9,3.9,1.2,.4]]){
     const lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:op,depthWrite:false}));
     lamp.scale.set(ls,ls,1);lamp.position.set(0,ly,lz);shipInner.add(lamp);}
   pirateShip=new THREE.Group();
-  pirateShip.position.set(4,-.52,-30);
+  pirateShip.position.set(4,-.44,-30);
   pirateShip.rotation.y=Math.PI/2; // bow +Z -> sailing +X
   pirateShip.add(shipInner);
   // pale wake trailing astern on the sea
-  const wake=new THREE.Mesh(new THREE.PlaneGeometry(3.6,11),
+  const wake=new THREE.Mesh(new THREE.PlaneGeometry(3.0,9.2),
     new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.16,depthWrite:false}));
-  wake.rotation.x=-Math.PI/2;wake.position.set(0,.03,-10.5);pirateShip.add(wake);
+  wake.rotation.x=-Math.PI/2;wake.position.set(0,.03,-8.8);pirateShip.add(wake);
   scene.add(pirateShip);
 }).catch(e=>console.error('pirate ship',e));
 function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;if('metalness' in m)m.metalness=.04;if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
@@ -937,7 +955,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   // dance with it rather than leaving music playing to an empty deck.
   if(!begun&&music.playing)markBegun();
   thriller.update(dt);updateAmbience(dt);updateMeteors(dt);updateDirector();updateFireworks(dt);renderer.render(scene,camera);}
-window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,triggerAnimal,meteors:meteorState,spawnMeteor,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get begun(){return begun;},get started(){return begun;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get aliveEnding(){return aliveEnding;}};
+window.__thrillerLab={thriller,music,director,camera,timing:TIMING,animals,triggerAnimal,meteors:meteorState,spawnMeteor,queueMeteors,updateMeteors,fireworks:{launch:launchFirework,burstAt:(x,y,z,big=1.3)=>burstFirework({x,y,z,big,col:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)]}),get alive(){return fwAlive;},get rockets(){return rockets.length;}},get begun(){return begun;},get started(){return begun;},get endingK(){return endingK;},get danceGen(){return danceGen;},get currentPart(){return currentPart;},get partStartedAt(){return partStartedAt;},get pirateShip(){return pirateShip;},get shipX(){return shipX;},get aliveEnding(){return aliveEnding;}};
 thriller.preload().then(async()=>{scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex)o.castShadow=true;});
   document.getElementById('loading').style.display='none';
   if(!begun)await thriller.pose().catch(()=>{});
