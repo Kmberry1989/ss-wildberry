@@ -363,8 +363,8 @@ const CANNON_PICKS={
   mom:{aim:'idle_looking_behind',idle:'looking_around',celebrate:'hip_hop_2',react:'excited'},
   bonus:{fire:'pushing',idle:'looking_around',celebrate:'chicken_dance',react:'joyful_jump'},
   son:{load:'taking_item',idle:'idle_foldarms',celebrate:'clap',react:'happy'}};
-function startLoop(actor,a,id){
-  a.reset();a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.18).play();
+function startLoop(actor,a,id,speed=1,offset=0){
+  a.reset();a.timeScale=speed;a.time=offset;a.setLoop(THREE.LoopRepeat,Infinity);a.fadeIn(.18).play();
   actor.current=a;actor.currentId=id;
 }
 // Mom + Bonus Daughter share the Looking Around idle: give Bonus Daughter a
@@ -379,7 +379,7 @@ function playOnce(actor,id,backTo){
   const token=++actor.playToken;
   actor.busyUntil=perf+dur*1000;
   if(['wave','cheering','happy','dance','clap','laugh','excited','joyful_jump','hip_hop_2','chicken_dance'].includes(id))actor.openTarget=1;
-  a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.12).play();
+  a.reset();a.timeScale=1;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.fadeIn(.12).play();
   if(actor.current&&actor.current!==a)actor.current.fadeOut(.12);
   actor.current=a;actor.currentId=id;
   const onDone=e=>{if(e.action!==a||actor.playToken!==token)return;actor.mixer.removeEventListener('finished',onDone);
@@ -389,11 +389,12 @@ function playOnce(actor,id,backTo){
   actor.mixer.addEventListener('finished',onDone);
   return dur;
 }
-function playLoop(actor,id){
-  const a=actor&&actor.actions[id];if(!a||actor.current===a)return;
+function playLoop(actor,id,speed=1,offset=0){
+  const a=actor&&actor.actions[id];if(!a)return;
+  if(actor.current===a){a.timeScale=speed;return;}
   actor.playToken++;actor.busyUntil=0;
   const prev=actor.current;
-  startLoop(actor,a,id);
+  startLoop(actor,a,id,speed,offset);
   if(prev&&prev!==a)prev.fadeOut(.18);
 }
 function updateActor(actor,dt,phase){
@@ -874,7 +875,7 @@ function winLevel(){
 const muzzle=()=>new THREE.Vector3(Math.sin(state.aim)*1.15,DECK_Y+1.0+Math.cos(state.aim)*1.15,.45);
 const trajDots=[];
 const trajMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85});
-let aiming=false,aimCancelled=false,trajUntil=0,hoverAim=false; // desktop: mouse hover aims, no click needed
+let aiming=false,aimCancelled=false,trajUntil=0,hoverAim=false,lastAimMove=-1e9; // desktop: mouse hover aims, no click needed
 {
   const dotGeo=new THREE.SphereGeometry(.075,8,6);
   for(let i=0;i<42;i++){const d=new THREE.Mesh(dotGeo,trajMat);d.visible=false;scene.add(d);trajDots.push(d);}
@@ -1022,14 +1023,23 @@ function pointerWorld(e){
   return raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(t));
 }
 function syncAimAnimation(){
-  // Mom plays her aim pick the whole time the player is aiming (desktop
-  // hover or touch drag), not only after firing. Bonus Daughter / Son keep
-  // their idle picks and turn with the aim (see updateTrajectory).
-  if(!mom||mom.celebrating)return;
-  if(hoverAim||aiming){
-    if(perf>=mom.busyUntil&&mom.currentId!==CANNON_PICKS.mom.aim)playLoop(mom,CANNON_PICKS.mom.aim);
-  }else if(mom.currentId===CANNON_PICKS.mom.aim&&perf>=mom.busyUntil){
-    playLoop(mom,mom.homeClip);
+  // While the cursor is actively moving to aim (or a touch drag is moving),
+  // EVERY crew member plays an aim-state clip, not their idle pick:
+  // Mom aims (Look Behind, upright — lean stays tiny), Bonus Daughter
+  // anticipates the fire (Joyful Jump bounce), Son stands load-ready (Taking Item,
+  // slowed). Before this only Mom switched; Bonus Daughter / Son kept
+  // near-static idle picks (Looking Around / Folded Arms) and read frozen.
+  // Fire/load/react one-shots (busyUntil) and celebrations are never
+  // interrupted; 3s after the cursor stops, everyone settles back to idle.
+  const active=(hoverAim||aiming)&&perf-lastAimMove<3000;
+  const crewAim=[[mom,CANNON_PICKS.mom.aim,1,.8],[bonus,CANNON_PICKS.bonus.react,.9,0],[son,CANNON_PICKS.son.load,.85,1.5]];
+  for(const[actor,id,speed,offset]of crewAim){
+    if(!actor||actor.celebrating||perf<actor.busyUntil)continue;
+    if(active){
+      if(actor.currentId!==id)playLoop(actor,id,speed,offset);
+    }else if(actor.currentId===id){
+      playLoop(actor,actor.homeClip);offsetSharedIdle(actor);
+    }
   }
 }
 function aimFromPointer(e,hover=false){
@@ -1049,7 +1059,7 @@ function aimFromPointer(e,hover=false){
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(window.WildberrySFX)WildberrySFX.unlock(); // first gesture primes audio
   if(state.over)return;
-  aiming=true;aimCancelled=false;
+  aiming=true;aimCancelled=false;lastAimMove=performance.now();
   if(e.pointerType==='mouse'||e.pointerType==='pen')hoverAim=true;
   try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
   aimFromPointer(e);
@@ -1063,12 +1073,12 @@ renderer.domElement.addEventListener('pointermove',e=>{
     if(!window.__wbMouseHint){window.__wbMouseHint=1;
       document.querySelector('#title small').textContent='Move mouse to aim · click to fire';
       document.getElementById('hint').textContent='Move mouse to aim · click to fire';}
-    aimFromPointer(e,!aiming);
+    lastAimMove=performance.now();aimFromPointer(e,!aiming);
     syncAimAnimation();
     return;
   }
   if(!aiming)return;
-  aimFromPointer(e);
+  lastAimMove=performance.now();aimFromPointer(e);
   syncAimAnimation();
 });
 renderer.domElement.addEventListener('pointerup',e=>{
@@ -1119,8 +1129,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){
 }
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();fire();}
-  if(e.code==='ArrowLeft'){setAim(state.aim-.06);trajUntil=perf+1600;updateTrajectory();}
-  if(e.code==='ArrowRight'){setAim(state.aim+.06);trajUntil=perf+1600;updateTrajectory();}
+  if(e.code==='ArrowLeft'){setAim(state.aim-.06);trajUntil=perf+1600;lastAimMove=performance.now();hoverAim=true;updateTrajectory();syncAimAnimation();}
+  if(e.code==='ArrowRight'){setAim(state.aim+.06);trajUntil=perf+1600;lastAimMove=performance.now();hoverAim=true;updateTrajectory();syncAimAnimation();}
   if(e.code==='KeyS')swapBalls();
 });
 
@@ -1250,7 +1260,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son,edward}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
   giveSpecial(t){state.currentSpecial=t;updateHUD();return document.getElementById('curLabel').textContent;},
   rollSpecial,specials:SPECIALS,
   testPop(){
