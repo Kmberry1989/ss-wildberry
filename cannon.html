@@ -13,7 +13,13 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 #title small{display:block;font-weight:700;font-size:12.5px;opacity:.9;margin-top:2px}
 #score{top:8px;right:8px;text-align:right}
 #score small{display:block;font-weight:600;font-size:11.5px;opacity:.85}
-#levels{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+#mapProgress{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 13px;border-radius:999px;background:rgba(16,42,58,.78);border:1.5px solid rgba(244,236,216,.45);box-shadow:0 4px 16px rgba(10,32,44,.35);white-space:nowrap}
+#mapLabel{font-size:13px;font-weight:900;letter-spacing:.03em}
+#mapRoute{position:relative;display:flex;align-items:center;gap:13px}
+#mapRoute::before{content:'';position:absolute;left:6px;right:6px;top:50%;height:3px;transform:translateY(-50%);border-radius:2px;background:rgba(244,236,216,.35)}
+.mapNode{position:relative;width:13px;height:13px;border-radius:50%;background:#5b7d8c;border:2px solid rgba(244,236,216,.75)}
+.mapNode.done{background:#7fd08a;border-color:#eaffea}
+.mapNode.current{background:#ffd23f;border-color:#fff;box-shadow:0 0 0 4px rgba(255,210,63,.35),0 0 12px rgba(255,210,63,.9)}
 .tab{color:rgba(244,236,216,.85);font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;padding:6px 9px;border-radius:999px;background:rgba(16,42,58,.55);text-shadow:0 1px 4px rgba(16,42,58,.65)}
 .tab.on{color:#fff;text-decoration:underline;text-decoration-color:#e0a83c;text-decoration-thickness:3px;text-underline-offset:5px}
 #bar{flex:none;background:linear-gradient(180deg,#17455c,#0d2c3d);border-top:2px solid rgba(244,236,216,.25);padding:9px 12px calc(9px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
@@ -42,8 +48,10 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#10303f;font-weight:700;font-size:17px;background:rgba(159,212,230,.55);z-index:6}
 @media(max-width:720px){
  #title{display:none}
- #levels{left:6px;transform:none;top:6px}
- #levels .tab{padding:4px 4px;font-size:11.5px}
+ #mapProgress{left:6px;transform:none;top:6px;gap:6px;padding:5px 9px}
+ #mapLabel{font-size:11.5px}
+ #mapRoute{gap:8px}
+ .mapNode{width:10px;height:10px}
  #score{font-size:12px;padding:5px 8px;top:6px;right:6px}
  #progressLabel{display:none}
  #hint{display:none}
@@ -119,10 +127,17 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
 <div id="app">
  <div id="stage">
   <div class="chip" id="title">Bubble Cannon<small>Drag to aim · release to fire</small></div>
-  <div id="levels">
-    <span class="tab on" data-level="0">Lava Lump</span>
-    <span class="tab" data-level="1">Skullbone Bay</span>
-    <span class="tab" data-level="2">Gemshine Cay</span>
+  <div id="mapProgress" aria-label="Map progress">
+    <span id="mapLabel">Level 1 · Lava Lump</span>
+    <span id="mapRoute">
+      <span class="mapNode current" title="Lava Lump"></span>
+      <span class="mapNode" title="Skullbone Bay"></span>
+      <span class="mapNode" title="Castleberry Cove"></span>
+      <span class="mapNode" title="Sandy Steps Isle"></span>
+      <span class="mapNode" title="Bigleaf Bluff"></span>
+      <span class="mapNode" title="Gemshine Cay"></span>
+      <span class="mapNode" title="Snowcap Nook"></span>
+    </span>
   </div>
   <div class="chip" id="score">0 coins</div>
   <div id="msg"></div>
@@ -130,7 +145,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
     <h1>Barricade cleared!</h1>
     <div id="winCoins"></div>
     <div id="chatter">Captain Chatter: "Squawk! That barricade never stood a chance!"<small>Chatter has a question for the crew after every board</small></div>
-    <div class="row"><span class="tab" id="again">Play again</span><span class="tab" id="nextLevel">Next board</span></div>
+    <div class="row"><span class="tab" id="again">Play again</span><span class="tab" id="nextLevel">Next level</span></div>
   </div></div>
   <div id="envFade"></div><div id="envName"></div>
   <div id="loading">Loading the crew</div>
@@ -670,7 +685,7 @@ const LEVELS=[
  {name:'Gemshine Cay',island:'assets/island-gemshine-cay.glb',rows:[
    '111222334','112233445','122334455','223344551','334455112','445511223','.5511223.']}];
 
-const state={level:0,board:0,boardName:'Lava Lump',grid:[],initial:0,coins:0,current:0,next:1,currentSpecial:null,nextSpecial:null,aim:0,flying:null,over:false,shots:0,popped:0};
+const state={level:1,lap:1,islandIndex:0,board:0,boardName:'Lava Lump',grid:[],initial:0,coins:0,current:0,next:1,currentSpecial:null,nextSpecial:null,aim:0,flying:null,over:false,shots:0,popped:0};
 let autoNextTimer=null;
 const gridGroup=new THREE.Group();scene.add(gridGroup);
 let islandObj=null,islandPath=null;
@@ -689,7 +704,7 @@ function updateHUD(){
   document.getElementById('score').firstChild.textContent=state.coins+' coins';
   const pct=state.initial?Math.round(100*(1-remaining()/state.initial)):0;
   document.getElementById('progressFill').style.width=pct+'%';
-  document.getElementById('progressLabel').textContent=state.boardName+' · Board '+(state.board+1)+' · '+pct+'% cleared';
+  document.getElementById('progressLabel').textContent='Level '+state.level+' · '+state.boardName+(state.lap>1?' · Lap '+state.lap:'')+' · '+pct+'% cleared';
   for(const [id,labelId,color,special,fallback]of[
       ['curPrev','curLabel',state.current,state.currentSpecial,'Loaded'],
       ['nextPrev','nextLabel',state.next,state.nextSpecial,'Next']]){
@@ -820,33 +835,47 @@ async function setIsland(path){
 }
 
 // ---------- level / grid ----------
-// ---------- endless boards ----------
-// Boards 1-3 are the authored levels. From board 4 on, boards generate
-// forever: islands cycle, color count cycles 3-4-5, row count varies
-// 5-7, cluster pattern is seeded per board so Play again replays the
-// same board. Coins keep accumulating; there is no final board.
+// ---------- sequential map levels ----------
+// Levels sail the 7-island route in order, then lap it harder forever.
+// Cluster pattern is seeded per level so Play again replays the same
+// board. Coins keep accumulating; there is no final level.
 function boardConfig(board){
-  const idx=board%LEVELS.length;
-  const envKey=ENV_ORDER[board%ENV_ORDER.length];
-  if(board<LEVELS.length)return{idx,env:envKey,name:LEVELS[idx].name,island:LEVELS[idx].island,rows:LEVELS[idx].rows};
-  let seed=(board*2654435761)>>>0;
+  // Sequential map progression: one level per island, in route order.
+  // Clearing a level sails to the next island; after Snowcap Nook the
+  // route starts a new lap, harder each time (more colors, more rows,
+  // smaller clusters). No level select — progress is earned by clearing.
+  const islandIndex=board%ENV_ORDER.length;
+  const lap=Math.floor(board/ENV_ORDER.length)+1;
+  const envKey=ENV_ORDER[islandIndex];
+  const env=ENVS[envKey];
+  const colorCount=Math.min(5,3+Math.floor(islandIndex/3)+(lap-1));
+  const rowCount=Math.min(7,5+Math.floor(islandIndex/4)+Math.min(2,lap-1));
+  let seed=((board+1)*2654435761)>>>0;
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  const colorCount=3+(board%3);
-  const rowCount=5+(Math.floor(board/3)%3);
   const offset=Math.floor(rnd()*colorCount);
+  const wideChance=Math.max(.12,.68-(lap-1)*.16-islandIndex*.045);
   const rows=[];
   for(let r=0;r<rowCount;r++){
     let line='',c=0,seg=0;
     while(c<COLS){
-      const w=2+Math.floor(rnd()*2); // cluster width 2-3, like authored boards
+      const w=rnd()<wideChance?3:2; // clusters shrink as laps get harder
       const color=((seg+offset+r)%colorCount)+1;
       for(let i=0;i<w&&c<COLS;i++,c++)line+=color;
       seg++;
     }
-    if(r===rowCount-1&&rnd()<.7)line='.'+line.slice(1,-1)+'.';
+    if(r===rowCount-1&&board>0&&rnd()<.7)line='.'+line.slice(1,-1)+'.';
     rows.push(line);
   }
-  const env=ENVS[envKey];return{idx,env:envKey,name:env.name,island:env.island,rows};
+  return{idx:islandIndex,islandIndex,lap,level:board+1,env:envKey,
+    name:env.name,island:env.island,rows,colorCount,rowCount};
+}
+function updateMapProgress(cleared=false){
+  document.getElementById('mapLabel').textContent=
+    'Level '+state.level+' · '+state.boardName+(state.lap>1?' · Lap '+state.lap:'');
+  document.querySelectorAll('.mapNode').forEach((node,i)=>{
+    node.classList.toggle('done',i<state.islandIndex||(cleared&&i===state.islandIndex));
+    node.classList.toggle('current',!cleared&&i===state.islandIndex);
+  });
 }
 function loadBoard(board){
   state.board=board;
@@ -864,7 +893,7 @@ function loadLevel(idx,config){
   clearTimeout(autoNextTimer);autoNextTimer=null;
   const cfg=config||boardConfig(idx);
   if(!config)state.board=idx;
-  state.level=cfg.idx;state.boardName=cfg.name;state.env=cfg.env||ENV_ORDER[cfg.idx];applyEnvironment(state.env);state.over=false;state.shots=0;state.popped=0;
+  state.level=cfg.level;state.lap=cfg.lap;state.islandIndex=cfg.islandIndex;state.boardName=cfg.name;state.env=cfg.env||ENV_ORDER[cfg.idx];applyEnvironment(state.env);state.over=false;state.shots=0;state.popped=0;
   celebrateToken++;
   if(chest)chest.visible=false;
   for(const actor of[mom,bonus,son])if(actor){
@@ -887,7 +916,7 @@ function loadLevel(idx,config){
   });
   state.initial=remaining();
   state.current=pickBall();state.next=pickBall();state.currentSpecial=rollSpecial();state.nextSpecial=rollSpecial();
-  document.querySelectorAll('#levels .tab').forEach((b,i)=>b.classList.toggle('on',i===cfg.idx));
+  updateMapProgress();
   setIsland(cfg.island);
   updateHUD();updateAimVisual();
 }
@@ -1081,7 +1110,8 @@ function winLevel(){
    'Edward says he meant to lose. Sure, Edward. Snowcap Nook or Lava Lump — which island first?',
    'That cannon sings better than I do, and I am excellent. Parrot who sings, or parrot who tells jokes?'];
   document.getElementById('chatter').innerHTML='Captain Chatter: "'+CHATTER_LINES[state.board%CHATTER_LINES.length]+'"<small>Answer out loud, crew — Chatter writes it in the Captain\'s Log</small>';
-  document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins · Next board: '+nextCfg.name+' (Board '+(state.board+2)+')';
+  document.getElementById('winCoins').textContent='+50 coins · '+state.coins+' coins · Next level: '+nextCfg.name+' (Level '+nextCfg.level+(nextCfg.lap>state.lap?' · Lap '+nextCfg.lap+', harder':'')+')';
+  updateMapProgress(true);
   clearTimeout(autoNextTimer);
   if((state.board+1)%3===0){ // milestone board clear: full skeleton Thriller
     showMsg('Skeleton Thriller celebration!');
@@ -1369,7 +1399,6 @@ document.getElementById('curTap').onclick=swapBalls;
   };
 }
 document.getElementById('nextTap').onclick=swapBalls;
-document.querySelectorAll('#levels .tab').forEach(b=>b.onclick=()=>loadLevel(+b.dataset.level));
 document.getElementById('again').onclick=()=>loadBoard(state.board);
 document.getElementById('nextLevel').onclick=()=>loadBoard(state.board+1);
 if(matchMedia('(hover:hover) and (pointer:fine)').matches){
@@ -1544,10 +1573,7 @@ window.__cannon={
 
 buildScene().then(()=>{
   resize();
-  const q=new URLSearchParams(location.search);
-  const startEnv=q.get('env')||q.get('island');
-  const startBoard=startEnv&&ENV_ORDER.includes(startEnv)?ENV_ORDER.indexOf(startEnv):0;
-  loadBoard(startBoard);
+  loadBoard(0); // always start at Level 1; islands are reached by clearing
   document.getElementById('loading').style.display='none';
   frame();
 }).catch(e=>{console.error(e);document.getElementById('loading').textContent='Load failed: '+e.message;});
