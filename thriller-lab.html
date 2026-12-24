@@ -95,8 +95,8 @@ const rim2=new THREE.DirectionalLight(0x7fd4c8,1.1);rim2.position.set(7,3,-6);sc
 const lanterns=[];
 const bambooMat=new THREE.MeshStandardMaterial({color:0x8a6a38,roughness:.8});
 const basketMat=new THREE.MeshStandardMaterial({color:0x7a5a30,roughness:.95});
-for(const x of [-3.4,3.4]){
-  const torch=new THREE.Group();torch.position.set(x,0,-1.45);scene.add(torch);
+for(const x of [-4.4,4.4]){
+  const torch=new THREE.Group();torch.position.set(x,0,-2.05);scene.add(torch);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.038,.05,2.05,9),bambooMat);
   pole.position.y=1.02;pole.castShadow=true;torch.add(pole);
   for(let i=0;i<5;i++){ // bamboo joints
@@ -122,21 +122,22 @@ for(const x of [-3.4,3.4]){
     new THREE.MeshBasicMaterial({color:0xfff3c4}));
   core.position.y=.13;flame.add(core);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:.6,depthWrite:false}));
-  glow.scale.set(1.9,1.9,1);glow.position.set(x,2.58,-1.45);scene.add(glow);
-  const pt=new THREE.PointLight(0xff9a3d,11,9,1.8);pt.position.set(x,2.58,-1.45);scene.add(pt);
+  glow.scale.set(1.9,1.9,1);glow.position.set(x,2.58,-2.05);scene.add(glow);
+  const pt=new THREE.PointLight(0xff9a3d,11,9,1.8);pt.position.set(x,2.58,-2.05);scene.add(pt);
   // rising sparks
   const sn=26,spos=new Float32Array(sn*3);
   const sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.BufferAttribute(spos,3));
   const sparks=new THREE.Points(sgeo,new THREE.PointsMaterial({color:0xffb36b,size:.045,map:glowTex,
     transparent:true,opacity:.9,depthWrite:false,alphaTest:.01,blending:THREE.AdditiveBlending}));
-  sparks.position.set(x,2.52,-1.45);scene.add(sparks);
+  sparks.position.set(x,2.52,-2.05);scene.add(sparks);
   lanterns.push({pt,glow,flame,outer,sparks,sn,phase:Math.random()*7});}
-const deck=new THREE.Mesh(new THREE.BoxGeometry(12,.35,4.2),new THREE.MeshStandardMaterial({color:0x5f3f27,roughness:.78}));
-deck.position.set(0,-.18,0.2);deck.receiveShadow=true;scene.add(deck);
-for(let i=-11;i<=11;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,4.1),new THREE.MeshStandardMaterial({color:0x52351f}));p.position.set(i*.5,.006,0.2);scene.add(p);}
+const deck=new THREE.Mesh(new THREE.BoxGeometry(14.5,.35,5.6),new THREE.MeshStandardMaterial({color:0x5f3f27,roughness:.78}));
+deck.position.set(0,-.18,0.1);deck.receiveShadow=true;scene.add(deck);
+for(let i=-14;i<=14;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,5.5),new THREE.MeshStandardMaterial({color:0x52351f}));p.position.set(i*.5,.006,0.1);scene.add(p);}
+for(const zz of [-2.62,2.82]){const edge=new THREE.Mesh(new THREE.BoxGeometry(14.5,.09,.16),new THREE.MeshStandardMaterial({color:0x4c3018,roughness:.8}));edge.position.set(0,.02,zz);scene.add(edge);}
 const railMat=new THREE.MeshStandardMaterial({color:0x5d4028,roughness:.85});
-const rail=new THREE.Mesh(new THREE.BoxGeometry(12,.14,.14),railMat);rail.position.set(0,1.05,-1.6);scene.add(rail);
-for(let i=-8;i<=8;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.05,.12),railMat);post.position.set(i*.72,.52,-1.6);scene.add(post);}
+const rail=new THREE.Mesh(new THREE.BoxGeometry(14.5,.14,.14),railMat);rail.position.set(0,1.05,-2.45);scene.add(rail);
+for(let i=-10;i<=10;i++){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.05,.12),railMat);post.position.set(i*.72,.52,-2.45);scene.add(post);}
 const sea=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshStandardMaterial({color:0x10334c,roughness:.35,metalness:.1}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-.55;scene.add(sea);
 // moon glitter path on the sea
