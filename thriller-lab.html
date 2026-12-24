@@ -220,7 +220,11 @@ const rim2=new THREE.DirectionalLight(0x7fd4c8,1.1);rim2.position.set(7,3,-6);sc
 const lanterns=[];
 const bambooMat=new THREE.MeshStandardMaterial({color:0x8a6a38,roughness:.8});
 const basketMat=new THREE.MeshStandardMaterial({color:0x7a5a30,roughness:.95});
-for(const [x,tz] of [[-5.4,-5.6],[5.4,-5.6],[-5.4,5.9],[5.4,5.9]]){
+// three pairs lining the dock at the cast's edges (centroid x .43,
+// formation spans -1.7..2.55) so a pair frames them in shot at home,
+// mid-travel and at the finale — corner torches at x +-5.4 sat out of
+// frame and Kyle never noticed them (Dec 24)
+for(const [x,tz] of [[-3.1,-5.2],[3.95,-5.2],[-3.1,0.4],[3.95,0.4],[-3.1,6.2],[3.95,6.2]]){
   const torch=new THREE.Group();torch.position.set(x,0,tz);scene.add(torch);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.038,.05,2.05,9),bambooMat);
   pole.position.y=1.02;pole.castShadow=true;torch.add(pole);
@@ -237,17 +241,17 @@ for(const [x,tz] of [[-5.4,-5.6],[5.4,-5.6],[-5.4,5.9],[5.4,5.9]]){
     band.rotation.x=Math.PI/2;band.position.y=2.06+i*.12;torch.add(band);}
   // flame: layered teardrops, animated in updateAmbience
   const flame=new THREE.Group();flame.position.set(0,2.34,0);torch.add(flame);
-  const outer=new THREE.Mesh(new THREE.ConeGeometry(.16,.62,12),
+  const outer=new THREE.Mesh(new THREE.ConeGeometry(.21,.82,12),
     new THREE.MeshBasicMaterial({color:0xff7a26,transparent:true,opacity:.82}));
   outer.position.y=.24;flame.add(outer);
-  const inner=new THREE.Mesh(new THREE.ConeGeometry(.09,.45,10),
+  const inner=new THREE.Mesh(new THREE.ConeGeometry(.12,.58,10),
     new THREE.MeshBasicMaterial({color:0xffc63d,transparent:true,opacity:.95}));
   inner.position.y=.19;flame.add(inner);
   const core=new THREE.Mesh(new THREE.ConeGeometry(.038,.24,8),
     new THREE.MeshBasicMaterial({color:0xfff3c4}));
   core.position.y=.13;flame.add(core);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:.6,depthWrite:false}));
-  glow.scale.set(1.9,1.9,1);glow.position.set(x,2.58,tz);scene.add(glow);
+  glow.scale.set(2.5,2.5,1);glow.position.set(x,2.62,tz);scene.add(glow);
   const pt=new THREE.PointLight(0xff9a3d,11,10,1.8);pt.position.set(x,2.58,tz);scene.add(pt);
   // rising sparks
   const sn=26,spos=new Float32Array(sn*3);
@@ -533,8 +537,8 @@ function updateAmbience(dt){
     m.sp.position.y=m.baseY+Math.sin(t*.25+m.phase)*.07+endingK*.35;
     m.sp.material.opacity=Math.min(.85,m.baseOp*(1+endingK*1.8));}
   for(const L of lanterns){const f=.86+.14*Math.sin(t*9+L.phase)+.07*Math.sin(t*23+L.phase*2)+.04*Math.sin(t*41+L.phase);
-    L.pt.intensity=11*f*(1+endingK*3.0);L.glow.material.opacity=Math.min(1,.6*f*(1+endingK*1.4));
-    const gs=1.9*(1+endingK*.9);L.glow.scale.set(gs,gs,1);
+    L.pt.intensity=11*f*(1+endingK*3.0);L.glow.material.opacity=Math.min(1,.72*f*(1+endingK*1.4));
+    const gs=2.5*(1+endingK*.9);L.glow.scale.set(gs,gs,1);
     L.flame.scale.set((1.08-f*.16)*(1+endingK*.35),(0.92+.22*Math.sin(t*11+L.phase)+.10*Math.sin(t*27+L.phase*3))*(1+endingK*1.15),1);
     L.flame.rotation.z=.10*Math.sin(t*6.3+L.phase)+.05*Math.sin(t*15+L.phase*2);
     L.outer.material.opacity=.68+.22*f;
