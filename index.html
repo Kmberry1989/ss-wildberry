@@ -76,21 +76,6 @@
   #islandCard .gamegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   #islandCard .gamegrid button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:10px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer}
   #islandCard .gamegrid button.primary{background:#b7791f;color:#fff;border-color:#e0a83c}
-  #mapCard{width:min(96vw,620px);max-height:calc(100dvh - 120px);overflow-y:auto;background:linear-gradient(160deg,#f7ead0,#eed9ae);color:#4a3319;border-color:#c9a45c}
-  #mapCard .sub{color:#6d5230}
-  #mapSvg{width:min(100%,52dvh);height:auto;display:block;margin:0 auto;background:linear-gradient(#bfe6ef,#8fcadd);border:2px solid #c9a45c;border-radius:14px}
-  #mapSvg .route{fill:none;stroke:#8a6a35;stroke-width:2.5;stroke-dasharray:7 7;opacity:.75}
-  #mapSvg .isle{cursor:pointer}
-  #mapSvg .isle circle{fill:#f2d492;stroke:#8a6a35;stroke-width:2}
-  #mapSvg .isle text{font:700 11px Georgia,serif;fill:#4a3319;text-anchor:middle;paint-order:stroke;stroke:#f7ead0;stroke-width:3}
-  #mapSvg .pin{cursor:pointer}
-  #mapSvg .pin circle{fill:#b7791f;stroke:#fff7df;stroke-width:2.5}
-  #mapSvg .pin text{font:800 11px -apple-system,sans-serif;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#7a5210;stroke-width:3}
-  #mapGames{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-  #mapGames button{background:#b7791f;color:#fff;border:1px solid #e0a83c;border-radius:11px;padding:12px 4px;font-size:13.5px;font-weight:800;cursor:pointer}
-  #casualOff{margin-top:12px;padding:10px;border:1px dashed #a98a52;border-radius:11px;color:#7a6540;font-size:12.5px;line-height:1.55}
-  #casualOff b{display:block;font-size:13px;color:#5f4a28}
-  @media (max-width:560px){#mapGames button{font-size:12px;padding:11px 2px}}
 
   #hulls{display:none}
   #studioCard{bottom:calc(92px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
@@ -168,24 +153,14 @@
   <div class="sub" id="islandSub"></div>
   <div class="gamegrid" id="islandGames"></div>
   <div class="rowbtns" style="margin-top:10px">
-    <button id="islandMap">Map</button>
     <button id="islandPuzzle">Word Puzzle</button>
     <button id="islandLater">Later</button>
   </div>
 </div>
 
-<div id="mapCard" class="card" role="dialog" aria-label="Voyage map">
-  <h2>Voyage Map</h2>
-  <div class="sub">Tap an island to sail there. Tap a gold pin to play.</div>
-  <svg id="mapSvg" viewBox="0 0 380 400" role="img" aria-label="Map of the seven islands"></svg>
-  <div id="mapGames"></div>
-  <div id="casualOff"><b>Casual games — being rebuilt</b>
-    Word Search · Find the Difference · Word Scramble · Memory Match · Simon Says · Treasure Sorting · Odd One Out · What's Missing · Spot the Pair · Picture Match · Ball Sort · Cup Shuffle · Missing Letter · Alphabetized · Fishing</div>
-  <div class="rowbtns" style="margin-top:10px"><button id="mapClose">Close map</button></div>
-</div>
 
 <nav id="bottomBar" aria-label="Voyage">
-  <button id="playBtn" class="primary">Map</button>
+  <button id="playBtn" class="primary">Play</button>
   <button id="puzzleBtn" class="primary">Puzzle</button>
   <button id="boatBtn" class="primary">Boat</button>
   <span class="barsep"></span>
@@ -1030,7 +1005,7 @@ const DECK_CLEARED = true; // Kyle Dec 24: everything that was on the boat remov
 const FLOAT_Y = 1.7;      // Kyle Dec 24: islands down, base just above the water, slight float
 
 const islandObjs = [];
-// Kyle Dec 24: games live on the map display.
+// Kyle Dec 24: map removed; Play opens the island game card.
 let boat, crew = {}, npcs = [], pirateShip = null;
 let creatures = null, updateCreatures = null;
 let hulls = {}, currentHull = 'default';
@@ -2164,11 +2139,11 @@ function renderLog(){
 }
 
 const ISLAND_GAMES={
- castleberry:{game:null,label:'',line:'Castleberry Cove. Pick a game from the map, or solve the word puzzle.'},
+ castleberry:{game:null,label:'',line:'Castleberry Cove. Tap Play for a game, or solve the word puzzle.'},
  sandy:{game:'runner',label:'Boardwalk Runner',line:'A boardwalk stretches down the sand. Who is running?'},
- bigleaf:{game:null,label:'',line:'Shade and shells under the big leaves. Pick a game from the map.'},
+ bigleaf:{game:null,label:'',line:'Shade and shells under the big leaves. Tap Play for a game.'},
  gemshine:{game:'cannon',label:'Bubble Cannon',line:'Edward strung a bubble barricade over the gems. Clear it!'},
- snowcap:{game:null,label:'',line:'Cocoa first. Pick a game from the map.'},
+ snowcap:{game:null,label:'',line:'Cocoa first. Tap Play for a game.'},
  skullbone:{game:'sword',label:'Pirate Sword Play',line:'A friendly pirate is practicing patterns on the beach.'},
  lava:{game:'cannon',label:'Bubble Cannon',line:'Bubbles over the lava lump. Mom aims, Bonus Daughter fires, Son loads.'}};
 const ALL_GAMES=[['cannon','Bubble Cannon'],['runner','Boardwalk Runner'],
@@ -2182,35 +2157,6 @@ function launchGame(game,tab,title){
   if(window.WBTransition)WBTransition.go(url,game,title);
   else location.href=url;
 }
-const MAP_ISLANDS=[['castleberry','Castleberry Cove',0,143],['sandy','Sandy Steps',-132,33],
- ['bigleaf','Bigleaf Bluff',-99,-99],['gemshine','Gemshine Cay',11,-151],
- ['snowcap','Snowcap Nook',113,-99],['skullbone','Skullbone Bay',143,11],['lava','Lava Lump',102,110]];
-const MAP_PINS=[['runner','Runner','sandy',-18,-24],['sword','Sword','skullbone',-6,-26],
- ['cannon','Cannon','gemshine',24,-18],['cannon','Cannon','lava',16,-26]];
-function mapXY(x,z){return [190+x*1.08,205+z*1.08];}
-function buildMap(){
-  const order=['castleberry','sandy','bigleaf','gemshine','snowcap','skullbone','lava','castleberry'];
-  const byId=Object.fromEntries(MAP_ISLANDS.map(i=>[i[0],i]));
-  let h='<polyline class="route" points="'+order.map(id=>mapXY(byId[id][2],byId[id][3]).join(',')).join(' ')+'"/>';
-  for(const [id,name,x,z] of MAP_ISLANDS){const [mx,my]=mapXY(x,z);
-    h+='<g class="isle" data-island="'+id+'"><circle cx="'+mx+'" cy="'+my+'" r="17"/><text x="'+mx+'" y="'+(my+31)+'">'+name+'</text></g>';}
-  for(const [game,label,isl,dx,dy] of MAP_PINS){const i=byId[isl];const [mx,my]=mapXY(i[2],i[3]);
-    h+='<g class="pin" data-game="'+game+'" data-label="'+label+'"><circle cx="'+(mx+dx)+'" cy="'+(my+dy)+'" r="13"/><text x="'+(mx+dx)+'" y="'+(my+dy+4)+'">'+label+'</text></g>';}
-  $('mapSvg').innerHTML=h;
-  document.querySelectorAll('#mapSvg .isle').forEach(el=>el.onclick=()=>{
-    $('mapCard').classList.remove('open');
-    const isl=window.__wildberry&&window.__wildberry.ISLANDS.find(i=>i.id===el.dataset.island);
-    if(isl)window.__wildberry.sailTo(isl);});
-  document.querySelectorAll('#mapSvg .pin').forEach(el=>el.onclick=()=>{
-    const g=ALL_GAMES.find(a=>a[0]===el.dataset.game);launchGame(el.dataset.game,null,g&&g[1]);});
-  $('mapGames').innerHTML=ALL_GAMES.map(g=>'<button data-game="'+g[0]+'">'+g[1]+'</button>').join('');
-  document.querySelectorAll('#mapGames button').forEach(b=>b.onclick=()=>{
-    const g=ALL_GAMES.find(a=>a[0]===b.dataset.game);launchGame(b.dataset.game,null,g&&g[1]);});
-}
-function openMap(){buildMap();
-  ['puzzleCard','chatterCard','logCard','studioCard','albumCard','islandCard'].forEach(id=>$(id).classList.remove('open'));
-  $('mapCard').classList.add('open');}
-$('mapClose').onclick=()=>$('mapCard').classList.remove('open');
 function openIslandCard(){
   if(!state)return;
   const info=ISLAND_GAMES[state.island]||ISLAND_GAMES.castleberry;
@@ -2283,8 +2229,7 @@ function startGame(){
     if(!s.muted)s.play('coin');paint();};
   paint();setTimeout(paint,600);})();
 $('puzzleBtn').onclick=openPuzzle;
-$('playBtn').onclick=openMap;
-$('islandMap').onclick=openMap;
+$('playBtn').onclick=openIslandCard;
 $('islandLater').onclick=()=>$('islandCard').classList.remove('open');
 $('islandPuzzle').onclick=()=>{$('islandCard').classList.remove('open');openPuzzle();};
 $('closePuzzle').onclick=()=>{$('puzzleCard').classList.remove('open');render();};
@@ -2356,7 +2301,7 @@ $('photoBtn').onclick=()=>{if(!state||!window.__wildberry)return;migrate(state);
   act('Crew'+' took a boat photo');
   save();renderAlbum();$('studioCard').classList.remove('open');$('albumCard').classList.add('open');};
 window.__wb3={renderStudio,renderAlbum,tapPart,get tab(){return studioTab},set tab(v){studioTab=v}};
-window.__wb2={get state(){return state},openIslandCard,openMap,launchGame,ISLAND_GAMES,get role(){return role},get room(){return null},singlePlayer:true,saveKey:SAVE_KEY,QUESTIONS,WORDS,openPuzzle,openChatter};
+window.__wb2={get state(){return state},openIslandCard,launchGame,ISLAND_GAMES,get role(){return role},get room(){return null},singlePlayer:true,saveKey:SAVE_KEY,QUESTIONS,WORDS,openPuzzle,openChatter};
 startGame();
 })();
 </script>
