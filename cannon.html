@@ -889,7 +889,7 @@ function loadLevel(idx,config){
   state.current=pickBall();state.next=pickBall();state.currentSpecial=rollSpecial();state.nextSpecial=rollSpecial();
   document.querySelectorAll('#levels .tab').forEach((b,i)=>b.classList.toggle('on',i===cfg.idx));
   setIsland(cfg.island);
-  updateHUD();updateTrajectory();
+  updateHUD();updateAimVisual();
 }
 function flood(r,c,color,seen=new Set()){
   const key=r+','+c;
@@ -1102,30 +1102,10 @@ function winLevel(){
 
 // ---------- aiming + firing ----------
 const muzzle=()=>new THREE.Vector3(Math.sin(state.aim)*1.15,DECK_Y+1.0+Math.cos(state.aim)*1.15,.45);
-const trajDots=[];
-const trajMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85});
-let aiming=false,aimCancelled=false,trajUntil=0,hoverAim=false,lastAimMove=-1e9; // desktop: mouse hover aims, no click needed
-{
-  const dotGeo=new THREE.SphereGeometry(.075,8,6);
-  for(let i=0;i<42;i++){const d=new THREE.Mesh(dotGeo,trajMat);d.visible=false;scene.add(d);trajDots.push(d);}
-}
-function updateTrajectory(){
-  trajMat.opacity=aimCancelled?.12:.85;
-  let p=muzzle(),vx=Math.sin(state.aim),vy=Math.cos(state.aim);
-  const step=.34;let shown=0;
-  for(let i=0;i<trajDots.length;i++){
-    p=p.clone();p.x+=vx*step;p.y+=vy*step;
-    if(p.x>WALL){p.x=WALL;vx=-Math.abs(vx);}if(p.x<-WALL){p.x=-WALL;vx=Math.abs(vx);}
-    let hit=p.y>=TOPY+.15;
-    if(!hit)for(let r=0;r<ROWS&&!hit;r++)for(let c=0;c<COLS;c++){
-      const cell=state.grid[r]&&state.grid[r][c];if(!cell)continue;
-      if(p.distanceTo(cell.mesh.position)<R*1.85){hit=true;break;}
-    }
-    trajDots[i].position.copy(p);
-    trajDots[i].visible=!state.flying&&!state.over&&(aiming||hoverAim||perf<trajUntil);
-    shown++;
-    if(hit){for(let j=i+1;j<trajDots.length;j++)trajDots[j].visible=false;break;}
-  }
+let aiming=false,aimCancelled=false,hoverAim=false,lastAimMove=-1e9; // desktop: mouse hover aims, no click needed
+function updateAimVisual(){
+  // No dotted trajectory trail (Kyle Dec 23): the barrel and crew glance
+  // show the aim; the shot itself reveals the path.
   if(cannonPivot)cannonPivot.rotation.z=-state.aim;
   // crew only glances with the aim — no whole-body lean (Mom's Look
   // Behind pick reads as falling over if the wrap tilts with the barrel)
@@ -1135,7 +1115,7 @@ function updateTrajectory(){
 }
 function setAim(angle){
   state.aim=THREE.MathUtils.clamp(angle,-1.15,1.15);
-  updateTrajectory();
+  updateAimVisual();
 }
 // Son loads the next ball — one simple, readable sequence (Kyle Dec 23:
 // less involved, but he must actually pick the ball up and carry it to
@@ -1244,7 +1224,7 @@ function fire(){
   burst(muzzle(),state.current,7);
   state.current=state.next;state.currentSpecial=state.nextSpecial;state.next=pickBall();state.nextSpecial=rollSpecial();
   setTimeout(loadBall,260);
-  updateHUD();updateTrajectory();
+  updateHUD();updateAimVisual();
   return true;
 }
 function snapAndResolve(pos,color,special=null){
@@ -1281,7 +1261,7 @@ function stepFlight(dt){
       state.flying=null;
       afterShot(popped,f.special);
       if(f.special&&popped>0)showMsg(SPECIALS[f.special].msg+' +'+(popped*5)+' coins');
-      updateTrajectory();
+      updateAimVisual();
       return;
     }
   }
@@ -1323,7 +1303,7 @@ function aimFromPointer(e,hover=false){
   // drag back/down past the deck line cancels the shot
   aimCancelled=p.y<DECK_Y+1.35;
   if(!aimCancelled)setAim(Math.atan2(p.x-m.x,Math.max(p.y-m.y,.4)));
-  else updateTrajectory();
+  else updateAimVisual();
 }
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(window.WildberrySFX)WildberrySFX.unlock(); // first gesture primes audio
@@ -1356,15 +1336,15 @@ renderer.domElement.addEventListener('pointerup',e=>{
   aiming=false;aimCancelled=false;
   // desktop click (or drag) release fires at the hovered aim; touch
   // drag-release unchanged. Hover aim stays live after the shot.
-  if(!cancelled&&!state.flying)fire();else updateTrajectory();
+  if(!cancelled&&!state.flying)fire();else updateAimVisual();
   syncAimAnimation();
 });
 renderer.domElement.addEventListener('pointercancel',()=>{
-  aiming=false;aimCancelled=false;updateTrajectory();syncAimAnimation();
+  aiming=false;aimCancelled=false;updateAimVisual();syncAimAnimation();
 });
 renderer.domElement.addEventListener('pointerleave',e=>{
   if(e.pointerType==='mouse'||e.pointerType==='pen'){
-    hoverAim=false;updateTrajectory();syncAimAnimation();
+    hoverAim=false;updateAimVisual();syncAimAnimation();
   }
 });
 function swapBalls(){
@@ -1372,7 +1352,7 @@ function swapBalls(){
   [state.current,state.next]=[state.next,state.current];
   [state.currentSpecial,state.nextSpecial]=[state.nextSpecial,state.currentSpecial];
   playOnce(son,'interact');
-  updateHUD();updateTrajectory();
+  updateHUD();updateAimVisual();
 }
 document.getElementById('curTap').onclick=swapBalls;
 { // visible sound toggle: a stored mute/volume from the Sound Lab must
@@ -1398,8 +1378,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){
 }
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();fire();}
-  if(e.code==='ArrowLeft'){setAim(state.aim-.06);trajUntil=perf+1600;lastAimMove=performance.now();hoverAim=true;updateTrajectory();syncAimAnimation();}
-  if(e.code==='ArrowRight'){setAim(state.aim+.06);trajUntil=perf+1600;lastAimMove=performance.now();hoverAim=true;updateTrajectory();syncAimAnimation();}
+  if(e.code==='ArrowLeft'){setAim(state.aim-.06);lastAimMove=performance.now();hoverAim=true;updateAimVisual();syncAimAnimation();}
+  if(e.code==='ArrowRight'){setAim(state.aim+.06);lastAimMove=performance.now();hoverAim=true;updateAimVisual();syncAimAnimation();}
   if(e.code==='KeyS')swapBalls();
 });
 
@@ -1435,7 +1415,7 @@ function layout(){
     const cell=state.grid[r]&&state.grid[r][c];
     if(cell)cell.mesh.position.copy(cellPos(r,c));
   }
-  updateTrajectory();
+  updateAimVisual();
 }
 function resize(){
   const w=stage.clientWidth,h=stage.clientHeight;
@@ -1531,7 +1511,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,loadBoard,boardConfig,applyEnvironment,get env(){return envName},envs:ENVS,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq?{phase:loadSeq.phase,grabbed:loadSeq.grabbed,released:loadSeq.released,sonX:son?son.baseX:null,sonClip:son?son.currentId:null,heldVisible:heldBall?heldBall.visible:false,heldPos:heldBall?heldBall.position.toArray():null,loadedVisible:loadedBall?loadedBall.visible:false}:null,crew:()=>({mom,bonus,son}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,applyEnvironment,get env(){return envName},envs:ENVS,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq?{phase:loadSeq.phase,grabbed:loadSeq.grabbed,released:loadSeq.released,sonX:son?son.baseX:null,sonClip:son?son.currentId:null,heldVisible:heldBall?heldBall.visible:false,heldPos:heldBall?heldBall.position.toArray():null,loadedVisible:loadedBall?loadedBall.visible:false}:null,crew:()=>({mom,bonus,son}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null}),
   popChainState:()=>({queued:popQueue.length,lastCascadeMs,last:lastPopChain}),
   giveSpecial(t){state.currentSpecial=t;updateHUD();return document.getElementById('curLabel').textContent;},
   rollSpecial,specials:SPECIALS,
