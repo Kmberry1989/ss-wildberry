@@ -693,7 +693,7 @@ async function buildScene(){
     b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);pileTop=b;
   }
   // ball Kyle actually picks up + the replacement that rolls in
-  heldBall=new THREE.Mesh(new THREE.SphereGeometry(.26,18,14),pileMat);
+  heldBall=new THREE.Mesh(new THREE.SphereGeometry(.30,18,14),pileMat);
   heldBall.castShadow=true;heldBall.visible=false;scene.add(heldBall);
   rollBall=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),pileMat);
   rollBall.castShadow=true;rollBall.visible=false;scene.add(rollBall);
@@ -712,7 +712,7 @@ async function buildScene(){
   bonus.homeClip=CANNON_PICKS.bonus.idle;bonus.idlePool=[];
   bonus.wrap.position.set(1.78,DECK_Y,-.82);bonus.baseY=DECK_Y;bonus.baseX=1.78;bonus.wrap.rotation.y=-.18;
   playLoop(bonus,bonus.homeClip);offsetSharedIdle(bonus);bonus.nextGesture=perf+1500;
-  son=await buildActor('./assets/player_kyle.glb',2.05,['idle',CANNON_PICKS.son.load,CANNON_PICKS.son.idle,CANNON_PICKS.son.celebrate,CANNON_PICKS.son.react]);
+  son=await buildActor('./assets/player_kyle.glb',2.05,['idle',CANNON_PICKS.son.load,CANNON_PICKS.son.idle,CANNON_PICKS.son.celebrate,CANNON_PICKS.son.react,'pickup','walk','walk_carry']);
   son.homeClip=CANNON_PICKS.son.idle;son.idlePool=[];
   son.wrap.position.set(-1.8,DECK_Y,-.82);son.baseY=DECK_Y;son.baseX=-1.8;son.wrap.rotation.y=.3;
   playLoop(son,son.homeClip);son.nextGesture=perf+2000;
@@ -1047,52 +1047,98 @@ function updateTrajectory(){
   // Behind pick reads as falling over if the wrap tilts with the barrel)
   if(mom){mom.aimLean=-state.aim*.05;mom.wrap.rotation.y=.18+state.aim*.15;}
   if(bonus)bonus.wrap.rotation.y=-.18+state.aim*.1;
-  if(son)son.wrap.rotation.y=.3+state.aim*.08;
+  if(son&&!loadSeq)son.wrap.rotation.y=.3+state.aim*.08;
 }
 function setAim(angle){
   state.aim=THREE.MathUtils.clamp(angle,-1.15,1.15);
   updateTrajectory();
 }
-// Son picks a cannonball off the pile (prop rides in his hands), then a
-// fresh one rolls in from off-screen left into the empty pile slot.
+// Son loads the next ball — one simple, readable sequence (Kyle Dec 23:
+// less involved, but he must actually pick the ball up and carry it to
+// the cannon): step to the pile, bend and grab the top ball (it rides
+// visibly in front of his chest), carry it to the cannon, place it in,
+// walk back home. A fresh ball rolls into the pile slot meanwhile.
 let loadSeq=null;
+const SON_HOME_X=-1.8,SON_PILE_X=-2.18,SON_CANNON_X=-.82;
 function loadBall(){
   if(!son||loadSeq)return;
-  const id=CANNON_PICKS.son.load;
-  const dur=(playOnce(son,id)||1.6)*1000;
-  loadSeq={start:perf,dur,grabAt:dur*.38,releaseAt:dur*.92,grabbed:false,released:false,rolling:false};
-  son.nextGesture=perf+dur+1600;
+  loadSeq={start:perf,dur:3300,phase:'toPile',grabbed:false,released:false,rolling:false,rollStart:0};
+  son.busyUntil=perf+3300;son.nextGesture=perf+4900;
+  playLoop(son,'walk',1.15);son.busyUntil=perf+3300;
 }
 const _hv1=new THREE.Vector3(),_hv2=new THREE.Vector3();
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function updateLoadSeq(){
   if(!loadSeq||!son)return;
   const t=perf-loadSeq.start;
-  if(!loadSeq.grabbed&&t>=loadSeq.grabAt){
+  const setPhase=(ph,clip,speed=1)=>{if(loadSeq.phase!==ph){loadSeq.phase=ph;
+    if(clip&&son.actions[clip])playLoop(son,clip,speed);son.busyUntil=perf+3400;}};
+  // keep the loaded bubble hidden until Son actually places the ball
+  if(loadedBall&&!loadSeq.released)loadedBall.visible=false;
+  // grab/release triggers are cumulative: one slow frame can jump a whole
+  // phase window, and the pickup must still happen (never skipped)
+  if(!loadSeq.grabbed&&t>=1050){
     loadSeq.grabbed=true;
     if(pileTop)pileTop.visible=false;
     if(heldBall)heldBall.visible=true;
-    loadSeq.rollStart=perf+250;loadSeq.rolling=true;
+    loadSeq.rollStart=perf+300;loadSeq.rolling=true;
     if(rollBall){rollBall.visible=true;rollBall.position.set(-6.8,DECK_Y+.27,-.38);rollBall.rotation.set(0,0,0);}
   }
-  if(loadSeq.grabbed&&!loadSeq.released&&heldBall&&son.hands.left&&son.hands.right){
-    son.hands.left.getWorldPosition(_hv1);son.hands.right.getWorldPosition(_hv2);
-    heldBall.position.copy(_hv1).add(_hv2).multiplyScalar(.5);
-    heldBall.position.z+=.12;heldBall.position.y-=.05;
+  if(!loadSeq.released&&t>=2700){
+    loadSeq.released=true;
+    if(heldBall)heldBall.visible=false;
+    if(loadedBall&&!state.flying&&!state.over)loadedBall.visible=true;
+  }
+  if(t<600){ // step left to the pile
+    setPhase('toPile','walk',1.15);
+    son.baseX=SON_HOME_X+(SON_PILE_X-SON_HOME_X)*easeIO(t/600);
+    son.wrap.rotation.y=-1.05;
+  }else if(t<1400){ // bend down and grab the top ball
+    setPhase('grab','pickup',1.1);
+    son.baseX=SON_PILE_X;son.wrap.rotation.y=-1.05;
+  }else if(t<2250){ // carry it toward the cannon
+    setPhase('carry','walk_carry',1.1);
+    son.baseX=SON_PILE_X+(SON_CANNON_X-SON_PILE_X)*easeIO((t-1400)/850);
+    son.wrap.rotation.y=1.05;
+  }else if(t<2750){ // place it into the cannon
+    setPhase('place',CANNON_PICKS.son.load,1);
+    son.baseX=SON_CANNON_X;son.wrap.rotation.y=.95;
+    if(heldBall&&loadSeq.grabbed&&!loadSeq.released){
+      const k=easeIO((t-2250)/500);
+      heldBall.position.set(
+        son.baseX+.42+(0-(son.baseX+.42))*k,
+        DECK_Y+1.08+(DECK_Y+1.0-(DECK_Y+1.08))*k,
+        -.35+(.35-(-.35))*k);
+    }
+  }else if(t<3300){ // walk back home
+    setPhase('return','walk',1.15);
+    son.baseX=SON_CANNON_X+(SON_HOME_X-SON_CANNON_X)*easeIO((t-2750)/550);
+    son.wrap.rotation.y=-1.05;
+  }else{
+    son.baseX=SON_HOME_X;son.wrap.rotation.y=.3;son.busyUntil=0;
+    if(heldBall)heldBall.visible=false;
+    if(pileTop)pileTop.visible=true;
+    if(loadedBall&&!state.flying&&!state.over)loadedBall.visible=true;
+    if(!son.celebrating)playLoop(son,son.homeClip);
+    loadSeq=null;return;
+  }
+  // held ball rides in front of his chest while grabbed (not hand-midpoint:
+  // that hid it inside the body and read as never picking it up)
+  if(loadSeq.grabbed&&!loadSeq.released&&heldBall&&loadSeq.phase!=='place'){
+    const fwd=.48;
+    heldBall.position.set(
+      son.baseX+Math.sin(son.wrap.rotation.y)*fwd,
+      DECK_Y+1.02,
+      son.wrap.position.z+Math.cos(son.wrap.rotation.y)*fwd+.18);
   }
   if(loadSeq.rolling&&rollBall&&perf>=loadSeq.rollStart){
     const rt=Math.min(1,(perf-loadSeq.rollStart)/1500),e=1-Math.pow(1-rt,3);
     const x=-6.8+(-2.62+6.8)*e;
-    rollBall.rotation.z=-(x+6.8)/.27; // rolling, not sliding
-    // roll along the deck in front of the crew, then hop up and back
-    // into the pile's top slot on the crew layer at the end
+    rollBall.rotation.z=-(x+6.8)/.27;
     const hopT=rt>.82?(rt-.82)/.18:0;
     rollBall.position.set(x,DECK_Y+.27+hopT*.45,-.38-hopT*.42);
     if(rt>=1){loadSeq.rolling=false;rollBall.visible=false;if(pileTop)pileTop.visible=true;}
   }
-  if(!loadSeq.released&&t>=loadSeq.releaseAt){
-    loadSeq.released=true;if(heldBall)heldBall.visible=false; // into the cannon
-  }
-  if(t>=loadSeq.dur+400&&!loadSeq.rolling)loadSeq=null;
 }
 function fire(){
   if(state.flying||state.over)return false;
@@ -1168,23 +1214,17 @@ function pointerWorld(e){
   return raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(t));
 }
 function syncAimAnimation(){
-  // While the cursor is actively moving to aim (or a touch drag is moving),
-  // EVERY crew member plays an aim-state clip, not their idle pick:
-  // Mom aims (Look Behind, upright — lean stays tiny), Bonus Daughter
-  // anticipates the fire (Joyful Jump bounce), Son stands load-ready (Taking Item,
-  // slowed). Before this only Mom switched; Bonus Daughter / Son kept
-  // near-static idle picks (Looking Around / Folded Arms) and read frozen.
-  // Fire/load/react one-shots (busyUntil) and celebrations are never
-  // interrupted; 3s after the cursor stops, everyone settles back to idle.
+  // While the cursor is actively moving to aim, Mom plays her aim pick
+  // (Look Behind, upright, slowed so it stays subtle). Bonus Daughter
+  // keeps Looking Around — her Joyful Jump is a fire/pop react, never an
+  // aiming loop (Kyle Dec 23). Son keeps Folded Arms unless mid-load.
+  // 3s after the cursor stops, Mom settles back to her idle pick.
   const active=(hoverAim||aiming)&&perf-lastAimMove<3000;
-  const crewAim=[[mom,CANNON_PICKS.mom.aim,1,.8],[bonus,CANNON_PICKS.bonus.react,.9,0],[son,CANNON_PICKS.son.load,.85,1.5]];
-  for(const[actor,id,speed,offset]of crewAim){
-    if(!actor||actor.celebrating||perf<actor.busyUntil)continue;
-    if(active){
-      if(actor.currentId!==id)playLoop(actor,id,speed,offset);
-    }else if(actor.currentId===id){
-      playLoop(actor,actor.homeClip);offsetSharedIdle(actor);
-    }
+  if(!mom||mom.celebrating||perf<mom.busyUntil)return;
+  if(active){
+    if(mom.currentId!==CANNON_PICKS.mom.aim)playLoop(mom,CANNON_PICKS.mom.aim,.7,.8);
+  }else if(mom.currentId===CANNON_PICKS.mom.aim){
+    playLoop(mom,mom.homeClip);
   }
 }
 function aimFromPointer(e,hover=false){
@@ -1407,7 +1447,7 @@ function frame(){
 
 // debug hooks for headless verification
 window.__cannon={
-  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq,crew:()=>({mom,bonus,son}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
+  state,fire,setAim,loadLevel,loadBoard,boardConfig,remaining,celebrate,loadBall,picks:CANNON_PICKS,loadSeq:()=>loadSeq?{phase:loadSeq.phase,grabbed:loadSeq.grabbed,released:loadSeq.released,sonX:son?son.baseX:null,sonClip:son?son.currentId:null,heldVisible:heldBall?heldBall.visible:false,heldPos:heldBall?heldBall.position.toArray():null,loadedVisible:loadedBall?loadedBall.visible:false}:null,crew:()=>({mom,bonus,son}),thriller,aimState:()=>({aiming,hoverAim,aimCancelled,aimActive:(hoverAim||aiming)&&perf-lastAimMove<3000,aim:state.aim,pivotRot:cannonPivot?cannonPivot.rotation.z:null,trajVisible:trajDots.filter(d=>d.visible).length}),
   popChainState:()=>({queued:popQueue.length,lastCascadeMs,last:lastPopChain}),
   giveSpecial(t){state.currentSpecial=t;updateHUD();return document.getElementById('curLabel').textContent;},
   rollSpecial,specials:SPECIALS,
