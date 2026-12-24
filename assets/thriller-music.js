@@ -1,10 +1,12 @@
 // S.S. Wildberry — Kyle's uploaded Thrilled_Island.mid, parsed in-browser
-// and rendered as piano only (Kyle, Dec 24: "All piano nothing else").
-// Every MIDI note is played exactly as written on a single synthesized
-// piano voice — no shakers, percussion, steel drum, marimba or bell.
-// The MIDI is a single-track (format 0), single-channel arrangement at
-// 120 BPM. Leading silence is trimmed so music starts on tap; the full
-// piece loops.
+// and rendered with pirate-island WebAudio instruments. The MIDI is a
+// single-track (format 0), single-channel arrangement at 120 BPM; notes
+// are voiced by register: low = synth bass, low-mid = marimba, mid =
+// steel drum, high = ship's bell / steel. A lead piano doubles every
+// note prominently on top of the island instruments, and a fast
+// sixteenth-note shaker + conga layer rides the beat. Leading silence
+// is trimmed so music starts on tap;
+// the full piece loops.
 const MIDI_URL = new URL('./thrilled-island.mid', import.meta.url).href;
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -75,10 +77,10 @@ function parseMidi(buf) {
 }
 
 export function createThrillerMusic() {
-  let ctx = null, master = null, analyser = null;
+  let ctx = null, master = null, analyser = null, noiseBuf = null;
   let timer = null, playing = false, song = null, loadPromise = null;
-  let loopStart = 0, nextIdx = 0, level = 1;
-  const stats = { notes: 0, piano: 0, nodes: 0, loops: 0 };
+  let loopStart = 0, nextIdx = 0, nextBeat = 0, level = 1;
+  const stats = { notes: 0, piano: 0, bass: 0, marimba: 0, steel: 0, bell: 0, shaker: 0, conga: 0, nodes: 0, loops: 0 };
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -89,6 +91,9 @@ export function createThrillerMusic() {
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
     master = ctx.createGain(); master.gain.value = 0.9;
     master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return ctx;
   }
   function load() {
@@ -100,16 +105,13 @@ export function createThrillerMusic() {
   }
   load().catch(() => {});
 
-  // One piano voice for every note, whatever the register: hammered
-  // harmonics with slight inharmonicity, natural exponential decay
-  // (low notes ring longer), upper partials dying faster, and a damper
-  // that closes when the written note ends before the ring does.
-  function pianoEnv(t, peak, ring, dur) {
+  function voice(t, peak, dur, release = 0.18) {
     const g = ctx.createGain();
+    const hold = Math.max(0.03, dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(peak, t + 0.004);
-    g.gain.setTargetAtTime(0.0008, t + 0.005, Math.max(0.06, ring / 4.5));
-    if (dur < ring) g.gain.setTargetAtTime(0.0008, t + dur, 0.035); // damper
+    g.gain.linearRampToValueAtTime(peak, t + 0.008);
+    g.gain.setTargetAtTime(peak * 0.55, t + 0.01, Math.max(0.05, hold / 3));
+    g.gain.setTargetAtTime(0.0008, t + hold, release / 3);
     g.connect(master); stats.nodes++;
     return g;
   }
@@ -118,42 +120,98 @@ export function createThrillerMusic() {
     o.connect(dest); o.start(t); o.stop(t + dur + 0.6); stats.nodes++;
     return o;
   }
-  function playNote(n, t) {
+
+  function pianoNote(n, t) {
+    // Lead piano following every note of the piece, in front of the
+    // island instruments: hammer attack, decaying harmonics.
     const f = midiHz(n.pitch), v = n.vel / 127;
-    const dur = Math.min(Math.max(n.dur, 0.08), 8);
-    const ring = Math.min(6, Math.max(0.8, 3.2 * Math.pow(2, (62 - n.pitch) / 18)));
-    const peak = 0.30 * Math.pow(v, 1.3) + 0.015;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
-    lp.frequency.setValueAtTime(1400 + v * 5200, t); stats.nodes++;
-    lp.connect(pianoEnv(t, peak, ring, dur));
-    // upper partials get their own faster-decaying envelope into the filter
-    const upperEnv = ctx.createGain();
-    upperEnv.gain.setValueAtTime(1, t);
-    upperEnv.gain.setTargetAtTime(0.001, t + 0.005, Math.max(0.03, ring / 14));
-    upperEnv.connect(lp); stats.nodes++;
-    const partials = [[1, 1], [2, 0.52], [3, 0.27], [4, 0.14], [5, 0.07], [6, 0.035]];
-    for (const [k, amp] of partials) {
-      const pf = f * k * (1 + 0.0006 * (k - 1) * (k - 1)); // string inharmonicity
-      if (pf > 16000) break;
-      const g = ctx.createGain(); g.gain.value = amp; stats.nodes++;
-      g.connect(k <= 2 ? lp : upperEnv);
-      osc(k === 1 ? 'triangle' : 'sine', pf, t, Math.min(ring, dur + 0.4), g);
+    let decay = Math.min(Math.max(n.dur * 1.25, 0.85), 3.6);
+    if (n.pitch < 45) decay *= 1.3; else if (n.pitch >= 74) decay *= 0.72;
+    const peak = (n.pitch < 45 ? 0.24 : 0.30) * v + 0.045;
+    const partial = (type, freq, level, dec) => {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(Math.max(level * 0.32, 0.0009), t + Math.min(0.28, dec * 0.4));
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dec);
+      g.connect(master); stats.nodes++;
+      osc(type, freq, t, dec, g);
+    };
+    partial('triangle', f, peak, decay);
+    partial('sine', f * 2, peak * 0.46, decay * 0.62);
+    partial('sine', f * 3.01, peak * 0.18, decay * 0.36);
+    partial('sine', f * 4.2, peak * 0.07, Math.min(decay * 0.2, 0.35));
+    if (n.pitch >= 45) noiseHit(t, 0.025, 'highpass', 3200, 0.7, 0.014 * v + 0.003); // hammer
+    stats.piano++;
+  }
+  function playNote(n, t) {
+    pianoNote(n, t);
+    const f = midiHz(n.pitch), v = n.vel / 127, dur = Math.min(n.dur, 6);
+    if (n.pitch < 45) { // synth bass
+      const g = voice(t, 0.28 * v + 0.04, dur, 0.22);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 5;
+      lp.frequency.setValueAtTime(900, t);
+      lp.frequency.exponentialRampToValueAtTime(280, t + Math.min(dur, 0.8));
+      lp.connect(g); stats.nodes++;
+      osc('sawtooth', f, t, dur, lp); osc('sine', f, t, dur, voice(t, 0.20 * v, dur, 0.2));
+      stats.bass++;
+    } else if (n.pitch < 60) { // marimba
+      osc('sine', f, t, dur, voice(t, 0.16 * v + 0.015, Math.min(dur, 1.2), 0.25));
+      osc('sine', f * 3.9, t, 0.1, voice(t, 0.045 * v, 0.08, 0.05));
+      stats.marimba++;
+    } else if (n.pitch < 74) { // steel drum
+      const d = Math.min(Math.max(dur, 0.35), 2.2);
+      osc('sine', f, t, d, voice(t, 0.14 * v + 0.015, d, 0.3));
+      osc('sine', f * 2.01, t, d * 0.6, voice(t, 0.07 * v, d * 0.6, 0.2));
+      osc('sine', f * 2.99, t, 0.25, voice(t, 0.035 * v, 0.22, 0.12));
+      stats.steel++;
+    } else { // ship's bell / bright steel
+      const d = Math.min(Math.max(dur, 0.4), 2.5);
+      osc('sine', f, t, d, voice(t, 0.11 * v + 0.012, d, 0.4));
+      osc('sine', f * 2.76, t, d * 0.5, voice(t, 0.04 * v, d * 0.5, 0.25));
+      osc('sine', f * 5.4, t, 0.18, voice(t, 0.018 * v, 0.16, 0.1));
+      stats.bell++;
     }
-    stats.piano++; stats.notes++;
+    stats.notes++;
+  }
+  function noiseHit(t, dur, type, freq, q, peak) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    src.connect(f); f.connect(voice(t, peak, dur, dur));
+    src.start(t, Math.random()); src.stop(t + dur + 0.1); stats.nodes += 2;
+  }
+  function percussion(step, t) {
+    // Fast shaker: sixteenth notes, accented on the beat, medium on
+    // eighths, ghosted in between.
+    const peak = step % 4 === 0 ? 0.036 : step % 2 === 0 ? 0.026 : 0.016;
+    noiseHit(t, 0.035, 'bandpass', 6800, 1.4, peak); stats.shaker++;
+    if (step % 16 === 6 || step % 16 === 12) { // conga offbeats
+      const freq = step % 16 === 6 ? 196 : 165;
+      const o = osc('sine', freq * 1.35, t, 0.16, voice(t, 0.07, 0.16, 0.1));
+      o.frequency.exponentialRampToValueAtTime(freq, t + 0.05);
+      stats.conga++;
+    }
   }
   function scheduler() {
     if (!song) return;
     const ahead = ctx.currentTime + 0.35;
+    const beatDur = 60 / song.bpm / 4; // sixteenth notes (fast shaker)
     while (true) {
       if (nextIdx >= song.notes.length) {
         if (loopStart + song.duration > ahead) break;
-        loopStart += song.duration; nextIdx = 0; stats.loops++;
+        loopStart += song.duration; nextIdx = 0; nextBeat = 0; stats.loops++;
       }
       const n = song.notes[nextIdx];
       const t = loopStart + n.start;
       if (t > ahead) break;
       if (t >= ctx.currentTime - 0.05) playNote(n, Math.max(t, ctx.currentTime));
       nextIdx++;
+    }
+    while (loopStart + nextBeat * beatDur <= ahead) {
+      const t = loopStart + nextBeat * beatDur;
+      if (t >= ctx.currentTime - 0.05 && t < loopStart + song.duration) percussion(nextBeat, Math.max(t, ctx.currentTime));
+      nextBeat++;
+      if (nextBeat * beatDur >= song.duration && nextIdx >= song.notes.length) break;
     }
   }
   async function start() {
@@ -163,7 +221,7 @@ export function createThrillerMusic() {
     if (playing) return;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setValueAtTime(0.9 * level, ctx.currentTime);
-    playing = true; nextIdx = 0;
+    playing = true; nextIdx = 0; nextBeat = 0;
     loopStart = ctx.currentTime + 0.08;
     scheduler();
     timer = setInterval(scheduler, 90);
