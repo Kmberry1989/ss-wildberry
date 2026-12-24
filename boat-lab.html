@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,"><title>S.S. Wildberry — Boat Lab</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:#f4ecd8}
+#app{display:flex;height:100%}
+#stage{flex:1;position:relative;min-width:0;background:linear-gradient(#9fd4e6,#cfeaf2 55%,#7fc4d8)}
+#stage canvas{display:block;touch-action:none;cursor:grab}
+#now{position:absolute;top:10px;left:10px;background:rgba(16,42,58,.85);border:1px solid rgba(244,236,216,.35);border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px}
+#now small{display:block;font-weight:600;font-size:12px;opacity:.85}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#10303f;font-weight:700;font-size:17px;background:rgba(159,212,230,.55)}
+#panel{width:368px;flex:none;overflow-y:auto;background:#10303f;padding:14px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:19px} h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;margin-bottom:7px}
+.sub{font-size:12.5px;opacity:.8;line-height:1.4}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+button.on{background:#b7791f;border-color:#e0a83c;color:#fff}
+.pickRow{display:grid;grid-template-columns:86px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px}
+.pickRow .catName{font-size:13px;font-weight:700}
+select{min-width:0;width:100%;background:#1d4e63;color:#f4ecd8;border:1px solid rgba(244,236,216,.4);border-radius:9px;padding:9px 8px;font-size:13.5px;font-weight:700}
+.slider{display:grid;grid-template-columns:64px 1fr 52px;gap:8px;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px}
+input[type=range]{width:100%;accent-color:#e0a83c}
+#picks{background:rgba(244,236,216,.1);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.55;white-space:pre-line;word-break:break-word}
+#copy{width:100%;padding:12px;font-size:15px;background:#b7791f;border-color:#e0a83c;color:#fff}
+#copied{text-align:center;font-size:12.5px;min-height:16px;opacity:.9}
+@media(max-width:720px){#app{flex-direction:column}#stage{flex:none;height:50%}#panel{width:auto;flex:1}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="app">
+ <div id="stage"><div id="now">Boat Lab<small>Standard Wildberry boat · drag to orbit</small></div><div id="loading">Rigging the boat…</div></div>
+ <div id="panel">
+  <div><h1>Boat Lab</h1><p class="sub">Pick the parts, place the crew, copy the positions.</p></div>
+  <section><h2>Boat parts</h2><div id="parts"></div></section>
+  <section><h2>Crew member</h2><div class="row" id="who"></div></section>
+  <section><h2>Position</h2><div id="sliders"></div>
+   <div class="row" style="margin-top:8px"><button id="resetOne">Reset member</button><button id="resetAll">Reset all</button></div></section>
+  <section><h2>View</h2><div class="row" id="views">
+   <button data-v="angle" class="on">Angle</button><button data-v="side">Side</button><button data-v="front">Front</button><button data-v="top">Top</button></div></section>
+  <section><h2>Positions</h2><div id="picks"></div></section>
+  <button id="copy">Copy positions</button><div id="copied"></div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.25;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xbfe3ee);
+scene.fog=new THREE.Fog(0xbfe3ee,40,120);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,300);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.target.set(0,2.2,0); controls.maxPolarAngle=1.52; controls.minDistance=6; controls.maxDistance=45;
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x8a6a44,1.15));
+scene.add(new THREE.AmbientLight(0xffffff,0.35));
+const sun=new THREE.DirectionalLight(0xfff2d8,2.4); sun.position.set(14,22,10); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xd8ecff,0.7); fill.position.set(-12,8,-10); scene.add(fill);
+const sea=new THREE.Mesh(new THREE.CircleGeometry(70,48),new THREE.MeshStandardMaterial({color:0x3d9db8,roughness:0.55,metalness:0.04}));
+sea.rotation.x=-Math.PI/2; sea.position.y=-1.55; sea.receiveShadow=true; scene.add(sea);
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);
+const VIEWS={angle:[13,7,15],side:[19,4.5,0],front:[0,5,-19],top:[0.01,26,0.01]};
+function setView(v){camera.position.set(...VIEWS[v]);controls.target.set(0,2.2,0);
+ document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+setView('angle');
+// ---------- loaders ----------
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+const manifest = [];
+function forceOpaque(root) {
+  root.traverse(o => {
+    if (o.isMesh) {
+      o.frustumCulled = false;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) { m.transparent = false; m.opacity = 1; m.alphaTest = 0; m.depthWrite = true;
+        if ('metalness' in m) m.metalness = 0.04;
+        if ('roughness' in m) m.roughness = Math.min(Math.max(m.roughness, 0.75), 0.95); }
+    }
+  });
+}
+const assetCache = {};
+async function loadAsset(file) {
+  if (assetCache[file]) return assetCache[file];
+  const gltf = await loader.loadAsync('./assets/' + file);
+  assetCache[file] = gltf;
+  forceOpaque(gltf.scene);
+  gltf.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const size = box.getSize(new THREE.Vector3());
+  manifest.push({ file, size });
+  console.log('[wildberry] ' + file + ' size ' +
+    [size.x, size.y, size.z].map(v => v.toFixed(3)).join(' x '));
+  return gltf;
+}
+// scale a model so its bounding-box height (or length) hits a target, feet/base at local y=0, centered XZ
+function normalize(obj, target, axis = 'y') {
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const s = target / size[axis];
+  const wrap = new THREE.Group();
+  obj.scale.setScalar(s);
+  obj.position.set(-(box.min.x + size.x / 2) * s, -box.min.y * s, -(box.min.z + size.z / 2) * s);
+  wrap.add(obj);
+  wrap.userData.size = size.clone().multiplyScalar(s);
+  return wrap;
+}
+
+// ---------- animation retarget (world-space delta, from wildberry-viewer) ----------
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+
+const isRigNode = o => o.isBone ||
+  /^(mixamorig[:_]?|hips$|spine|neck$|head|shoulder\.|arm\.|forearm\.|hand|upleg\.|leg\.|foot\.|toebase)/i.test(o.name || '');
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!isRigNode(o)) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && isRigNode(o.parent) ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isRigNode(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isRigNode(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) { console.warn('[wildberry] retarget no pairs', [...srcBones.keys()].slice(0,5), [...restPose.keys()].slice(0,5)); return null; }
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(600, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        d.x = 0; d.z = 0; // in place
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+class Character {
+  // Rest pose = a real playing idle clip. The idle action starts at full
+  // weight and the model stays hidden until the mixer has applied it, so
+  // the bind/T-pose is never visible. Wave/happy/walk crossfade over the
+  // still-running idle and always return to it.
+  constructor(model, clips, height, opts = {}) {
+    this.wrap = normalize(model, height, 'y'); model.position.y += height*0.025; // MODEL_LIFT: feet clear of floor, not floating
+    this.wrap.visible = false;
+    this.model = model;
+    this.role = opts.role || 'npc';
+    this.phase = opts.phase || 0;
+    this.gestures = opts.gestures !== false;
+    this.gestureTimer = 4 + this.phase * 2.3;
+    this.returnTimer = 0;
+    this.gestureFlip = false;
+    this.baseY = null;
+    this.mixer = new THREE.AnimationMixer(model);
+    this.actions = {};
+    const rest = snapshotRest(model);
+    for (const [name, entry] of Object.entries(clips)) {
+      const clip = retargetClip(model, rest, entry);
+      if (clip) this.actions[name] = this.mixer.clipAction(clip);
+    }
+    this.bones = {};
+    model.traverse(o => { if (o.isBone) this.bones[normName(o.name)] = o; });
+    this.bone = (mix) => {
+      if (this.bones[mix]) return this.bones[mix];
+      const plain = { mixamorigSpine1:'spine1', mixamorigSpine2:'spine2', mixamorigHead:'head',
+        mixamorigLeftArm:'armL', mixamorigRightArm:'armR',
+        mixamorigLeftForeArm:'forearmL', mixamorigRightForeArm:'forearmR',
+        mixamorigLeftHand:'handL', mixamorigRightHand:'handR' }[mix];
+      return plain ? this.bones[plain] : undefined;
+    };
+    this.fingers = Object.entries(this.bones)
+      .filter(([n]) => /hand(thumb|index|middle|ring|pinky)[1-4][LR]?$/.test(n))
+      .map(([n, b]) => ({ bone: b, rest: b.quaternion.clone(),
+        curl: (/1[LR]?$/.test(n) ? 0.45 : /2[LR]?$/.test(n) ? 0.55 : /3[LR]?$/.test(n) ? 0.4 : 0.28) * (/thumb/.test(n) ? 0.8 : /pinky/.test(n) ? 1.15 : 1) }));
+    // which way is out for each arm, in wrap-local space
+    this.armSide = {};
+    this.wrap.updateMatrixWorld(true);
+    for (const side of ['Left', 'Right']) {
+      const arm = this.bone('mixamorig' + side + 'Arm');
+      if (arm) {
+        const wp = new THREE.Vector3(); arm.getWorldPosition(wp);
+        this.armSide[side] = Math.sign(this.wrap.worldToLocal(wp.clone()).x) || (side === 'Left' ? 1 : -1);
+      }
+    }
+    this.current = null; this.currentName = null;
+    const idle = this.actions.idle;
+    if (idle) {
+      idle.reset().setLoop(THREE.LoopRepeat, Infinity);
+      idle.setEffectiveWeight(1); idle.enabled = true; idle.paused = false;
+      idle.time = (opts.timeOffset || 0) % (idle.getClip().duration || 1);
+      idle.play();
+      this.current = idle; this.currentName = 'idle';
+    } else {
+      console.warn('[wildberry] no idle clip for', this.role, '- procedural rest pose');
+    }
+    this.mixer.update(0.016);
+    this.overlay(0);
+    this.wrap.visible = true;
+  }
+  setBase() { this.baseY = this.wrap.position.y; }
+  play(name, fade = 0.35) {
+    const next = this.actions[name];
+    if (!next || name === this.currentName) return;
+    next.reset().setLoop(THREE.LoopRepeat, Infinity);
+    next.setEffectiveWeight(0); next.enabled = true; next.paused = false;
+    next.fadeIn(fade).play();
+    if (this.current) this.current.fadeOut(fade); // idle keeps running underneath
+    this.current = next; this.currentName = name;
+    // one-shot-flavoured clips always settle back to the idle rest pose
+    this.returnTimer = (name === 'happy' || name === 'wave') ? 3.4 : 0;
+  }
+  aimArm(side, upperDir, foreDir) {
+    const arm = this.bone('mixamorig' + side + 'Arm');
+    const fore = this.bones['mixamorig' + side + 'ForeArm'];
+    const hand = this.bones['mixamorig' + side + 'Hand'];
+    if (!arm || !fore) return;
+    const wrapQ = new THREE.Quaternion();
+    this.wrap.getWorldQuaternion(wrapQ);
+    const aim = (bone, child, localDir) => {
+      this.model.updateMatrixWorld(true);
+      const bp = new THREE.Vector3(), cp = new THREE.Vector3();
+      bone.getWorldPosition(bp); child.getWorldPosition(cp);
+      const cur = cp.sub(bp).normalize();
+      const want = localDir.clone().normalize().applyQuaternion(wrapQ);
+      const q = new THREE.Quaternion().setFromUnitVectors(cur, want);
+      const worldQ = new THREE.Quaternion(); bone.getWorldQuaternion(worldQ);
+      const parentQ = new THREE.Quaternion();
+      if (bone.parent) bone.parent.getWorldQuaternion(parentQ);
+      bone.quaternion.copy(parentQ.invert().multiply(q.multiply(worldQ)));
+    };
+    aim(arm, fore, upperDir);
+    if (hand) aim(fore, hand, foreDir);
+  }
+  worldRotate(bone, localAxis, angle) {
+    if (!bone || !angle) return;
+    this.model.updateMatrixWorld(true);
+    const wrapQ = new THREE.Quaternion(); this.wrap.getWorldQuaternion(wrapQ);
+    const axis = localAxis.clone().applyQuaternion(wrapQ).normalize();
+    const q = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+    const worldQ = new THREE.Quaternion(); bone.getWorldQuaternion(worldQ);
+    const parentQ = new THREE.Quaternion();
+    if (bone.parent) bone.parent.getWorldQuaternion(parentQ);
+    bone.quaternion.copy(parentQ.invert().multiply(q.multiply(worldQ)));
+  }
+  overlay(t) {
+    const name = this.currentName;
+    // relaxed fingers, never stiff/splayed
+    const zAxis = new THREE.Vector3(0, 0, 1);
+    const curlK = name === 'wave' ? 0 : name === 'happy' ? 0.5 : 1; // rest fingers walk/idle, open wave
+    for (const f of this.fingers)
+      f.bone.quaternion.copy(f.rest)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(zAxis, f.curl * curlK * (/right/i.test(f.bone.name)||/R$/.test(f.bone.name)?1:-1)));
+    if (name === 'wave') return; // single raised arm, clip owns it
+    if (name === 'happy') { // celebration arms diagonal up, never horizontal T
+      const bounce = Math.abs(Math.sin(t * 5 + this.phase)) * 0.25;
+      for (const side of ['Left', 'Right']) {
+        const out = this.armSide[side] || 1;
+        this.aimArm(side, new THREE.Vector3(out * 0.72, 0.62 + bounce, 0.14),
+          new THREE.Vector3(out * 0.3, 1, 0.1));
+      }
+      return;
+    }
+    const sway = Math.sin(t * 1.6 + this.phase * 2.1);
+    const breathe = Math.sin(t * 2.0 + this.phase * 1.7);
+    // readable life: spine sway + breathing, head turns
+    this.worldRotate(this.bone('mixamorigSpine1'), new THREE.Vector3(0, 0, 1), sway * 0.045);
+    this.worldRotate(this.bone('mixamorigSpine2'), new THREE.Vector3(1, 0, 0), breathe * 0.03);
+    this.worldRotate(this.bone('mixamorigHead'), new THREE.Vector3(0, 1, 0),
+      Math.sin(t * 0.55 + this.phase * 3.3) * 0.38);
+    this.worldRotate(this.bone('mixamorigHead'), new THREE.Vector3(1, 0, 0),
+      Math.sin(t * 0.9 + this.phase) * 0.07);
+    for (const side of ['Left', 'Right']) {
+      const out = this.armSide[side] || 1;
+      if (this.role === 'kyle') {
+        // hands on the wheel, gently turning it
+        const turn = Math.sin(t * 0.6) * 0.16 * (side === 'Left' ? 1 : -1);
+        this.aimArm(side,
+          new THREE.Vector3(out * 0.34, -0.52 + turn, 0.78),
+          new THREE.Vector3(out * 0.12, -0.18 - turn, 1));
+      } else {
+        // arms relaxed down with a soft swing, elbows bent forward
+        const swing = Math.sin(t * 1.6 + this.phase * 2.1 + (side === 'Left' ? 0 : Math.PI)) * 0.09;
+        this.aimArm(side,
+          new THREE.Vector3(out * 0.24, -1, 0.10 + swing),
+          new THREE.Vector3(out * 0.10, -0.82, 0.42 + swing));
+      }
+    }
+    if (this.baseY !== null)
+      this.wrap.position.y = this.baseY + Math.abs(Math.sin(t * 1.8 + this.phase * 2)) * 0.025;
+  }
+  update(dt, t = 0) {
+    if (this.returnTimer > 0) {
+      this.returnTimer -= dt;
+      if (this.returnTimer <= 0 && this.currentName !== 'idle') this.play('idle', 0.5);
+    } else if (this.gestures && this.currentName === 'idle') {
+      this.gestureTimer -= dt;
+      if (this.gestureTimer <= 0) {
+        this.gestureTimer = 7 + Math.random() * 6;
+        this.gestureFlip = !this.gestureFlip;
+        this.play(this.role === 'kyle' ? 'wave' : (this.gestureFlip ? 'wave' : 'happy'), 0.4);
+      }
+    }
+    this.mixer.update(dt);
+    this.overlay(t);
+  }
+}
+const CATALOG={
+ hull:[{id:'a',name:'Hull A',file:'hull_a.glb'},{id:'b',name:'Hull B',file:'hull_b.glb'},{id:'c',name:'Hull C',file:'hull_c.glb'}],
+ sail:[{id:'pirate',name:'Pirate Sail',file:'sail_pirate.glb'},{id:'a',name:'Sail A',file:'sail_a.glb'},{id:'b',name:'Sail B',file:'sail_b.glb'},{id:'c',name:'Sail C',file:'sail_c.glb'}],
+ flag:[{id:'a',name:'Flag A',file:'flag_a.glb'},{id:'b',name:'Flag B',file:'flag_b.glb'},{id:'c',name:'Flag C',file:'flag_c.glb'},{id:'d',name:'Flag D',file:'flag_d.glb'}],
+ wheel:[{id:'wooden',name:'Wooden Wheel',file:'wheel.glb'},{id:'brass',name:'Brass Wheel',file:'wheel_brass.glb'},{id:'pirate',name:'Pirate Wheel',file:'wheel_pirate.glb'},{id:'aqua',name:'Aqua Wheel',file:'wheel_aqua.glb'}],
+ seat:[{id:'pirate',name:'Pirate Seat',file:'seat.glb'},{id:'cream',name:'Cream Seat',file:'seat_cream.glb'},{id:'teal',name:'Teal Seat',file:'seat_teal.glb'},{id:'royal',name:'Royal Seat',file:'seat_royal.glb'}]};
+const build={hull:'a',sail:'pirate',flag:'a',wheel:'wooden',seat:'pirate'};
+const partObjs={hull:{},sail:{},flag:{},wheel:{},seat:{}};
+const boat=new THREE.Group(); boat.scale.setScalar(1.45); scene.add(boat);
+const CREW=[
+ {key:'mom',label:'Mom',file:'player_vickie.glb',role:'vickie',def:{x:-1.55,y:0.5,z:0.9,rot:32,scale:1}},
+ {key:'son',label:'Son',file:'player_kyle.glb',role:'kyle',def:{x:-0.15,y:0.5,z:-3.3,rot:0,scale:1}},
+ {key:'bonus',label:'Bonus Daughter',file:'player_rochelle.glb',role:'rochelle',def:{x:1.55,y:0.5,z:0.9,rot:-32,scale:1}}];
+let deckY=1.2, selected='mom';
+const state={}; CREW.forEach(c=>state[c.key]={...c.def});
+const chars={};
+const FIELDS=[['x','Left / right',-3,3,0.05],['y','Up / down',-1.5,2.5,0.05],['z','Front / back',-4.2,4.2,0.05],['rot','Turn °',-180,180,1],['scale','Scale',0.6,1.5,0.01]];
+function applyCrew(){
+ for(const c of CREW){const s=state[c.key],ch=chars[c.key];if(!ch)continue;
+  ch.wrap.position.set(s.x,deckY-0.75+s.y+0.043,s.z);
+  ch.wrap.rotation.y=s.rot*Math.PI/180;
+  ch.wrap.scale.setScalar(s.scale);ch.setBase();}
+ updatePicks();
+}
+function picksText(){
+ const lines=[`Boat: hull ${build.hull}, sail ${build.sail}, flag ${build.flag}, wheel ${build.wheel}, seat ${build.seat}`];
+ for(const c of CREW){const s=state[c.key];
+  lines.push(`${c.label}: x ${s.x.toFixed(2)}, y ${s.y.toFixed(2)}, z ${s.z.toFixed(2)}, rot ${Math.round(s.rot)}°, scale ${s.scale.toFixed(2)}`);}
+ return lines.join('\n');
+}
+function updatePicks(){document.getElementById('picks').textContent=picksText();}
+function buildPanel(){
+ const parts=document.getElementById('parts');
+ for(const [cat,list] of Object.entries(CATALOG)){
+  const row=document.createElement('div');row.className='pickRow';
+  row.innerHTML=`<span class="catName">${cat[0].toUpperCase()+cat.slice(1)}</span>`;
+  const sel=document.createElement('select');sel.dataset.cat=cat;
+  for(const p of list){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);}
+  sel.value=build[cat];
+  sel.onchange=()=>{build[cat]=sel.value;
+   for(const [id,w] of Object.entries(partObjs[cat]))w.visible=id===sel.value;
+   if(cat==='hull')placeParts();
+   applyCrew();};
+  row.appendChild(sel);parts.appendChild(row);}
+ const who=document.getElementById('who');
+ for(const c of CREW){const b=document.createElement('button');b.textContent=c.label;b.dataset.key=c.key;
+  b.onclick=()=>{selected=c.key;syncPanel();};who.appendChild(b);}
+ const sl=document.getElementById('sliders');
+ for(const [f,label,min,max,step] of FIELDS){
+  const row=document.createElement('div');row.className='slider';
+  row.innerHTML=`<span>${label}</span>`;
+  const inp=document.createElement('input');inp.type='range';inp.min=min;inp.max=max;inp.step=step;inp.dataset.field=f;
+  const val=document.createElement('span');val.dataset.val=f;
+  inp.oninput=()=>{state[selected][f]=parseFloat(inp.value);applyCrew();syncVals();};
+  row.append(inp,val);sl.appendChild(row);}
+ document.getElementById('resetOne').onclick=()=>{const c=CREW.find(x=>x.key===selected);state[selected]={...c.def};applyCrew();syncPanel();};
+ document.getElementById('resetAll').onclick=()=>{CREW.forEach(c=>state[c.key]={...c.def});applyCrew();syncPanel();};
+ document.getElementById('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(picksText());}catch(e){}
+  document.getElementById('copied').textContent='Copied — paste it in chat.';};
+ syncPanel();
+}
+function syncVals(){for(const [f] of FIELDS){const v=document.querySelector(`[data-val="${f}"]`);
+ if(v)v.textContent=f==='rot'?Math.round(state[selected][f])+'°':state[selected][f].toFixed(2);}}
+function syncPanel(){
+ document.querySelectorAll('#who button').forEach(b=>b.classList.toggle('on',b.dataset.key===selected));
+ for(const [f] of FIELDS){const inp=document.querySelector(`input[data-field="${f}"]`);if(inp)inp.value=state[selected][f];}
+ syncVals();updatePicks();
+}
+function placeParts(){
+ deckY=partObjs.hull[build.hull]?partObjs.hull[build.hull].userData.size.y*0.58:1.2;
+ const place={
+  hull:h=>[0,-h.userData.size.y*0.42,0],
+  sail:()=>[0,deckY-0.9,1.15], flag:()=>[0.35,deckY+3.1,1.15],
+  wheel:()=>[-0.55,deckY-0.75,-2.85], seat:()=>[1.15,deckY-0.75,-2.7]};
+ for(const cat of Object.keys(CATALOG))
+  for(const [id,w] of Object.entries(partObjs[cat])){
+   w.position.set(...place[cat](w));
+   if(cat==='wheel')w.rotation.set(-0.18,0,0);
+   if(cat==='seat')w.rotation.set(0,Math.PI,0);
+   w.visible=build[cat]===id;}
+}
+async function buildBoat(){
+ await Promise.all(['anim_idle.glb','chest.glb',...Object.values(CATALOG).flat().map(x=>x.file),...CREW.map(c=>c.file)].map(f=>loadAsset(f)));
+ const idleG=await loadAsset('anim_idle.glb');
+ const clips={idle:{scene:idleG.scene,clip:idleG.animations[0]}};
+ const norm={hull:[8,'z'],sail:[4.6,'y'],flag:[1.7,'x'],wheel:[1.25,'y'],seat:[1.05,'y']};
+ for(const [cat,list] of Object.entries(CATALOG))
+  for(const part of list){
+   const g=await loadAsset(part.file);
+   if(cat==='sail'||cat==='flag')g.scene.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide;});
+   const wrap=normalize(g.scene,norm[cat][0],norm[cat][1]);
+   wrap.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+   partObjs[cat][part.id]=wrap;boat.add(wrap);}
+ placeParts();
+ const chestG=await loadAsset('chest.glb');
+ const chest=normalize(chestG.scene,0.85,'x');
+ chest.position.set(-0.8,deckY-0.75,2.75);chest.rotation.y=0.5;boat.add(chest);
+ for(const [i,c] of CREW.entries()){
+  const g=await loadAsset(c.file);
+  const ch=new Character(g.scene,clips,1.72,{role:c.role,phase:i*1.3,timeOffset:i*0.7});
+  ch.wrap.visible=false;boat.add(ch.wrap);chars[c.key]=ch;ch.setBase();}
+ applyCrew();
+ for(const c of CREW)chars[c.key].wrap.visible=true;
+ document.getElementById('loading').remove();
+ window.__boatLab={build,state,chars,partObjs,boat,select:k=>{selected=k;syncPanel();},picksText};
+}
+buildPanel();resize();
+buildBoat().catch(e=>{console.error(e);document.getElementById('loading').textContent='Could not rig the boat.';});
+const clock=new THREE.Clock();let t=0;
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);t+=dt;
+ boat.position.y=Math.sin(t*0.8)*0.07;boat.rotation.z=Math.sin(t*0.6)*0.012;
+ for(const c of CREW)if(chars[c.key])chars[c.key].update(dt,t);
+ controls.update();renderer.render(scene,camera);});
+</script></body></html>
