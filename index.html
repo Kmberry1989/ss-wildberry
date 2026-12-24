@@ -11,6 +11,7 @@
   html, body { height: 100%; overflow: hidden; background: #7fc4d8;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; }
   #stage { position: fixed; inset: 0; }
+  #sunFlare { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
   #stage canvas { display: block; }
   .chip { position: fixed; z-index: 10; background: rgba(16,42,58,.82); color: #f4ecd8;
     border: 1px solid rgba(244,236,216,.35); border-radius: 12px; padding: 8px 12px; }
@@ -134,6 +135,7 @@
 </head>
 <body>
 <div id="stage"></div>
+<canvas id="sunFlare"></canvas>
 <div id="title" class="chip"><img src="./assets/hub/wordmark-v5-gold.webp" alt="S.S. Wildberry"><div class="crewrow"><span id="crewLabel">Crew</span><span id="coins">0 coins</span></div></div>
 <div id="banner" class="chip"></div>
 <button id="assetsBtn" class="chip">Assets</button>
@@ -263,11 +265,15 @@ frameCamera();
 
 const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x7a9a8a, 2.2); scene.add(hemi);
 scene.add(new THREE.AmbientLight(0xfff4e0, 0.45));
+// Kyle Dec 24: detailed lens flare on the sun source. Sun sits ahead-right
+// and low so the flare reads while sailing/docked and glows at the frame
+// edge in the high overview; sky disc, water glitter and flare all share it.
+const SUN_DIR = new THREE.Vector3(0.38, 0.07, -0.92).normalize();
 const sun = new THREE.DirectionalLight(0xfff2d8, 3.0);
-sun.position.set(30, 45, 20);
+sun.position.copy(SUN_DIR).multiplyScalar(140);
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0xd6e8f7, 1.4);
-fill.position.set(-25, 18, -20);
+fill.position.set(28, 20, 42); // front fill keeps faces bright against the backlight
 scene.add(fill);
 const rim = new THREE.DirectionalLight(0xffe0b3, 1.0);
 rim.position.set(-15, 30, 35);
@@ -276,7 +282,7 @@ scene.add(rim);
 // ---------- sky dome + clouds ----------
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { sunDir: { value: new THREE.Vector3(30,45,20).normalize() },
+  uniforms: { sunDir: { value: SUN_DIR.clone() },
     uHorizon:{value:new THREE.Color(0xb5e3f2)}, uMid:{value:new THREE.Color(0x8fd0ec)},
     uZenith:{value:new THREE.Color(0x55a5dd)}, uFlash:{value:0} },
   vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
@@ -288,7 +294,7 @@ const skyMat = new THREE.ShaderMaterial({
       vec3 col = mix(horizon, mid, smoothstep(-0.04,0.26,h));
       col = mix(col, zenith, smoothstep(0.2,0.75,h));
       float sunAmt = max(dot(normalize(vDir), sunDir), 0.0);
-      col += vec3(1.0,0.88,0.62) * (pow(sunAmt,180.0)*0.9 + pow(sunAmt,10.0)*0.16) + uFlash;
+      col += vec3(1.0,0.88,0.62) * (pow(sunAmt,900.0)*1.35 + pow(sunAmt,180.0)*0.85 + pow(sunAmt,24.0)*0.26 + pow(sunAmt,6.0)*0.11) + uFlash;
       float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453)/255.0;
       gl_FragColor = vec4(col + dither, 1.0);
       #include <tonemapping_fragment>
@@ -336,7 +342,7 @@ const waterUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
   uDeep: { value: new THREE.Color(0x0d5a78) },
   uShallow: { value: new THREE.Color(0x1a8cb4) },
   uSky: { value: new THREE.Color(0x9fd4e6) },
-  uSunDir: { value: new THREE.Vector3(30,45,20).normalize() },
+  uSunDir: { value: SUN_DIR.clone() },
   uIslands: { value: ISLAND_XZ.map(([x,z]) => new THREE.Vector2(x,z)) }
 }]);
 const waterGeo = new THREE.PlaneGeometry(2300, 2300, 256, 256);
@@ -422,9 +428,18 @@ const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
       col = mix(col, uShallow*1.12, smoothstep(0.55, 0.85, midN) * 0.22 * midFade);
       col = mix(col, uSky, fres*0.32);
       vec3 hv = normalize(viewDir + uSunDir);
-      float spec = pow(max(dot(n, hv), 0.0), 160.0);
+      float ndh = max(dot(n, hv), 0.0);
+      float spec = pow(ndh, 160.0);
       float glint = smoothstep(0.72, 0.95, fineN) * detailFade;
-      col += vec3(1.0,0.92,0.75) * (spec*0.65 + glint*spec*2.2);
+      // shimmering sun-glitter path paired with the lens flare: two animated
+      // sparkle scales riding the specular lobe, twinkling out of phase
+      float spark1 = vnoise(wxz*1.35 + vec2(uTime*1.6, -uTime*1.25));
+      float spark2 = vnoise(wxz*2.6 - vec2(uTime*2.1, uTime*1.7) + 31.7);
+      float glitter = smoothstep(0.80, 0.97, spark1 * spark2 * 1.9)
+                    * (0.10 + pow(ndh, 36.0) * 0.95) * (0.30 + 0.70 * midFade);
+      float shimmerBand = 0.5 + 0.5 * sin(uTime*2.3 + wxz.x*0.55 - wxz.y*0.4 + fineN*9.0);
+      col += vec3(1.0,0.90,0.70) * (spec*0.45 + glint*spec*1.8
+             + glitter * (0.16 + 0.13 * shimmerBand));
       // whitecap foam: crest height broken up by warped noise at two scales
       float foamN = fbm(wxz*0.09 + uTime*0.07) * 0.65 + fineN * 0.35;
       float foam = smoothstep(1.08, 1.38, crestN + (foamN-0.5)*0.65) * (0.35 + 0.65*midFade);
@@ -510,6 +525,119 @@ function updateWeather(dt){
   sun.intensity = wCur.sun + flash * 1.6;
   hemi.intensity = wCur.hemi + flash * 0.8;
 }
+
+// ---------- detailed lens flare (screen-space, paired with water shimmer) ----------
+// Layered setup: white core, warm corona, wide halo, anamorphic streak,
+// diffraction spikes, chromatic ring fringes and a ghost train (rings +
+// hexagons) along the sun-to-centre axis. Intensity follows sun facing and
+// weather (clear = full, storm = faint), with a gentle shimmer pulse.
+const FLARE = {
+  core: 26, corona: 95, halo: 340, streakLen: 0.62, streakH: 7,
+  spikes: 150, ghostAlpha: 0.5,
+  ghosts: [ // t along sun->centre axis (1 = centre, >1 past it)
+    { t: 0.28, r: 34,  c: '120,200,255', a: 0.16, hex: true },
+    { t: 0.52, r: 16,  c: '255,190,110', a: 0.22 },
+    { t: 0.78, r: 58,  c: '150,230,200', a: 0.11, hex: true },
+    { t: 1.00, r: 26,  c: '255,160,140', a: 0.16 },
+    { t: 1.34, r: 84,  c: '140,180,255', a: 0.09, hex: true },
+    { t: 1.72, r: 20,  c: '255,220,150', a: 0.18 },
+    { t: 2.05, r: 46,  c: '190,160,255', a: 0.08 },
+  ]
+};
+const flareCv = document.getElementById('sunFlare');
+const flareCtx = flareCv.getContext('2d');
+function sizeFlare() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  flareCv.width = Math.round(innerWidth * d);
+  flareCv.height = Math.round(innerHeight * d);
+  flareCtx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', sizeFlare); sizeFlare();
+const _sunV = new THREE.Vector3(), _camF = new THREE.Vector3();
+function drawSunFlare(t) {
+  const W = innerWidth, H = innerHeight, ctx = flareCtx;
+  ctx.clearRect(0, 0, W, H);
+  camera.getWorldDirection(_camF);
+  const facing = _camF.dot(SUN_DIR);
+  if (facing < 0.12) return;
+  _sunV.copy(camera.position).addScaledVector(SUN_DIR, 1500).project(camera);
+  if (_sunV.z > 1) return;
+  const sx = (_sunV.x * 0.5 + 0.5) * W, sy = (-_sunV.y * 0.5 + 0.5) * H;
+  // fade as the sun leaves the frame (glow still spills in from the edge)
+  const outX = Math.max(0, -sx, sx - W) / W, outY = Math.max(0, -sy, sy - H) / H;
+  const edge = Math.max(0, 1 - Math.hypot(outX, outY) / 0.55);
+  if (edge <= 0) return;
+  const weatherK = THREE.MathUtils.clamp(wCur.sun / 3.2, 0.10, 1);
+  const pulse = 0.93 + 0.07 * Math.sin(t * 2.3) * Math.sin(t * 0.71 + 1.3);
+  const I = Math.pow(THREE.MathUtils.clamp((facing - 0.12) / 0.63, 0, 1), 1.4)
+          * edge * weatherK * pulse;
+  window.__wbFlareState = { sx: Math.round(sx), sy: Math.round(sy), I: +I.toFixed(3), facing: +facing.toFixed(3) };
+  if (I < 0.01) return;
+  const u = Math.hypot(W, H) / 1150; // diagonal scale: portrait flare still reaches into frame
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const disc = (x, y, r, stops) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    for (const [o, c] of stops) g.addColorStop(o, c);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  };
+  // wide halo + corona + core
+  disc(sx, sy, FLARE.halo * u, [[0, `rgba(255,214,150,${0.20*I})`],
+    [0.35, `rgba(255,190,120,${0.08*I})`], [1, 'rgba(255,180,110,0)']]);
+  disc(sx, sy, FLARE.corona * u, [[0, `rgba(255,240,205,${0.55*I})`],
+    [0.4, `rgba(255,205,140,${0.22*I})`], [1, 'rgba(255,195,130,0)']]);
+  disc(sx, sy, FLARE.core * u, [[0, `rgba(255,255,250,${0.95*I})`],
+    [0.55, `rgba(255,244,214,${0.75*I})`], [1, 'rgba(255,230,180,0)']]);
+  // anamorphic horizontal streak + faint vertical
+  for (const [len, hgt, a] of [[FLARE.streakLen * W, FLARE.streakH * u, 0.34],
+                               [FLARE.streakLen * W * 0.45, FLARE.streakH * 2.6 * u, 0.13]]) {
+    const g = ctx.createLinearGradient(sx - len, sy, sx + len, sy);
+    g.addColorStop(0, 'rgba(150,205,255,0)');
+    g.addColorStop(0.5, `rgba(205,232,255,${a*I})`);
+    g.addColorStop(1, 'rgba(150,205,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(sx, sy, len, hgt, 0, 0, 6.2832); ctx.fill();
+  }
+  // diffraction spikes (4 long, 4 short diagonal)
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const ang = i * Math.PI / 4 + 0.35, len = FLARE.spikes * u * (i % 2 ? 0.45 : 1);
+    const ex = sx + Math.cos(ang) * len, ey = sy + Math.sin(ang) * len;
+    const g = ctx.createLinearGradient(sx, sy, ex, ey);
+    g.addColorStop(0, `rgba(255,238,200,${0.5*I})`);
+    g.addColorStop(1, 'rgba(255,238,200,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, 2.2 * u);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+  }
+  // chromatic fringe rings around the core
+  for (const [r, c, dx] of [[52, '255,120,90', -2.5], [58, '110,200,255', 2.5]]) {
+    ctx.strokeStyle = `rgba(${c},${0.20*I})`; ctx.lineWidth = Math.max(1, 2.4 * u);
+    ctx.beginPath(); ctx.arc(sx + dx * u, sy, r * u, 0, 6.2832); ctx.stroke();
+  }
+  // ghost train along sun -> screen centre axis
+  const cx = W / 2, cy = H / 2;
+  for (const gh of FLARE.ghosts) {
+    const gx = sx + (cx - sx) * gh.t, gy = sy + (cy - sy) * gh.t, r = gh.r * u;
+    const a = gh.a * FLARE.ghostAlpha * 2 * I;
+    if (gh.hex) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = i * Math.PI / 3 + 0.5;
+        const px = gx + Math.cos(ang) * r, py = gy + Math.sin(ang) * r;
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${gh.c},${a * 0.55})`; ctx.fill();
+      ctx.strokeStyle = `rgba(${gh.c},${a})`; ctx.lineWidth = Math.max(1, 1.6 * u); ctx.stroke();
+    } else {
+      disc(gx, gy, r, [[0, `rgba(${gh.c},${a * 0.5})`],
+        [0.72, `rgba(${gh.c},${a * 0.28})`], [0.92, `rgba(${gh.c},${a})`],
+        [1, `rgba(${gh.c},0)`]]);
+    }
+  }
+  ctx.restore();
+}
+window.__wbFlare = FLARE;
 
 // ---------- loaders ----------
 const draco = new DRACOLoader();
@@ -869,11 +997,12 @@ const ISLANDS = [
 const ISLAND_W = 27;      // island width in world units
 const DOCK_DIST = 24.5;
 const BOAT_SCALE = 1.45;  // ship reads big against the islands
-const BOAT_LIFT = 0.9;    // Kyle Dec 24: bring the boat up, hull clear of the water
+const BOAT_LIFT = 1.25;   // Kyle Dec 24: boat up a little more
+const PLAYER_BOAT_VISIBLE = false; // Kyle Dec 24: clear the player boat model off for now (crew/chest/Chatter remain)
 const FLOAT_Y = 1.7;      // Kyle Dec 24: islands down, base just above the water, slight float
 
 const islandObjs = [];
-let boat, crew = {}, npcs = [];
+let boat, crew = {}, npcs = [], pirateShip = null;
 let creatures = null, updateCreatures = null;
 let hulls = {}, currentHull = 'default';
 let boatChest = null, boatChatter = null;
@@ -924,7 +1053,7 @@ async function build() {
   const ALL = ['anim_idle.glb','animations/walk_unarmed2.glb','anim_wave.glb','anim_happy.glb',
     ...ISLANDS.map(i => i.file),
     ...Object.values(CATALOG).flat().map(p=>p.file),'chest.glb','player_kyle.glb','player_vickie.glb','player_rochelle.glb',
-    'library/characters/npc/edward.glb','pirate_1.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
+    'library/characters/npc/edward.glb','pirate_1.glb','library/boats/boat_enemy_pirate.glb','seagull.glb','captain_chatter.glb','shark.glb','dolphin.glb','whale.glb','mourning_gecko.glb','monkey.glb'];
   await Promise.all(ALL.map(f => loadAsset(f)));
 
   // animations first (shared source skeletons)
@@ -1018,6 +1147,28 @@ async function build() {
   }
   refreshPartVisibility();
 
+  // soft shadow pool grounding the crew while the player boat is cleared off
+  if (!PLAYER_BOAT_VISIBLE) {
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 40),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 1 }));
+    sh.rotation.x = -Math.PI / 2;
+    sh.scale.set(3.4, 5.2, 1);
+    sh.position.y = -0.45;
+    sh.renderOrder = 1;
+    boat.add(sh);
+  }
+
+  // pirate ship sailing a slow circuit in the distance (Kyle Dec 24)
+  {
+    const pg = await loadAsset('library/boats/boat_enemy_pirate.glb');
+    const pbox = new THREE.Box3().setFromObject(pg.scene);
+    const psize = pbox.getSize(new THREE.Vector3());
+    const ship = normalize(pg.scene, 48, psize.x >= psize.z ? 'x' : 'z');
+    ship.userData.angle = -1.12; // starts north-east on the horizon, near the sun side
+    scene.add(ship);
+    pirateShip = ship;
+  }
+
   const chestG = await loadAsset('chest.glb');
   const chest = normalize(chestG.scene, 0.85, 'x');
   chest.position.set(-0.8, deckY - 0.75, 2.75);
@@ -1085,7 +1236,7 @@ async function build() {
   // seagull flock circling islands + trailing gulls
   const gulls = [];
   ISLANDS.forEach((isl, i) => {
-    const g = makeCreature('seagull', 1.3 + (i % 3) * 0.16);
+    const g = makeCreature('seagull', 1.75 + (i % 3) * 0.22);
     g.kind = 'circle'; g.island = isl;
     g.radius = 19 + (i * 3.7) % 11;
     g.height = 8 + (i * 2.3) % 7;
@@ -1095,14 +1246,14 @@ async function build() {
   });
   const trailGulls = [];
   for (let i = 0; i < 3; i++) {
-    const g = makeCreature('seagull', 1.25 + i * 0.14);
+    const g = makeCreature('seagull', 1.7 + i * 0.19);
     g.kind = 'trail'; g.slot = i;
     g.holder.position.set(boat.position.x, 9 + i * 1.6, boat.position.z);
     scene.add(g.holder); trailGulls.push(g);
   }
 
   // Captain Chatter perched on the stern, rides the boat
-  const chatter = makeCreature('captain_chatter', 0.9, 0.5);
+  const chatter = makeCreature('captain_chatter', 1.15, 0.5);
   chatter.holder.position.set(-1.28, deckY - 0.28, -3.42);
   chatter.holder.rotation.y = 0.35;
   boat.add(chatter.holder); boatChatter = chatter;
@@ -1112,7 +1263,7 @@ async function build() {
   // sharks circling open water
   const sharks = [];
   [[0, 0, 66, 0.022, 0], [198, -160, 50, -0.03, 2.4]].forEach(([cx, cz, r, sp, a0]) => {
-    const s = makeCreature('shark', 4.5);
+    const s = makeCreature('shark', 5.8);
     s.cx = cx; s.cz = cz; s.radius = r; s.speed = sp; s.angle = a0;
     scene.add(s.holder); sharks.push(s);
   });
@@ -1121,13 +1272,13 @@ async function build() {
   // dolphin pair
   const dolphins = [];
   for (let i = 0; i < 2; i++) {
-    const d = makeCreature('dolphin', 3.0);
+    const d = makeCreature('dolphin', 3.9);
     d.slot = i;
     scene.add(d.holder); dolphins.push(d);
   }
 
   // whale on a slow deep-water circuit + spout particles
-  const whale = makeCreature('whale', 11);
+  const whale = makeCreature('whale', 13.5);
   whale.angle = 2.2;
   scene.add(whale.holder);
   const SPOUT_N = 130;
@@ -1143,7 +1294,7 @@ async function build() {
 
   // gecko + monkey on Bigleaf Bluff, parented to the island wrap (ride the bob)
   const bigleaf = ISLANDS.find(i => i.id === 'bigleaf');
-  const gecko = makeCreature('mourning_gecko', 1.0, 0.3);
+  const gecko = makeCreature('mourning_gecko', 1.35, 0.3);
   gecko.holder.position.set(bigleaf.pos[0] + 3.6, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] + 2.4);
   scene.add(gecko.holder);
   bigleaf.wrap.updateMatrixWorld(true);
@@ -1151,7 +1302,7 @@ async function build() {
   gecko.base = gecko.holder.position.clone();
   gecko.target = gecko.base.clone(); gecko.pause = 0; gecko.heading = 0;
 
-  const monkey = makeCreature('monkey', 1.18, 0.5);
+  const monkey = makeCreature('monkey', 1.55, 0.5);
   monkey.holder.position.set(bigleaf.pos[0] - 4.0, bigleaf.baseY + bigleaf.size.y * 0.71, bigleaf.pos[1] - 1.8);
   scene.add(monkey.holder);
   bigleaf.wrap.updateMatrixWorld(true);
@@ -1284,7 +1435,7 @@ async function build() {
       chatterFlutter = Math.max(0, chatterFlutter - dt);
       const excite = chatterFlutter > 0 ? Math.min(chatterFlutter, 1) : 0;
       const hop = excite * Math.abs(Math.sin(t * 9)) * 0.16;
-      chatter.holder.position.y = (boatBuild.hull === 'default' ? 2.1 : deckY - 0.28) + hop + Math.sin(t * 2.2) * 0.015;
+      chatter.holder.position.y = (!PLAYER_BOAT_VISIBLE ? 0.95 : boatBuild.hull === 'default' ? 2.1 : deckY - 0.28) + hop + Math.sin(t * 2.2) * 0.015;
       chatter.holder.rotation.y = 0.35 + Math.sin(t * 0.55) * 0.4 + excite * Math.sin(t * 7) * 0.25;
       const a = 0.08 + excite * (0.55 + Math.sin(t * 16) * 0.45);
       setRot(chatter, 'wing_l_1', 0, 0, -a); setRot(chatter, 'wing_r_1', 0, 0, a);
@@ -1301,7 +1452,7 @@ async function build() {
       const x = s.cx + Math.cos(s.angle) * s.radius;
       const z = s.cz + Math.sin(s.angle) * s.radius;
       const dir = Math.sign(s.speed);
-      s.holder.position.set(x, (storm ? -1.7 : -0.68) + Math.sin(t * 0.9 + s.phase) * 0.14, z);
+      s.holder.position.set(x, (storm ? -2.0 : -0.9) + Math.sin(t * 0.9 + s.phase) * 0.14, z);
       s.holder.rotation.set(0, Math.atan2(-Math.sin(s.angle) * dir, Math.cos(s.angle) * dir), 0);
       const w = Math.sin(t * 2.6 + s.phase);
       setRot(s, 'spine_2', 0, w * 0.10, 0);
@@ -1367,7 +1518,7 @@ async function build() {
       const wx = breaching || whale.blend > 0 ? cx : x, wz = breaching || whale.blend > 0 ? cz : z;
       whale.blend = THREE.MathUtils.clamp((whale.blend || 0) + (breaching ? dt * 0.25 : -dt * 0.08), 0, 1);
       const px = x + (wx - x) * whale.blend, pz = z + (wz - z) * whale.blend;
-      whale.holder.position.set(px, -1.3 + Math.sin(t * 0.35) * 0.3 + bk * 3.4 - dive * 1.6, pz);
+      whale.holder.position.set(px, -1.65 + Math.sin(t * 0.35) * 0.3 + bk * 3.4 - dive * 1.6, pz);
       whale.holder.rotation.set(-bk * 0.6 + dive * 0.85, Math.atan2(-Math.sin(whale.angle), Math.cos(whale.angle)), bk * 0.16, 'YXZ');
       if (whale.prevBk !== undefined && !storm) {
         if (whale.prevBk < 0.25 && bk >= 0.25) splash(whale.holder.position, 2.6);
@@ -1560,14 +1711,23 @@ function arrive(island) {
 // while it is equipped, and fit crew/chest/Chatter to its deck.
 function refreshPartVisibility() {
   const complete = boatBuild.hull === 'default';
+  for (const [k, o] of Object.entries(partObjs.hull))
+    o.visible = PLAYER_BOAT_VISIBLE && boatBuild.hull === k;
   for (const cat of ['sail','flag','wheel','seat'])
     for (const [k, o] of Object.entries(partObjs[cat]))
-      o.visible = !complete && boatBuild[cat] === k;
+      o.visible = PLAYER_BOAT_VISIBLE && !complete && boatBuild[cat] === k;
 }
 function applyBoatLayout() {
   refreshPartVisibility();
   if (!crew.kyle) return;
-  if (boatBuild.hull === 'default') {
+  if (!PLAYER_BOAT_VISIBLE) {
+    // boat model cleared off: crew stand together low over their shadow pool
+    crew.kyle.wrap.position.set(0, 0.12, -1.5);
+    crew.vickie.wrap.position.set(-1.15, 0.12, 0.15);
+    crew.rochelle.wrap.position.set(1.15, 0.12, 0.15);
+    if (boatChest) boatChest.position.set(-0.85, 0.12, 1.9);
+    if (boatChatter) boatChatter.holder.position.set(-1.5, 0.95, -2.3);
+  } else if (boatBuild.hull === 'default') {
     // deck inside the red rim, cabin amidships, mast just forward of cabin
     crew.kyle.wrap.position.set(0, 2.68, -2.15);      // cabin roof aft, steering
     crew.vickie.wrap.position.set(-1.1, 2.68, -0.75);
@@ -1786,8 +1946,18 @@ function animate() {
       isl.label.material.opacity = cur + (op - cur) * Math.min(dt * 5, 1);
     }
   }
+  if (pirateShip) {
+    pirateShip.userData.angle += dt * 0.0045; // slow distant circuit
+    const pa = pirateShip.userData.angle, PR = 345;
+    pirateShip.position.set(Math.cos(pa) * PR,
+      -1.1 + Math.sin(elapsed * 0.5) * 0.35, Math.sin(pa) * PR);
+    pirateShip.rotation.set(Math.sin(elapsed * 0.42) * 0.012,
+      -pa, // bow (+Z) along the circuit tangent
+      Math.cos(elapsed * 0.36) * 0.016);
+  }
   controls.update();
   renderer.render(scene, camera);
+  drawSunFlare(elapsed);
 }
 animate();
 
