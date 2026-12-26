@@ -61,7 +61,7 @@ html,body{height:100%;overflow:hidden;background:#0d3a4d;font-family:-apple-syst
  </div></div>
  <span class="tab" id="mute">Sound on</span>
  <div id="hint">Swipe up jump · down roll · sideways lanes</div>
- <div id="select" style="display:none"><h1>Who is playing?</h1><div class="cards"><div class="card" data-select="0" tabindex="0" role="button" aria-label="Play as Mom"><img src="assets/hub/select-mom-v1.webp" alt="Mom"><div class="nm">Mom</div></div><div class="card" data-select="1" tabindex="0" role="button" aria-label="Play as Son"><img src="assets/hub/select-son-v1.webp" alt="Son"><div class="nm">Son</div></div><div class="card" data-select="2" tabindex="0" role="button" aria-label="Play as Bonus Daughter"><img src="assets/hub/select-bonus-v1.webp" alt="Bonus Daughter"><div class="nm">Bonus Daughter</div></div></div></div>
+ <div id="select" style="display:none"><h1>Who is playing?</h1><div class="cards"><div class="card" data-select="0" tabindex="0" role="button" aria-label="Play as Mom"><img src="assets/hub/select-mom-v2.webp" alt="Mom"><div class="nm">Mom</div></div><div class="card" data-select="1" tabindex="0" role="button" aria-label="Play as Son"><img src="assets/hub/select-son-v2.webp" alt="Son"><div class="nm">Son</div></div><div class="card" data-select="2" tabindex="0" role="button" aria-label="Play as Bonus Daughter"><img src="assets/hub/select-bonus-v2.webp" alt="Bonus Daughter"><div class="nm">Bonus Daughter</div></div></div></div>
 <div id="loading">Loading the crew</div>
 </div>
 <script type="module">
@@ -705,6 +705,7 @@ let state='select';
 let lane=1,laneX=0,playerY=0,airT=-1,airDur=.95,airH=1.45;
 let lowMode=null,lowUntil=0;
 let speed=BASE_SPEED,distance=0,coinCount=0,stumbles=0,invulnUntil=0,stumbleUntil=0;
+let hitStartAt=-Infinity,hitStopUntil=0;
 let spawnZ=-38,perf=0,speedOverride=0,chatterT=2,runTime=0;
 let celebrateUntil=0,nextMilestone=25,celebrateCam=0,guardUntil=0;
 const guardRing=new THREE.Mesh(new THREE.TorusGeometry(.85,.05,10,40),
@@ -755,7 +756,7 @@ function spawnPattern(z){
 function startRun(){
   clearField();
   lane=1;laneX=0;playerY=0;airT=-1;lowMode=null;
-  speed=BASE_SPEED;distance=0;coinCount=0;stumbles=0;invulnUntil=0;stumbleUntil=0;runTime=0;
+  speed=BASE_SPEED;distance=0;coinCount=0;stumbles=0;invulnUntil=0;stumbleUntil=0;hitStartAt=-Infinity;hitStopUntil=0;runTime=0;
   celebrateUntil=0;guardUntil=0;nextMilestone=25;
   state='run';
   document.getElementById('card').style.display='none';document.getElementById('select').style.display='none';
@@ -808,19 +809,20 @@ function doRoll(){
   playOnceFit(actor,'roll',.85);
 }
 function switchLane(dir){
-  if(state!=='run')return;
+  if(state!=='run'||perf<stumbleUntil)return;
   const nl=Math.min(2,Math.max(0,lane+dir));
   if(nl!==lane){lane=nl;sfx('tap');}
 }
 function stumble(kind){
   if(perf<invulnUntil||perf<guardUntil)return; // twirl guard
-  stumbles++;invulnUntil=perf+1600;stumbleUntil=perf+1050;
+  stumbles++;hitStartAt=perf;hitStopUntil=perf+1000;
+  invulnUntil=perf+1800;stumbleUntil=perf+1420;speed=0;
   lowMode=null;airT=-1;playerY=0;
-  playOnceFit(actor,'stumble_back',1.05);
+  playOnceFit(actor,'stumble_back',1.35);
   sfx('hit');
   updateScore();
-  if(stumbles>=3){setTimeout(endRun,900);}
-  else showMsg(kind==='low'?'Oof! Swipe up to jump over those':'Bonk! Swipe down to roll under those',1500);
+  if(stumbles>=3){setTimeout(endRun,1450);}
+  else showMsg(kind==='low'?'Oof! Knocked back — try a jump next time':'Bonk! Knocked back — try a roll next time',1500);
 }
 // ---------- input: full swipe (Kyle Dec 16) ----------
 // swipe left/right = lane, swipe up = jump, swipe down = roll.
@@ -986,11 +988,12 @@ function frame(now){
   requestAnimationFrame(frame);
   const dtReal=Math.min(.25,(now-last)/1000);const dt=Math.min(.05,dtReal);last=now;dtGlobal=dt;perf+=dt*1000; // game clock: timers match movement at any fps
   const celebrating=perf<celebrateUntil;
-  const running=state==='run'; // keep moving through twirl
+  const running=state==='run';
+  const hitStopped=running&&perf<hitStopUntil;
   if(state==='run'&&frame._wasCelebrating&&!celebrating&&!lowMode&&airT<0)
     playLoop(actor,runClip(),runRate());
   frame._wasCelebrating=celebrating;
-  if(running){
+  if(running&&!hitStopped){
     runTime+=dt;
     speed=speedOverride||Math.max(4.2,Math.min(MAX_SPEED,BASE_SPEED+runTime*.025-(perf<stumbleUntil?2.2:0)));
     distance+=speed*dt*.55;
@@ -1056,7 +1059,10 @@ function frame(now){
   }
   laneX+=(LANES[lane]-laneX)*Math.min(1,dt*9);
   if(actor){
-    actor.wrap.position.set(laneX,playerY,0);
+    const hitAge=perf-hitStartAt;let recoilZ=0;
+    if(hitAge>=0&&hitAge<180){const t=hitAge/180;recoilZ=.72*t*t*(3-2*t);}
+    else if(hitAge<600){const t=Math.max(0,(hitAge-180)/420);recoilZ=.72*(1-t*t*(3-2*t));}
+    actor.wrap.position.set(laneX,playerY,recoilZ);
     actor.wrap.rotation.z=THREE.MathUtils.clamp((LANES[lane]-laneX)*-.14,-.3,.3);
     actor.wrap.visible=!(perf<invulnUntil&&perf>=guardUntil&&state==='run'&&Math.floor(now/110)%2===0);
     guardRing.visible=perf<guardUntil&&state==='run';

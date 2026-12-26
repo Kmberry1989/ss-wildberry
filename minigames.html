@@ -2,8 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>S.S. Wildberry — Casual Minigames</title>
-<script>/* Kyle Dec 24: casual games being rebuilt — not loadable for now. */location.replace("hub.html?casual=rebuilding");</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='11' fill='%23c22f4e'/%3E%3Cpath d='M16 8 Q20 2 27 3 Q24 10 16 8Z' fill='%234d9e63'/%3E%3C/svg%3E">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:Georgia,serif;background:#bfe3ee;color:#17323f;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:hidden}
@@ -16,14 +15,6 @@ h1{margin:0;font-size:34px;color:#5b3a1e}
 main{max-width:900px;margin:0 auto;padding:6px 14px 34px}
 .card{background:#fffdf6;border:2px solid #d9bd8a;border-radius:18px;padding:20px;margin:12px 0}
 h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12px;font-size:18px}
-.crew{display:flex;gap:20px;justify-content:center;align-items:flex-end;height:70px;margin:6px 0}
-.person{text-align:center;font-size:14px;color:#4d6a76}
-.face{width:46px;height:46px;border-radius:50%;margin:0 auto 2px;border:3px solid #5b3a1e;position:relative}
-.face:before,.face:after{content:"";position:absolute;top:16px;width:6px;height:6px;border-radius:50%;background:#17323f}
-.face:before{left:12px}.face:after{right:12px}
-.smile{position:absolute;left:50%;top:26px;width:18px;height:9px;margin-left:-9px;border-bottom:3px solid #17323f;border-radius:50%}
-.bounce{animation:b .7s ease}
-@keyframes b{0%,100%{transform:translateY(0)}35%{transform:translateY(-17px)}65%{transform:translateY(-6px)}}
 #grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;max-width:520px;margin:0 auto;touch-action:none}
 .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#eaf6f8;border:2px solid #bcd9e2;border-radius:10px;font-size:clamp(20px,6vw,29px);font-weight:bold;cursor:pointer;min-height:44px}
 .cell.sel{background:#ffe1a8;border-color:#e8a33d}
@@ -49,29 +40,28 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 #scramble-word{text-align:center;font-size:22px;color:#4d6a76}
 #mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:560px;margin:0 auto}
 .mcard{aspect-ratio:.82;border-radius:16px;border:3px solid #bcd9e2;background:#2e6f8e;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:8px}
-.mcard svg{width:78%;height:78%}
 .mcard.up{background:#fff8e6;border-color:#e8a33d}
 .mcard.matched{background:#bfe8c9;border-color:#4d9e63;pointer-events:none}
-.mcard .back{width:52%;height:52%}
+.mcard .back{width:78%;height:78%;border-radius:12px}
 
-#animals{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:2px auto 0;max-width:640px;padding:0 8px}
-.animal{text-align:center;font-size:13px;color:#4d6a76;animation:sway 3.4s ease-in-out infinite}
-.animal svg{width:58px;height:52px;display:block;margin:0 auto}
-.animal:nth-child(2){animation-delay:.5s}.animal:nth-child(3){animation-delay:1s}
-.animal:nth-child(4){animation-delay:1.5s}.animal:nth-child(5){animation-delay:2s}
-@keyframes sway{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-5px) rotate(1.5deg)}}
-#animals.party .animal{animation:party .55s ease-in-out 4}
-#animals.party .animal:nth-child(2){animation-delay:.09s}
-#animals.party .animal:nth-child(3){animation-delay:.18s}
-#animals.party .animal:nth-child(4){animation-delay:.27s}
-#animals.party .animal:nth-child(5){animation-delay:.36s}
-@keyframes party{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px) rotate(-4deg)}70%{transform:translateY(-7px) rotate(4deg)}}
-@media(max-width:520px){.animal svg{width:46px;height:42px}.animal{font-size:11px}#animals{gap:7px}}
-
+#castDeck{position:relative;width:min(100%,780px);height:154px;margin:0 auto;padding:0;overflow:hidden}
+#castCanvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .3s ease;pointer-events:none}
+#castDeck.loaded #castCanvas{opacity:1}
+#castLoading{position:absolute;inset:0;display:grid;place-items:center;color:#6b4b2a;font-size:14px}
+#castDeck.loaded #castLoading{display:none}
+#castDeck.party canvas{animation:cast-party .45s ease-in-out 2}
+@keyframes cast-party{0%,100%{transform:translateY(0)}45%{transform:translateY(-5px)}}
+.gameArt,.treasureArt,.pairParrot{display:block;flex:none;background-repeat:no-repeat;background-position:center;background-size:400% 400%;background-color:transparent}
+.gameArt{background-image:url('assets/minigames/game-art-atlas.png')}
+.treasureArt{width:82%;height:82%;background-image:url('assets/minigames/treasure-art-atlas.png')}
+.mcard .treasureArt{width:78%;height:78%}
+.gameMemoryBack{width:100%;height:100%;background-position:66.6667% 0}
+.pairParrot{width:82%;height:82%;background-image:url('assets/minigames/game-art-atlas.png');background-size:800% 400%}
+.parrot-red{background-position:85.7143% 33.3333%}
+.parrot-blue{background-position:100% 33.3333%}
 .biggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:620px;margin:14px auto}
 @media(max-width:560px){.biggrid{grid-template-columns:repeat(3,1fr)}}
 .bigcell{aspect-ratio:1;border-radius:18px;border:3px solid #bcd9e2;background:#eaf6f8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:12px;min-height:76px}
-.bigcell svg{width:82%;height:82%}
 .bigcell.sel{border-color:#e8a33d;background:#ffe9bd}
 .bigcell.good{border-color:#4d9e63;background:#bfe8c9}
 .pads{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:440px;margin:16px auto}
@@ -79,7 +69,6 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 .pad.lit{filter:brightness(1.45);transform:scale(1.05)}
 .chests{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:620px;margin:16px auto}
 .chest{border:3px solid #8a5a2b;background:#c98d4b;border-radius:16px;padding:14px 6px;text-align:center;cursor:pointer;font-size:20px;font-weight:bold;color:#3d2712;min-height:96px}
-.chest svg{width:52px;height:52px;display:block;margin:0 auto 4px}
 .bottles{display:flex;gap:18px;justify-content:center;margin:18px 0;flex-wrap:wrap}
 .bottle{width:74px;height:248px;border:4px solid #7fb3c8;border-top:none;border-radius:0 0 22px 22px;display:flex;flex-direction:column-reverse;align-items:center;padding:6px 0;gap:5px;cursor:pointer;background:#ffffff55}
 .bottle.sel{border-color:#e8a33d;background:#ffe9bd88}
@@ -99,151 +88,176 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 .menu{columns:2;font-size:19px;line-height:2}
 @media(max-width:640px){.menu{columns:1}}
 .menu b{color:#5b3a1e}
+/* Shared playtest deck: warm wood, sea glass and bright island colors. */
+:root{--sea:#0d5a78;--sea-light:#d9f0f5;--wood:#6d4428;--wood-edge:#94613c;--gold:#efa943;--paper:#fffaf0;--ink:#17323f}
+html{background:#0d5a78;scroll-behavior:smooth}
+body{min-height:100vh;padding:0 14px 34px;background:
+  radial-gradient(ellipse at 50% 0%,#d5f3fa 0,#9bd9e9 32%,transparent 62%),
+  linear-gradient(180deg,#86cde0 0,#1887a8 58%,#0d5a78 100%);color:var(--ink)}
+header{position:relative;max-width:1080px;margin:0 auto;padding:18px 12px 10px;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left}
+header:after{content:"";position:absolute;left:2%;right:2%;bottom:0;height:8px;border-radius:8px;background:repeating-linear-gradient(90deg,#714424 0 46px,#805331 46px 49px);box-shadow:0 3px 0 #d5ac71}
+header h1{font-size:clamp(25px,5vw,42px);color:#5b3a1e;text-shadow:0 2px #fff7df}
+#coins{flex:0 0 auto;margin:0;padding:8px 14px;border:2px solid #9b682f;border-radius:999px;background:#fff5d8;color:#71440e;font-size:17px;box-shadow:0 3px 0 #d5ad70}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:7px;max-width:1080px;margin:12px auto;padding:8px;overflow-x:auto;white-space:nowrap;border:2px solid #805331;border-radius:16px;background:#fff8e7ed;box-shadow:0 5px 15px #0c4e6866;scrollbar-width:thin}
+.tabs button{flex:0 0 auto;min-height:44px;padding:9px 13px;border:2px solid #d1b17b;border-radius:999px;background:#f9edcf;color:#5b3a1e;font:700 15px Georgia,serif;cursor:pointer}
+.tabs button.on,.tabs button[aria-selected="true"]{background:#b7791f;border-color:#704516;color:#fff;box-shadow:inset 0 1px #fff8,0 2px #704516}
+main{max-width:1080px;padding:0 0 30px}
+.card{position:relative;overflow:hidden;margin:14px 0;padding:clamp(18px,3vw,30px);border:3px solid var(--wood);border-radius:23px;background:
+  linear-gradient(135deg,#fffdf8,#fff6df 48%,#f3e3c2);box-shadow:0 12px 28px #063e5866,inset 0 1px #fff}
+.card[role="tabpanel"]{scroll-margin-top:92px}
+.card:before{content:"";position:absolute;inset:8px;border:1px solid #d5b881;border-radius:15px;pointer-events:none}
+.card>*{position:relative}
+.card h2{font-size:clamp(25px,4vw,36px);color:#5b3a1e;text-shadow:0 1px #fff}
+.sub{max-width:74ch;font-size:clamp(16px,2vw,19px);line-height:1.5}
+#grid{gap:7px;max-width:600px;padding:10px;border:3px solid #8a5a2b;border-radius:18px;background:linear-gradient(#d7eff0,#bbdfe1);box-shadow:inset 0 3px 8px #22556822}
+.cell{border-radius:12px;background:linear-gradient(#fffdf5,#f6e6bd);border:2px solid #ceb27a;color:#503319;box-shadow:0 2px 0 #b79354;font-size:clamp(19px,5vw,30px);min-height:44px}
+.cell.sel{background:#ffd982;border-color:#a96712}.cell.found{background:#b9e7bd;border-color:#3a8752;color:#174b2b}
+#words{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px auto 4px;font-size:16px;letter-spacing:.02em}
+#words span{margin:0;padding:6px 11px;border-radius:999px;background:#e8f3eb;color:#244d37;border:1px solid #9bcaa8}
+#words .done{background:#bfe8c9}
+.panels{gap:14px;max-width:900px}.panel{border:3px solid #78502d;border-radius:18px;box-shadow:0 5px 0 #cfad72}
+.count,.win{line-height:1.4}.count{font-size:18px;color:#315365}.win{margin-top:12px;padding:8px 12px;border-radius:12px;background:#e0f2df;color:#174b2b;font-weight:700}
+.win:empty{display:none}
+.newp{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.newp button,.newp span{min-height:44px;padding:10px 18px;border:2px solid #885724;border-radius:999px;background:linear-gradient(#ffd77a,#eda63a);color:#4c2b08;font:800 16px Georgia,serif;cursor:pointer;box-shadow:0 3px #805222}
+.newp button:hover,.newp span:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.tile{border-radius:15px;background:linear-gradient(#fff4d8,#f2c974);box-shadow:0 3px #b98535}
+.tile.slot{background:#e3f1ef;border-color:#a9ccca;color:#17323f;box-shadow:none}
+.tile.slot.filled{background:#c7ebce;border-color:#4d9e63}
+.mcard{background:linear-gradient(145deg,#2c82a1,#155472);border:3px solid #714b2d;box-shadow:0 4px #9d7142;transition:transform .14s,filter .14s}
+.mcard:hover,.bigcell:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.mcard.up{background:#fff8e6}.mcard.matched{background:#c4ebcc}
+.bigcell{border-color:#b78b50;background:linear-gradient(#fffdf5,#f6e7c4);box-shadow:0 4px #c4a26b;transition:transform .14s,filter .14s}
+.bigcell.sel,.choice{background:linear-gradient(#fff0c5,#f5d78c);border-color:#c48b2c;color:#513317;box-shadow:0 3px #b17d2f}
+.choice{min-height:58px;border-radius:16px}
+.choice.good,.bigcell.good{background:linear-gradient(#d8f3dc,#a9dbb2);border-color:#4d9e63;color:#1d5c33}
+.pads{gap:14px}.pad{min-height:120px;border:4px solid #714a2b;box-shadow:0 5px #9f7040;font-size:0}
+.pad:nth-child(1){background:#d65b53}.pad:nth-child(2){background:#efa943}.pad:nth-child(3){background:#4fae78}.pad:nth-child(4){background:#4a9fc1}
+.pad:after{content:"";width:28px;height:28px;border:3px solid #fff9;border-radius:50%;background:#fff3}
+.pad.lit{filter:brightness(1.45);transform:scale(1.04)}
+.bottle{border:4px solid #74aebd;border-radius:0 0 23px 23px;background:linear-gradient(#ffffff70,#c9e8eeaa);box-shadow:0 4px #4b8192;touch-action:manipulation}
+.cup .body{border:3px solid #874b33;background:linear-gradient(#e85d55,#ae3340);box-shadow:0 4px #732c35}
+.sea{border:3px solid #704a2c;background:linear-gradient(#cbe8ec 0 40%,#2389a8 41% 100%);box-shadow:inset 0 -10px #167490}
+.bobber{box-shadow:0 3px 0 #134f70}
+.menu{columns:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:18px}
+.menu-card{display:flex;align-items:center;gap:12px;min-height:88px;padding:13px 15px;text-align:left;border:2px solid #c6a36d;border-radius:16px;background:linear-gradient(145deg,#fffdf5,#f3e2bd);color:#17323f;cursor:pointer;box-shadow:0 4px #c0a06c;transition:transform .14s,box-shadow .14s}
+.menu-card:hover{transform:translateY(-2px);box-shadow:0 6px #c0a06c}.menu-card .emblem{display:block;flex:0 0 68px;width:68px;height:68px;border-radius:15px;background-color:transparent;box-shadow:none}
+.menu-card b{display:block;color:#5b3a1e;font-size:17px}.menu-card small{display:block;margin-top:4px;color:#4d6a76;font:13px Georgia,serif}
+.section-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.section-top .island-tag{display:inline-block;padding:6px 11px;border:1px solid #cba66d;border-radius:999px;background:#fff0cb;color:#76501f;font-weight:700}
+.gameExit{max-width:1080px;margin:10px auto 0;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#17485a;font:700 14px Georgia,serif}
+.gameExit button{min-height:42px;padding:8px 15px;border:2px solid #74491e;border-radius:999px;background:linear-gradient(#fff7df,#efd29b);color:#563516;font:700 14px Georgia,serif;box-shadow:0 3px #8d6638;cursor:pointer}
+button, a, [role="button"], .newp span{touch-action:manipulation}
+:focus-visible{outline:3px solid #0d6987!important;outline-offset:3px!important}
+[role="button"]{cursor:pointer}
+@media(max-width:620px){body{padding:0 8px 26px}header{padding:14px 6px 10px}header h1{font-size:26px}.card{border-radius:18px;padding:17px}.tabs{margin:9px auto;padding:6px}.tabs button{font-size:14px;padding:8px 12px}.cell{min-height:40px}.panels{grid-template-columns:1fr}.bottle{width:60px;height:205px}.ball{width:40px;height:40px}.menu-card{min-height:76px}.menu-card .emblem{flex-basis:58px;width:58px;height:58px}#castDeck{height:132px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body>
-<header><h1>Casual Minigames</h1><div id="coins">0 coins</div></header>
+<header><h1>Casual Minigames</h1><div id="coins" aria-live="polite">0 coins</div></header>
 
-<div id="animals" aria-label="Captain Chatter, a gull, a dolphin, a monkey and a gecko watching">
-<div class="animal"><svg viewBox="0 0 60 54"><ellipse cx="30" cy="32" rx="13" ry="17" fill="#e63946"/><circle cx="30" cy="14" r="10" fill="#e63946"/><path d="M38 12 Q50 15 42 24 Q36 20 37 14Z" fill="#f4e3c1"/><circle cx="33" cy="12" r="2.2" fill="#17323f"/><path d="M18 26 Q8 36 15 48 Q22 40 21 29Z" fill="#2a9d8f"/><path d="M24 47 L20 53 M34 47 L36 53" stroke="#e8a33d" stroke-width="3" stroke-linecap="round"/><path d="M20 6 Q30 -2 41 5 L39 9 Q30 4 22 9Z" fill="#17323f"/></svg>Chatter</div>
-<div class="animal"><svg viewBox="0 0 60 54"><ellipse cx="30" cy="34" rx="15" ry="10" fill="#ffffff" stroke="#bcd9e2" stroke-width="2"/><circle cx="43" cy="27" r="7" fill="#fff" stroke="#bcd9e2" stroke-width="2"/><path d="M49 27 L58 30 L49 33Z" fill="#e8a33d"/><circle cx="45" cy="25" r="1.8" fill="#17323f"/><path d="M18 30 Q6 18 3 8 Q16 12 24 24Z" fill="#dfeef2"/><path d="M26 43 L24 51 M34 43 L35 51" stroke="#e8a33d" stroke-width="3" stroke-linecap="round"/></svg>Gull</div>
-<div class="animal"><svg viewBox="0 0 60 54"><path d="M6 36 Q18 16 38 18 Q50 20 55 28 Q46 27 43 32 Q48 40 40 44 Q24 50 12 43 Q5 40 6 36Z" fill="#5aa9c9"/><path d="M12 42 Q26 48 40 43 Q28 52 14 47Z" fill="#dff3f8"/><path d="M8 35 L2 27 Q10 27 13 32Z" fill="#4a93b5"/><circle cx="46" cy="27" r="2" fill="#17323f"/><path d="M28 20 Q30 12 37 10 Q36 18 31 21Z" fill="#4a93b5"/></svg>Dolphin</div>
-<div class="animal"><svg viewBox="0 0 60 54"><circle cx="14" cy="20" r="7" fill="#a9743a"/><circle cx="46" cy="20" r="7" fill="#a9743a"/><circle cx="30" cy="24" r="16" fill="#a9743a"/><ellipse cx="30" cy="29" rx="11" ry="9" fill="#f2d7c4"/><circle cx="24" cy="21" r="2.2" fill="#17323f"/><circle cx="36" cy="21" r="2.2" fill="#17323f"/><path d="M24 32 Q30 37 36 32" fill="none" stroke="#17323f" stroke-width="2.4" stroke-linecap="round"/><path d="M44 42 Q56 40 54 28" fill="none" stroke="#a9743a" stroke-width="4" stroke-linecap="round"/></svg>Monkey</div>
-<div class="animal"><svg viewBox="0 0 60 54"><ellipse cx="28" cy="32" rx="16" ry="10" fill="#7fb069"/><circle cx="44" cy="26" r="8" fill="#7fb069"/><circle cx="47" cy="23" r="2.4" fill="#17323f"/><circle cx="40" cy="21" r="2" fill="#17323f"/><path d="M14 36 Q2 42 3 50 Q12 46 17 40Z" fill="#6a9a58"/><path d="M20 24 L14 16 M36 24 L40 15 M20 41 L14 49 M36 41 L41 49" stroke="#6a9a58" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="29" r="2.4" fill="#a7c98b"/><circle cx="33" cy="35" r="2" fill="#a7c98b"/></svg>Gecko</div>
-</div>
-<nav class="tabs">
-<span id="tab-ws" class="on">Word Search</span><span id="tab-fd">Find the Difference</span><span id="tab-sc">Word Scramble</span><span id="tab-mem">Memory Match</span><span id="tab-simon">Simon Says</span><span id="tab-sort">Treasure Sorting</span><span id="tab-odd">Odd One Out</span><span id="tab-miss">What's Missing</span><span id="tab-pair">Spot the Pair</span><span id="tab-pic">Picture Match</span><span id="tab-ball">Ball Sort</span><span id="tab-cup">Cup Shuffle</span><span id="tab-letter">Missing Letter</span><span id="tab-alpha">Alphabetized</span><span id="tab-fish">Fishing</span><span id="tab-menu">Island Map</span>
+<div id="castDeck" class="castDeck" role="img" aria-label="The Wildberry animal cast, shown as three-dimensional models"><canvas id="castCanvas" aria-hidden="true"></canvas><span id="castLoading">Loading the animal cast…</span></div>
+<div class="gameExit"><span>Playtest · 14 island games</span><button id="exitGame" type="button">↩ Back to Hub</button></div>
+<nav class="tabs" role="tablist" aria-label="Choose a minigame">
+<button type="button" id="tab-menu" class="on" role="tab" aria-selected="true">Game table</button>
+<button type="button" id="tab-ws" role="tab" aria-selected="false">Word Search</button><button type="button" id="tab-sc" role="tab" aria-selected="false">Word Scramble</button><button type="button" id="tab-mem" role="tab" aria-selected="false">Memory Match</button><button type="button" id="tab-simon" role="tab" aria-selected="false">Simon Says</button><button type="button" id="tab-sort" role="tab" aria-selected="false">Treasure Sorting</button><button type="button" id="tab-odd" role="tab" aria-selected="false">Odd One Out</button><button type="button" id="tab-miss" role="tab" aria-selected="false">What's Missing</button><button type="button" id="tab-pair" role="tab" aria-selected="false">Spot the Pair</button><button type="button" id="tab-pic" role="tab" aria-selected="false">Picture Match</button><button type="button" id="tab-ball" role="tab" aria-selected="false">Ball Sort</button><button type="button" id="tab-cup" role="tab" aria-selected="false">Cup Shuffle</button><button type="button" id="tab-letter" role="tab" aria-selected="false">Missing Letter</button><button type="button" id="tab-alpha" role="tab" aria-selected="false">Alphabetized</button><button type="button" id="tab-fish" role="tab" aria-selected="false">Fishing</button>
 </nav>
 <main>
-<section class="card" id="sec-ws">
+<section class="card" id="sec-ws" role="tabpanel" aria-labelledby="tab-ws" hidden>
 <h2>Word Search · Sandy Steps Isle</h2>
 <p class="sub">Drag across a word, or tap its first and last letter.</p>
-<div class="crew" id="crew-ws"></div>
 <div id="grid"></div>
 <div id="words"></div>
 <div class="win" id="win-ws"></div>
 <div class="newp"><span id="new-ws">New puzzle</span></div>
 </section>
-<section class="card" id="sec-fd" hidden>
-<h2>Find the Difference · Bigleaf Bluff</h2>
-<p class="sub">The right picture has 5 changes. Tap each difference on either picture.</p>
-<div class="crew" id="crew-fd"></div>
-<div class="panels">
-<div class="panel" id="panel-a"><img src="assets/minigames/bigleaf-bluff.webp" alt="Bigleaf Bluff"></div>
-<div class="panel" id="panel-b"><img src="assets/minigames/bigleaf-bluff.webp" alt="Bigleaf Bluff with differences"></div>
-</div>
-<div class="count" id="fd-count">0 of 5 found</div>
-<div class="win" id="win-fd"></div>
-</section>
-<section class="card" id="sec-sc" hidden>
+<section class="card" id="sec-sc" role="tabpanel" aria-labelledby="tab-sc" hidden>
 <h2>Word Scramble · Castleberry Cove</h2>
 <p class="sub">Tap the letters in order to spell the island word. Tap a placed letter to take it back.</p>
-<div class="crew" id="crew-sc"></div>
 <div id="scramble-word"></div>
 <div class="tiles" id="sc-slots"></div>
 <div class="tiles" id="sc-tiles"></div>
 <div class="win" id="win-sc"></div>
 <div class="newp"><span id="new-sc">Next word</span></div>
 </section>
-<section class="card" id="sec-mem" hidden>
+<section class="card" id="sec-mem" role="tabpanel" aria-labelledby="tab-mem" hidden>
 <h2>Memory Match · Snowcap Nook</h2>
 <p class="sub">Tap two cards. Find the matching pairs — take all the time you like.</p>
-<div class="crew" id="crew-mem"></div>
 <div id="mem-grid"></div>
 <div class="count" id="mem-count">0 of 6 pairs</div>
 <div class="win" id="win-mem"></div>
 <div class="newp"><span id="new-mem">Shuffle again</span></div>
 </section>
-<section class="card" id="sec-simon" hidden>
+<section class="card" id="sec-simon" role="tabpanel" aria-labelledby="tab-simon" hidden>
 <h2>Simon Says · Captain Chatter</h2>
 <p class="sub">Watch Chatter's colors, then tap them back at your own pace. Tap Watch Again any time.</p>
-<div class="crew" id="crew-simon"></div>
 <div class="count" id="simon-msg">Tap Start when ready</div><div class="pads" id="simon-pads"></div><div class="newp"><span id="simon-start">Start</span><span id="simon-replay">Watch Again</span></div>
 <div class="win" id="win-simon"></div>
 </section>
-<section class="card" id="sec-sort" hidden>
+<section class="card" id="sec-sort" role="tabpanel" aria-labelledby="tab-sort" hidden>
 <h2>Treasure Sorting · Skullbone Bay</h2>
 <p class="sub">Tap a treasure, then tap the chest it belongs in.</p>
-<div class="crew" id="crew-sort"></div>
-<div class="biggrid" id="sort-items"></div><div class="chests" id="sort-chests"></div><div class="newp"><span id="new-sort">New pile</span></div>
+<div class="count" id="sort-count" aria-live="polite">0 of 9 treasures sorted</div><div class="biggrid" id="sort-items"></div><div class="chests" id="sort-chests"></div><div class="newp"><span id="new-sort">New pile</span></div>
 <div class="win" id="win-sort"></div>
 </section>
-<section class="card" id="sec-odd" hidden>
+<section class="card" id="sec-odd" role="tabpanel" aria-labelledby="tab-odd" hidden>
 <h2>Odd One Out · Bigleaf Bluff</h2>
 <p class="sub">Tap the one that is different.</p>
-<div class="crew" id="crew-odd"></div>
 <div class="biggrid" id="odd-grid"></div><div class="count" id="odd-count"></div>
 <div class="win" id="win-odd"></div>
 </section>
-<section class="card" id="sec-miss" hidden>
+<section class="card" id="sec-miss" role="tabpanel" aria-labelledby="tab-miss" hidden>
 <h2>What's Missing · Skullbone Bay</h2>
 <p class="sub">Look at the tray. When ready, tap Hide One, then tap what vanished.</p>
-<div class="crew" id="crew-miss"></div>
 <div class="biggrid" id="miss-tray"></div><div class="choices" id="miss-choices"></div><div class="newp"><span id="miss-hide">Hide One</span><span id="new-miss">New tray</span></div>
 <div class="win" id="win-miss"></div>
 </section>
-<section class="card" id="sec-pair" hidden>
+<section class="card" id="sec-pair" role="tabpanel" aria-labelledby="tab-pair" hidden>
 <h2>Spot the Pair · Bigleaf Bluff</h2>
 <p class="sub">Two parrots match exactly. Tap both of them.</p>
-<div class="crew" id="crew-pair"></div>
+<div class="count" id="pair-count" aria-live="polite">0 of 2 pairs</div>
 <div class="biggrid" id="pair-grid"></div><div class="newp"><span id="new-pair">New flock</span></div>
 <div class="win" id="win-pair"></div>
 </section>
-<section class="card" id="sec-pic" hidden>
+<section class="card" id="sec-pic" role="tabpanel" aria-labelledby="tab-pic" hidden>
 <h2>Picture Match · Gemshine Cay</h2>
 <p class="sub">Tap a picture, then tap its name.</p>
-<div class="crew" id="crew-pic"></div>
 <div class="biggrid" id="pic-pics" style="grid-template-columns:repeat(3,1fr)"></div><div class="choices" id="pic-names"></div><div class="newp"><span id="new-pic">New pictures</span></div>
 <div class="win" id="win-pic"></div>
 </section>
-<section class="card" id="sec-ball" hidden>
+<section class="card" id="sec-ball" role="tabpanel" aria-labelledby="tab-ball" hidden>
 <h2>Ball Sort · Lava Lump</h2>
 <p class="sub">Tap a bottle to lift its top ball, then tap where it goes. One color per bottle.</p>
-<div class="crew" id="crew-ball"></div>
 <div class="bottles" id="ball-bottles"></div><div class="newp"><span id="ball-undo">Undo</span><span id="new-ball">New bottles</span></div>
 <div class="win" id="win-ball"></div>
 </section>
-<section class="card" id="sec-cup" hidden>
+<section class="card" id="sec-cup" role="tabpanel" aria-labelledby="tab-cup" hidden>
 <h2>Cup Shuffle · Lava Lump</h2>
 <p class="sub">Watch the coin. The cups move slowly. Tap the cup hiding it.</p>
-<div class="crew" id="crew-cup"></div>
 <div class="count" id="cup-msg">Tap Start</div><div class="cups" id="cup-row"></div><div class="newp"><span id="cup-start">Start</span></div>
 <div class="win" id="win-cup"></div>
 </section>
-<section class="card" id="sec-letter" hidden>
+<section class="card" id="sec-letter" role="tabpanel" aria-labelledby="tab-letter" hidden>
 <h2>Missing Letter · Castleberry Cove</h2>
 <p class="sub">Tap the letter that finishes the word.</p>
-<div class="crew" id="crew-letter"></div>
 <div class="wordbig" id="letter-word"></div><div class="choices" id="letter-choices"></div>
 <div class="win" id="win-letter"></div>
 </section>
-<section class="card" id="sec-alpha" hidden>
+<section class="card" id="sec-alpha" role="tabpanel" aria-labelledby="tab-alpha" hidden>
 <h2>Alphabetized · Castleberry Cove</h2>
 <p class="sub">Tap the words in alphabetical order.</p>
-<div class="crew" id="crew-alpha"></div>
 <div class="choices" id="alpha-words"></div><div class="count" id="alpha-done"></div>
 <div class="win" id="win-alpha"></div>
 </section>
-<section class="card" id="sec-fish" hidden>
+<section class="card" id="sec-fish" role="tabpanel" aria-labelledby="tab-fish" hidden>
 <h2>Fishing · Sandy Steps Isle</h2>
 <p class="sub">Tap the sea to cast. When the bobber dips, tap again to reel in a prize. Prizes only, never fish.</p>
-<div class="crew" id="crew-fish"></div>
 <div class="sea" id="fish-sea"><div class="rodline"></div><div class="bobber" id="fish-bobber" hidden></div></div><div class="prizebox" id="fish-prize"></div><div class="count" id="fish-count"></div>
 <div class="win" id="win-fish"></div>
 </section>
-<section class="card" id="sec-menu" hidden>
-<h2>Island Game Map</h2>
-<p class="sub">Every game on the tabs above, and the island it belongs to. No timers, no fail, no hints — just play.</p>
-<div class="menu">
-<div><b>Missing Letter</b> · Castleberry Cove</div>
-<div><b>Alphabetized</b> · Castleberry Cove</div>
-<div><b>Odd One Out</b> · Bigleaf Bluff</div>
-<div><b>Spot the Pair</b> · Bigleaf Bluff</div>
-<div><b>Picture Match</b> · Gemshine Cay</div>
-<div><b>Treasure Sorting</b> · Skullbone Bay</div>
-<div><b>What's Missing</b> · Skullbone Bay</div>
-<div><b>Ball Sort</b> · Lava Lump</div>
-<div><b>Cup Shuffle</b> · Lava Lump</div>
-<div><b>Pirate Sword Play</b> · <a href="sword.html">play it now</a></div>
-</div>
+<section class="card" id="sec-menu" role="tabpanel" aria-labelledby="tab-menu" hidden>
+<div class="section-top"><div><span class="island-tag">The crew's game table</span><h2>Pick a game to try</h2>
+<p class="sub">Fourteen island games are ready for a relaxed round. Try them all, then help choose which belong aboard.</p></div></div>
+<div class="menu" id="gameCatalog" aria-label="Casual minigames"></div>
 </section>
 </main>
 <script src="assets/wildberry-sfx.js"></script>
@@ -252,27 +266,76 @@ h2{margin:0 0 4px;color:#5b3a1e;font-size:27px}.sub{color:#4d6a76;margin:0 0 12p
 <script>
 const sfx=n=>{try{WildberrySFX.play(n)}catch(e){}};
 let coins=0;
-function addCoins(n){coins+=n;document.getElementById('coins').textContent=coins+' coins';}
-const CREW=[['Mom','#f2d7c4'],['Son','#f0c8a0'],['Bonus Daughter','#c98d64']];
-for(const id of['crew-ws','crew-fd','crew-sc','crew-mem','crew-simon','crew-sort','crew-odd','crew-miss','crew-pair','crew-pic','crew-ball','crew-cup','crew-letter','crew-alpha','crew-fish']){
-  document.getElementById(id).innerHTML=CREW.map(c=>`<div class="person"><div class="face" style="background:${c[1]}"><div class="smile"></div></div>${c[0]}</div>`).join('');
+function addCoins(n){
+  n=Math.max(0,Math.floor(+n||0));if(!n)return;
+  coins+=n;document.getElementById('coins').textContent=coins+' coins';
+  sfx('coin');
 }
-function celebrate(id){const an=document.getElementById('animals');
-  an.classList.remove('party');void an.offsetWidth;an.classList.add('party');
-  document.querySelectorAll('#'+id+' .person').forEach((p,i)=>{
-  p.classList.remove('bounce');void p.offsetWidth;
-  p.style.animationDelay=(i*0.13)+'s';p.classList.add('bounce');});}
-const TABS=['ws','fd','sc','mem','simon','sort','odd','miss','pair','pic','ball','cup','letter','alpha','fish','menu'];
-for(const k of TABS){
-  document.getElementById('tab-'+k).onclick=()=>{
-    for(const j of TABS){
-      document.getElementById('sec-'+j).hidden=j!==k;
-      document.getElementById('tab-'+j).classList.toggle('on',j===k);
-    } sfx('tap');
-  };
+function celebrate(){
+  const stage=document.getElementById('castDeck');if(!stage)return;
+  stage.classList.remove('party');void stage.offsetWidth;stage.classList.add('party');
+  clearTimeout(celebrate._timer);celebrate._timer=setTimeout(()=>stage.classList.remove('party'),900);
 }
-{ const want=new URLSearchParams(location.search).get('tab');
-  if(want&&TABS.includes(want))document.getElementById('tab-'+want).click(); }
+const GAME_CATALOG=[
+  ['ws','Word Search','Sandy Steps Isle','Find the crew’s hidden sea words.'],
+  ['sc','Word Scramble','Castleberry Cove','Build each island word one letter at a time.'],
+  ['mem','Memory Match','Snowcap Nook','Turn the shells and find all six pairs.'],
+  ['simon','Simon Says','Captain Chatter','Watch Chatter’s colors, then echo them.'],
+  ['sort','Treasure Sorting','Skullbone Bay','Send each shiny find to the right chest.'],
+  ['odd','Odd One Out','Bigleaf Bluff','Find the one treasure that doesn’t match.'],
+  ['miss',"What’s Missing",'Skullbone Bay','Study the tray, then name what sailed away.'],
+  ['pair','Spot the Pair','Bigleaf Bluff','Find the two parrots with matching feathers.'],
+  ['pic','Picture Match','Gemshine Cay','Pair each island keepsake with its name.'],
+  ['ball','Ball Sort','Lava Lump','Group the colored bubbles into bottles.'],
+  ['cup','Cup Shuffle','Lava Lump','Watch the coin and follow the slow cups.'],
+  ['letter','Missing Letter','Castleberry Cove','Complete a word from the voyage.'],
+  ['alpha','Alphabetized','Castleberry Cove','Put the island words in order.'],
+  ['fish','Fishing','Sandy Steps Isle','Reel in a surprise from the sunny shallows.']
+];
+const TABS=['menu',...GAME_CATALOG.map(g=>g[0])];
+function chooseTab(k){
+  if(!TABS.includes(k))k='menu';
+  for(const j of TABS){
+    const panel=document.getElementById('sec-'+j),tab=document.getElementById('tab-'+j);
+    panel.hidden=j!==k;tab.classList.toggle('on',j===k);tab.setAttribute('aria-selected',j===k?'true':'false');
+  }
+  const nextParams=new URLSearchParams(location.search);
+  if(k==='menu')nextParams.delete('tab');else nextParams.set('tab',k);
+  history.replaceState(null,'',location.pathname+(nextParams.toString()?'?'+nextParams.toString():''));
+  if(k!=='menu'){const panel=document.getElementById('sec-'+k);if(!panel.querySelector('.island-tag')){const label=GAME_CATALOG.find(g=>g[0]===k);const tag=document.createElement('span');tag.className='island-tag';tag.textContent=label?label[2]:'Island game';panel.insertBefore(tag,panel.querySelector('h2'));}setTimeout(()=>panel.scrollIntoView({block:'start',behavior:'smooth'}),0);}
+}
+for(const k of TABS)document.getElementById('tab-'+k).onclick=()=>chooseTab(k);
+const catalog=document.getElementById('gameCatalog');
+const GAME_ART_POS={ws:[0,0],sc:[1,0],mem:[2,0],simon:[3,0],sort:[0,1],odd:[1,1],miss:[2,1],pair:[3,1],pic:[0,2],ball:[1,2],cup:[2,2],letter:[3,2],alpha:[0,3],fish:[1,3]};
+for(const [key,name,island,desc] of GAME_CATALOG){
+  const card=document.createElement('button');card.type='button';card.className='menu-card';card.dataset.tab=key;
+  card.setAttribute('aria-label',name+', '+island+'. '+desc);
+  const [gx,gy]=GAME_ART_POS[key];
+  card.innerHTML='<span class="emblem gameArt" aria-hidden="true" style="background-position:'+(gx*100/3)+'% '+(gy*100/3)+'%"></span><span><b>'+name+'</b><small>'+island+' · '+desc+'</small></span>';
+  card.onclick=()=>chooseTab(key);catalog.appendChild(card);
+}
+const params=new URLSearchParams(location.search),requested=params.get('tab');
+chooseTab(requested&&TABS.includes(requested)?requested:'menu');
+document.getElementById('exitGame').onclick=()=>{
+  if(params.get('from')==='voyage'&&window.__voyageBridge)window.__voyageBridge.returnNow();
+  else location.href='hub.html';
+};
+// Legacy game pieces are custom controls built as div/span elements. Give them
+// native keyboard activation and visible focus while keeping touch hit areas.
+const KEYBOARD_CONTROLS='.cell,.tile,.mcard,.bigcell,.pad,.cup,.choice,.panel,.sea,.chest,.bottle,.newp span';
+function prepareControls(root){root.querySelectorAll(KEYBOARD_CONTROLS).forEach(el=>{
+  if(el.classList.contains('ring'))return;
+  if(!el.hasAttribute('role'))el.setAttribute('role','button');
+  if(!el.hasAttribute('tabindex'))el.tabIndex=0;
+});}
+prepareControls(document);
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{
+  if(n.nodeType===1){if(n.matches&&n.matches(KEYBOARD_CONTROLS))prepareControls(n.parentNode||document);prepareControls(n);}
+}))).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('keydown',e=>{
+  const el=e.target.closest&&e.target.closest(KEYBOARD_CONTROLS);
+  if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();el.click();}
+});
 // ---------- Word Search ----------
 const WORD_SETS=[
  ['SHELL','COVE','LEAF','BONES','EMBER','SAIL','GEM'],
@@ -329,7 +392,7 @@ function checkSel(){
   if(w){found.add(w);
     sel.forEach(p=>cells[p.r*N+p.c].classList.add('found'));
     document.getElementById('w-'+w).classList.add('done');
-    sfx('puzzleCorrect');celebrate('crew-ws');addCoins(5);
+    sfx('puzzleCorrect');celebrate();addCoins(5);
     if(found.size===WORDS.length){sfx('winFanfare');addCoins(25);
       document.getElementById('win-ws').textContent='All words found. The crew hauled the chest ashore. +25 coins';}
   }
@@ -348,33 +411,6 @@ addEventListener('pointerup',()=>{if(dragging&&sel.length>1){checkSel();start=nu
   dragging=false;});
 document.getElementById('new-ws').onclick=()=>{wsSet++;buildWS();sfx('tap');};
 buildWS();
-// ---------- Find the Difference ----------
-const DIFFS=[
- {x:18,y:78,label:'gem',svg:'<svg width="34" height="34" viewBox="0 0 40 40"><polygon points="20,3 35,16 20,37 5,16" fill="#2ec4b6" stroke="#fff" stroke-width="2"/></svg>'},
- {x:82,y:84,label:'shell',svg:'<svg width="36" height="30" viewBox="0 0 40 34"><path d="M4 30 Q2 8 20 4 Q38 8 36 30 Q20 36 4 30Z" fill="#ffb3c7" stroke="#fff" stroke-width="2"/></svg>'},
- {x:50,y:12,label:'flag',svg:'<svg width="40" height="30" viewBox="0 0 44 32"><rect x="4" y="2" width="3" height="28" fill="#5b3a1e"/><polygon points="7,3 40,10 7,19" fill="#e63946" stroke="#fff" stroke-width="1.5"/></svg>'},
- {x:74,y:20,label:'cloud',svg:'<svg width="64" height="34" viewBox="0 0 70 36"><ellipse cx="24" cy="24" rx="20" ry="11" fill="#fff"/><ellipse cx="44" cy="18" rx="18" ry="13" fill="#fff"/></svg>'},
- {x:34,y:88,label:'chest',svg:'<svg width="42" height="34" viewBox="0 0 46 36"><rect x="3" y="13" width="40" height="20" rx="3" fill="#8a5a2b" stroke="#fff" stroke-width="2"/><path d="M3 14 Q23 0 43 14Z" fill="#a9743a" stroke="#fff" stroke-width="2"/><rect x="19" y="15" width="8" height="9" fill="#e8a33d"/></svg>'},
-];
-const panelB=document.getElementById('panel-b'),panelA=document.getElementById('panel-a');
-for(const d of DIFFS){const o=document.createElement('div');o.className='ov';
-  o.style.left=d.x+'%';o.style.top=d.y+'%';o.innerHTML=d.svg;panelB.appendChild(o);}
-const fdFound=new Set();
-function fdTap(panel,e){
-  const r=panel.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
-  const d=DIFFS.find(d=>!fdFound.has(d.label)&&Math.hypot(d.x-x,(d.y-y)*r.height/r.width)<10);
-  if(!d)return;
-  fdFound.add(d.label);
-  for(const p of[panelA,panelB]){const ring=document.createElement('div');
-    ring.className='ring';ring.style.left=d.x+'%';ring.style.top=d.y+'%';p.appendChild(ring);}
-  document.getElementById('fd-count').textContent=fdFound.size+' of 5 found';
-  sfx('coin');celebrate('crew-fd');addCoins(5);
-  if(fdFound.size===5){sfx('winFanfare');addCoins(25);
-    document.getElementById('win-fd').textContent='All 5 differences found. The crew reached the treehouse. +25 coins';}
-}
-panelA.addEventListener('click',e=>fdTap(panelA,e));
-panelB.addEventListener('click',e=>fdTap(panelB,e));
 // ---------- Word Scramble ----------
 const SC_WORDS=[['COVE','Castleberry Cove'],['SHELL','Sandy Steps'],['LEAF','Bigleaf Bluff'],
  ['CRYSTAL','Gemshine Cay'],['COCOA','Snowcap Nook'],['BONES','Skullbone Bay'],['EMBER','Lava Lump'],
@@ -411,7 +447,7 @@ function buildSC(){
       const s=document.getElementById('sc-slot-'+i);
       s.textContent=ch;s.classList.add('filled');sfx('puzzlePlace');
       if(scPlaced.length===scAnswer.length){
-        sfx('winFanfare');celebrate('crew-sc');addCoins(20);
+        sfx('winFanfare');celebrate();addCoins(20);
         document.getElementById('win-sc').textContent=word+'! The crew cheers. +20 coins';
       }
     };
@@ -421,15 +457,13 @@ function buildSC(){
 document.getElementById('new-sc').onclick=()=>{scIdx++;buildSC();sfx('tap');};
 buildSC();
 // ---------- Memory Match ----------
-const MEM_ICONS=[
- ['shell','<svg viewBox="0 0 40 34"><path d="M4 30 Q2 8 20 4 Q38 8 36 30 Q20 36 4 30Z" fill="#ffb3c7" stroke="#c22f4e" stroke-width="2"/><path d="M20 6 V30 M10 10 Q14 20 12 30 M30 10 Q26 20 28 30" stroke="#c22f4e" fill="none" stroke-width="1.6"/></svg>'],
- ['gem','<svg viewBox="0 0 40 40"><polygon points="20,3 35,16 20,37 5,16" fill="#2ec4b6" stroke="#147d72" stroke-width="2"/><polygon points="5,16 35,16 20,37" fill="#25a99b"/></svg>'],
- ['star','<svg viewBox="0 0 40 40"><polygon points="20,3 25,15 38,15 28,23 31,36 20,28 9,36 12,23 2,15 15,15" fill="#ffd166" stroke="#e8a33d" stroke-width="2"/></svg>'],
- ['anchor','<svg viewBox="0 0 40 40"><circle cx="20" cy="8" r="4" fill="none" stroke="#17323f" stroke-width="3"/><path d="M20 12 V34 M8 18 H32 M6 26 Q8 36 20 36 Q32 36 34 26" fill="none" stroke="#17323f" stroke-width="3.4" stroke-linecap="round"/></svg>'],
- ['coin','<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffd166" stroke="#e8a33d" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="none" stroke="#e8a33d" stroke-width="2"/></svg>'],
- ['palm','<svg viewBox="0 0 40 40"><path d="M20 38 Q18 24 22 14" fill="none" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M22 14 Q12 6 4 10 M22 14 Q20 4 12 3 M22 14 Q28 4 36 6 M22 14 Q32 10 37 16" fill="none" stroke="#4d9e63" stroke-width="3.4" stroke-linecap="round"/></svg>'],
-];
-const BACK='<svg class="back" viewBox="0 0 40 40"><circle cx="20" cy="23" r="12" fill="#c22f4e"/><path d="M20 12 Q24 4 33 5 Q29 13 20 12Z" fill="#4d9e63"/></svg>';
+const TREASURE_POS={shell:[0,0],gem:[1,0],star:[2,0],anchor:[3,0],coin:[0,1],palm:[1,1],heart:[2,1],key:[3,1],compass:[0,2],crown:[1,2],pearl:[2,2],rope:[3,2],coral:[0,3],chest:[1,3],bottle:[2,3],ring:[3,3]};
+function treasureArt(name,extra=''){
+  const [x,y]=TREASURE_POS[name]||[0,0];
+  return '<span class="treasureArt '+extra+'" style="background-position:'+(x*100/3)+'% '+(y*100/3)+'%" role="img" aria-label="'+name+'"></span>';
+}
+const MEM_ICONS=['shell','gem','star','anchor','coin','palm'].map(name=>[name,treasureArt(name)]);
+const BACK='<span class="back gameArt gameMemoryBack" aria-hidden="true"></span>';
 let memOpen=[],memPairs=0,memLock=false;
 function buildMEM(){
   memOpen=[];memPairs=0;memLock=false;
@@ -450,7 +484,7 @@ function buildMEM(){
       const[a,b]=memOpen;memOpen=[];
       if(a.dataset.name===b.dataset.name){
         a.classList.add('matched');b.classList.add('matched');
-        memPairs++;sfx('coin');celebrate('crew-mem');addCoins(10);
+        memPairs++;celebrate();addCoins(10);
         document.getElementById('mem-count').textContent=memPairs+' of 6 pairs';
         if(memPairs===6){sfx('winFanfare');addCoins(30);
           document.getElementById('win-mem').textContent='Every pair matched. Cocoa for the crew. +30 coins';}
@@ -466,12 +500,8 @@ function buildMEM(){
 document.getElementById('new-mem').onclick=()=>{buildMEM();sfx('tap');};
 buildMEM();
 
-// ---------- shared icons ----------
-const ICONS=Object.fromEntries(MEM_ICONS);
-ICONS.heart='<svg viewBox="0 0 40 40"><path d="M20 35 Q3 22 7 11 Q11 3 20 10 Q29 3 33 11 Q37 22 20 35Z" fill="#e63946" stroke="#a51f31" stroke-width="2"/></svg>';
-ICONS.key='<svg viewBox="0 0 40 40"><circle cx="14" cy="14" r="8" fill="none" stroke="#e8a33d" stroke-width="4"/><path d="M20 20 L34 34 M28 28 L34 24 M24 24 L29 19" stroke="#e8a33d" stroke-width="4" stroke-linecap="round"/></svg>';
-ICONS.compass='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#fff8e6" stroke="#8a5a2b" stroke-width="3"/><polygon points="20,7 24,20 20,33 16,20" fill="#e63946"/><polygon points="7,20 20,16 33,20 20,24" fill="#2e6f8e"/></svg>';
-ICONS.crown='<svg viewBox="0 0 40 40"><polygon points="5,32 7,13 15,22 20,8 25,22 33,13 35,32" fill="#ffd166" stroke="#e8a33d" stroke-width="2"/></svg>';
+// Shared generated keepsakes stay consistent across the island puzzles.
+const ICONS=Object.fromEntries(['shell','gem','star','anchor','coin','palm','heart','key','compass','crown','pearl','rope','coral','chest','bottle','ring'].map(name=>[name,treasureArt(name)]));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const wiggle=el=>el.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:260});
 function winMsg(id,msg){document.getElementById('win-'+id).textContent=msg}
@@ -483,7 +513,7 @@ SIMON.forEach(([col,name],i)=>{const d=document.createElement('div');d.className
   d.style.background=col;d.textContent=name;d.dataset.i=i;
   d.onclick=()=>{if(simonBusy||!simonSeq.length)return;lightPad(i);
     if(i===simonSeq[simonPos]){simonPos++;sfx('puzzlePlace');
-      if(simonPos===simonSeq.length){simonRound++;addCoins(10);celebrate('crew-simon');sfx('coin');
+      if(simonPos===simonSeq.length){simonRound++;addCoins(10);celebrate();
         winMsg('simon','Round '+simonRound+' done. +10 coins. Chatter adds one more…');
         setTimeout(()=>{simonSeq.push(Math.floor(Math.random()*4));playSimon()},1100);}}
     else{wiggle(d);document.getElementById('simon-msg').textContent='Not that one — watch again, no hurry.';
@@ -501,7 +531,7 @@ document.getElementById('simon-start').onclick=()=>{simonSeq=[Math.floor(Math.ra
 document.getElementById('simon-replay').onclick=()=>playSimon();
 // ---------- Treasure Sorting ----------
 let sortSel=null,sortLeft=0;
-function buildSort(){sortSel=null;winMsg('sort','');
+function buildSort(){sortSel=null;winMsg('sort','');document.getElementById('sort-count').textContent='0 of 9 treasures sorted';
   const kinds=['gem','coin','shell'];sortLeft=9;
   const items=shuffle(kinds.flatMap(k=>[k,k,k]));
   const box=document.getElementById('sort-items');box.innerHTML='';
@@ -514,30 +544,30 @@ function buildSort(){sortSel=null;winMsg('sort','');
     d.innerHTML=ICONS[k]+({gem:'Gems',coin:'Coins',shell:'Shells'})[k];
     d.onclick=()=>{if(!sortSel)return;
       if(sortSel.dataset.kind===k){sortSel.classList.remove('sel');sortSel.classList.add('good');
-        sortSel.style.visibility='hidden';sortSel=null;sortLeft--;addCoins(5);sfx('coin');celebrate('crew-sort');
+        sortSel.style.visibility='hidden';sortSel=null;sortLeft--;document.getElementById('sort-count').textContent=(9-sortLeft)+' of 9 treasures sorted';addCoins(5);celebrate();
         if(!sortLeft){addCoins(25);sfx('winFanfare');winMsg('sort','All sorted into the chests. +25 coins');}}
       else wiggle(d);};
     ch.appendChild(d);});}
 document.getElementById('new-sort').onclick=buildSort;buildSort();
 // ---------- Odd One Out ----------
-let oddRound=0;
-function buildOdd(){winMsg('odd','');
+let oddRound=0,oddDone=false;
+function buildOdd(){winMsg('odd','');oddDone=false;
   const names=Object.keys(ICONS);const base=names[oddRound%names.length];
   let other=names[(oddRound+3)%names.length];if(other===base)other='star';
   const pos=Math.floor(Math.random()*8);
   const g=document.getElementById('odd-grid');g.innerHTML='';
   for(let i=0;i<8;i++){const d=document.createElement('div');d.className='bigcell';
     d.innerHTML=ICONS[i===pos?other:base];d.dataset.odd=i===pos?'1':'';
-    d.onclick=()=>{if(i===pos){d.classList.add('good');oddRound++;addCoins(10);
-        sfx('coin');celebrate('crew-odd');
+    d.onclick=()=>{if(oddDone)return;if(i===pos){oddDone=true;d.classList.add('good');oddRound++;addCoins(10);
+        celebrate();
         document.getElementById('odd-count').textContent=oddRound+' found';
         winMsg('odd','That was the different one. +10 coins');
         setTimeout(buildOdd,1200);}else wiggle(d);};
     g.appendChild(d);}}
 buildOdd();
 // ---------- What's Missing ----------
-let missItems=[],missGone=null;
-function buildMiss(){winMsg('miss','');missGone=null;
+let missItems=[],missGone=null,missDone=false;
+function buildMiss(){winMsg('miss','');missGone=null;missDone=false;
   missItems=shuffle(Object.keys(ICONS)).slice(0,6);
   const t=document.getElementById('miss-tray');t.innerHTML='';
   missItems.forEach(k=>{const d=document.createElement('div');d.className='bigcell';
@@ -549,29 +579,32 @@ document.getElementById('miss-hide').onclick=()=>{if(missGone)return;
   const c=document.getElementById('miss-choices');c.innerHTML='';
   shuffle(missItems).forEach(k=>{const b=document.createElement('div');b.className='choice';
     b.textContent=k[0].toUpperCase()+k.slice(1);
-    b.onclick=()=>{if(k===missGone){b.classList.add('good');addCoins(15);sfx('coin');
-        celebrate('crew-miss');winMsg('miss','Yes, the '+k+' vanished. +15 coins');
+    b.onclick=()=>{if(missDone)return;if(k===missGone){missDone=true;b.classList.add('good');addCoins(15);
+        celebrate();winMsg('miss','Yes, the '+k+' vanished. +15 coins');
         setTimeout(buildMiss,1600);}else wiggle(b);};
     c.appendChild(b);});sfx('tap');};
 document.getElementById('new-miss').onclick=buildMiss;buildMiss();
 // ---------- Spot the Pair ----------
-const parrot=(body,wing)=>`<svg viewBox="0 0 60 54"><ellipse cx="30" cy="32" rx="13" ry="17" fill="${body}"/><circle cx="30" cy="14" r="10" fill="${body}"/><path d="M38 12 Q50 15 42 24 Q36 20 37 14Z" fill="#f4e3c1"/><circle cx="33" cy="12" r="2.2" fill="#17323f"/><path d="M18 26 Q8 36 15 48 Q22 40 21 29Z" fill="${wing}"/></svg>`;
-let pairSel=[];
-function buildPair(){winMsg('pair','');pairSel=[];
-  const combos=[['#e63946','#2a9d8f'],['#2e6f8e','#ffd166'],['#4d9e63','#e63946'],
-   ['#e8a33d','#2e6f8e'],['#9b5de5','#ffd166'],['#f15bb5','#2a9d8f'],['#00a8a8','#e63946'],['#5b3a1e','#ffd166']];
-  const chosen=shuffle(combos).slice(0,7);
-  const deck=shuffle([...chosen,chosen[0]]);
+const parrot=type=>'<span class="pairParrot parrot-'+type+'" role="img" aria-label="parrot"></span>';
+let pairSel=[],pairLeft=2;
+function buildPair(){winMsg('pair','');pairSel=[];pairLeft=2;
+  document.getElementById('pair-count').textContent='0 of 2 pairs';
+  const deck=shuffle([
+    {key:'red',html:parrot('red')},{key:'red',html:parrot('red')},
+    {key:'blue',html:parrot('blue')},{key:'blue',html:parrot('blue')},
+    ...['shell','star','anchor','compass'].map(k=>({key:k,html:ICONS[k]}))
+  ]);
   const g=document.getElementById('pair-grid');g.innerHTML='';
-  deck.forEach(([b,w])=>{const d=document.createElement('div');d.className='bigcell';
-    d.innerHTML=parrot(b,w);d.dataset.key=b+w;
-    d.onclick=()=>{if(d.classList.contains('good'))return;
+  deck.forEach(item=>{const d=document.createElement('div');d.className='bigcell';
+    d.innerHTML=item.html;d.dataset.key=item.key;
+    d.onclick=()=>{if(pairLeft===0||d.classList.contains('good'))return;
       if(pairSel.includes(d)){d.classList.remove('sel');pairSel=pairSel.filter(x=>x!==d);return;}
       d.classList.add('sel');pairSel.push(d);sfx('tap');
       if(pairSel.length===2){const[a,c]=pairSel;
         if(a.dataset.key===c.dataset.key){a.classList.add('good');c.classList.add('good');
-          addCoins(20);sfx('winFanfare');celebrate('crew-pair');
-          winMsg('pair','The matching parrots. +20 coins');}
+          pairLeft--;document.getElementById('pair-count').textContent=(2-pairLeft)+' of 2 pairs';
+          addCoins(20);sfx('winFanfare');celebrate();
+          if(!pairLeft){addCoins(20);winMsg('pair','Both parrot pairs found. +20 coins');}}
         else{wiggle(a);wiggle(c);
           setTimeout(()=>{a.classList.remove('sel');c.classList.remove('sel')},500);}
         pairSel=[];}};
@@ -591,7 +624,7 @@ function buildPic(){winMsg('pic','');picSel=null;
     b.textContent=k[0].toUpperCase()+k.slice(1);
     b.onclick=()=>{if(!picSel)return;
       if(picSel.dataset.kind===k){picSel.classList.add('good');b.classList.add('good');
-        picSel=null;picLeft--;addCoins(10);sfx('coin');celebrate('crew-pic');
+        picSel=null;picLeft--;addCoins(10);celebrate();
         if(!picLeft){addCoins(20);sfx('winFanfare');winMsg('pic','Every picture named. +20 coins');
           setTimeout(buildPic,1800);}}
       else wiggle(b);};
@@ -616,26 +649,27 @@ function tapBottle(i){
     ballHist.push(JSON.stringify(bottles));to.push(from.pop());sfx('puzzlePlace');
     ballSel=null;drawBall();
     if(bottles.slice(0,3).every(b=>b.length===4&&b.every(c=>c===b[0]))){
-      addCoins(40);sfx('winFanfare');celebrate('crew-ball');
+      addCoins(40);sfx('winFanfare');celebrate();
       winMsg('ball','Every bottle one color. +40 coins');}
   }else{wiggle(document.getElementById('ball-bottles').children[i]);ballSel=null;drawBall();}}
 document.getElementById('ball-undo').onclick=()=>{if(ballHist.length){
   bottles=JSON.parse(ballHist.pop());ballSel=null;drawBall();sfx('tap');}};
 document.getElementById('new-ball').onclick=buildBall;buildBall();
 // ---------- Cup Shuffle ----------
-let cupPos=[0,1,2],cupCoin=1,cupBusy=false,cupRound=0;
+let cupPos=[0,1,2],cupCoin=1,cupBusy=false,cupActive=false,cupRound=0;
 function drawCups(reveal){const row=document.getElementById('cup-row');row.innerHTML='';
   const W=row.clientWidth||620,slot=Math.min(200,W/3);
   cupPos.forEach((slotIdx,cupId)=>{const d=document.createElement('div');d.className='cup';
     d.style.left=(slotIdx*slot+(slot-120)/2)+'px';
     d.innerHTML='<div class="body"></div>'+(reveal&&cupId===cupCoin?'<div class="prize">'+ICONS.coin+'</div>':'');
-    d.onclick=()=>{if(cupBusy)return;
-      if(cupId===cupCoin){cupRound++;addCoins(15);sfx('coin');celebrate('crew-cup');
+    d.onclick=()=>{if(cupBusy||!cupActive)return;
+      if(cupId===cupCoin){cupRound++;addCoins(15);celebrate();
+        cupActive=false;
         drawCups(true);document.getElementById('cup-msg').textContent='Found it. +15 coins';
         winMsg('cup','The coin was there all along.');}
       else{wiggle(d);document.getElementById('cup-msg').textContent='Not that one — try another cup.';}};
     row.appendChild(d);});}
-document.getElementById('cup-start').onclick=()=>{if(cupBusy)return;cupBusy=true;winMsg('cup','');
+document.getElementById('cup-start').onclick=()=>{if(cupBusy)return;cupBusy=true;cupActive=false;winMsg('cup','');
   cupPos=[0,1,2];cupCoin=Math.floor(Math.random()*3);drawCups(true);
   document.getElementById('cup-msg').textContent='Here is the coin…';
   setTimeout(()=>{drawCups(false);
@@ -645,13 +679,14 @@ document.getElementById('cup-start').onclick=()=>{if(cupBusy)return;cupBusy=true
       if(b===a)b=(b+1)%3;
       [cupPos[a],cupPos[b]]=[cupPos[b],cupPos[a]];drawCups(false);sfx('tap');
       if(++swaps>=4){clearInterval(iv);cupBusy=false;
+        cupActive=true;
         document.getElementById('cup-msg').textContent='Which cup hides the coin?';}
     },1050);},1600);};
 drawCups(false);
 // ---------- Missing Letter ----------
 const LETTER_WORDS=['SHELL','COVE','PIRATE','PARROT','TREASURE','ISLAND','ANCHOR','COMPASS','SAIL','BEACH'];
-let letterIdx=0;
-function buildLetter(){winMsg('letter','');
+let letterIdx=0,letterDone=false;
+function buildLetter(){winMsg('letter','');letterDone=false;
   const word=LETTER_WORDS[letterIdx%LETTER_WORDS.length];
   const blank=1+Math.floor(Math.random()*(word.length-2));
   document.getElementById('letter-word').textContent=
@@ -661,8 +696,8 @@ function buildLetter(){winMsg('letter','');
     .filter(c=>c!==right)).slice(0,3)]);
   const box=document.getElementById('letter-choices');box.innerHTML='';
   opts.forEach(c=>{const b=document.createElement('div');b.className='choice';b.textContent=c;
-    b.onclick=()=>{if(c===right){b.classList.add('good');addCoins(10);sfx('coin');
-        celebrate('crew-letter');
+    b.onclick=()=>{if(letterDone)return;if(c===right){letterDone=true;b.classList.add('good');addCoins(10);
+        celebrate();
         document.getElementById('letter-word').textContent=word;
         winMsg('letter',word+'. +10 coins');
         setTimeout(()=>{letterIdx++;buildLetter()},1600);}
@@ -682,7 +717,7 @@ function buildAlpha(){winMsg('alpha','');alphaPos=0;
     b.onclick=()=>{if(b.classList.contains('good'))return;
       if(w===words[alphaPos]){b.classList.add('good');alphaPos++;addCoins(5);sfx('puzzlePlace');
         document.getElementById('alpha-done').textContent=words.slice(0,alphaPos).join(' · ');
-        if(alphaPos===words.length){addCoins(20);sfx('winFanfare');celebrate('crew-alpha');
+        if(alphaPos===words.length){addCoins(20);sfx('winFanfare');celebrate();
           winMsg('alpha','In order. +20 coins');
           setTimeout(()=>{alphaIdx++;buildAlpha()},1800);}}
       else wiggle(b);};
@@ -697,8 +732,8 @@ document.getElementById('fish-sea').onclick=()=>{
   if(fishState==='idle'){fishState='waiting';bob.hidden=false;bob.style.top='34%';
     document.getElementById('fish-prize').textContent='Cast out… wait for the dip.';
     sfx('sailWhoosh');
-    fishTimer=setTimeout(()=>{fishState='dip';bob.style.top='40%';sfx('coin');
-      document.getElementById('fish-prize').textContent='The bobber dips. Tap the sea to reel in.';},
+    fishTimer=setTimeout(()=>{fishState='dip';bob.style.top='40%';sfx('puzzleCorrect');
+      document.getElementById('fish-prize').textContent='The bobber dips. Tap the sea to reel in a prize.';},
       2200+Math.random()*2200);}
   else if(fishState==='waiting'){document.getElementById('fish-prize')
     .textContent='Still waiting… the prize will come.';}
@@ -707,11 +742,48 @@ document.getElementById('fish-sea').onclick=()=>{
     document.getElementById('fish-prize').innerHTML=
       'You reeled in '+name+'. +15 coins';
     document.getElementById('fish-count').textContent=fishCount+' prizes caught';
-    addCoins(15);sfx('winFanfare');celebrate('crew-fish');}};
+    addCoins(15);sfx('winFanfare');celebrate();}};
 window.__mg2={get simonSeq(){return simonSeq},get bottles(){return bottles},
   get cupCoin(){return cupCoin},get cupPos(){return cupPos},get fishState(){return fishState},
   get sortLeft(){return sortLeft},get picLeft(){return picLeft}};
 
-window.__mg={get WORDS(){return WORDS},get grid(){return grid},found,fdFound,DIFFS,
+window.__mg={get WORDS(){return WORDS},get grid(){return grid},found,
   get coins(){return coins},get memPairs(){return memPairs},get scPlaced(){return scPlaced.length}};
-</script></body></html>
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+const stage=document.getElementById('castDeck'),canvas=document.getElementById('castCanvas'),loading=document.getElementById('castLoading');
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.setClearColor(0x000000,0);
+const scene=new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xfff4de,0x5b7e8a,2.4));
+const keyLight=new THREE.DirectionalLight(0xffefcf,2.6);keyLight.position.set(-3,7,6);scene.add(keyLight);
+const fillLight=new THREE.DirectionalLight(0x9fe1f4,1.2);fillLight.position.set(5,3,-4);scene.add(fillLight);
+const camera=new THREE.OrthographicCamera(-4.4,4.4,1.6,-1.6,0.1,50);camera.position.set(0,1.9,10);camera.lookAt(0,.65,0);
+const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+const cast=[['captain_chatter.glb',-3.2],['seagull.glb',-1.6],['dolphin.glb',0],['monkey.glb',1.6],['mourning_gecko.glb',3.2]];
+const actors=[];
+function size(){const w=Math.max(280,stage.clientWidth),h=Math.max(120,stage.clientHeight);renderer.setSize(w,h,false);const viewHeight=3.2;camera.left=-viewHeight*w/h/2;camera.right=viewHeight*w/h/2;camera.top=viewHeight/2;camera.bottom=-viewHeight/2;camera.updateProjectionMatrix();renderer.render(scene,camera);}
+try{
+  for(const [file,x] of cast){
+    const gltf=await loader.loadAsync('./assets/'+file),model=gltf.scene;model.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(model),extent=box.getSize(new THREE.Vector3());
+    const longest=Math.max(extent.x,extent.y,extent.z)||1,scale=1.35/longest;
+    model.scale.setScalar(scale);model.position.set(-(box.min.x+extent.x/2)*scale,-box.min.y*scale,-(box.min.z+extent.z/2)*scale);
+    model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){m.transparent=false;m.opacity=1;m.alphaTest=0;if('metalness'in m)m.metalness=.05;if('roughness'in m)m.roughness=Math.min(Math.max(m.roughness,.72),.95);}}});
+    const holder=new THREE.Group();holder.position.x=x;holder.add(model);scene.add(holder);
+    if(gltf.animations.length){const mixer=new THREE.AnimationMixer(model);mixer.clipAction(gltf.animations[0]).play();actors.push({holder,mixer,phase:actors.length*.8,baseY:0});}
+    else actors.push({holder,mixer:null,phase:actors.length*.8,baseY:0});
+  }
+  stage.classList.add('loaded');loading.remove();size();
+  const clock=new THREE.Clock();function frame(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;for(const a of actors){if(a.mixer)a.mixer.update(dt);a.holder.position.y=a.baseY+Math.sin(t*1.8+a.phase)*.035;a.holder.rotation.y=Math.sin(t*.48+a.phase)*.12;}renderer.render(scene,camera);requestAnimationFrame(frame);}frame();
+  new ResizeObserver(size).observe(stage);
+  document.addEventListener('wb:minigame-win',()=>{for(const a of actors)a.holder.position.y=.1;setTimeout(()=>actors.forEach(a=>a.holder.position.y=0),380);});
+  window.__wbMiniCast={ready:true,models:actors.length};
+}catch(e){console.error('Wildberry 3D cast failed to load',e);loading.textContent='The animal cast is unavailable.';window.__wbMiniCast={ready:false,models:actors.length};}
+</script>
+</body></html>

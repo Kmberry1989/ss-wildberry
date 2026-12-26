@@ -14,9 +14,9 @@ var ART={
   freeroam:{title:'Free Roam',img:'assets/hub/card-freeroam-v1.webp'},
   voyage:{title:'S.S. Wildberry',img:'assets/hub/play-v2.webp'}
 };
-/* The fifteen casual games share the Casual Minigames Hub picture,
+/* The fourteen casual games share the Casual Minigames Hub picture,
    each with its own title (bottle deep-links carry ?tab=). */
-var TAB_TITLES={ws:'Word Search',fd:'Find the Difference',sc:'Word Scramble',
+var TAB_TITLES={ws:'Word Search',sc:'Word Scramble',
   mem:'Memory Match',simon:'Simon Says',sort:'Treasure Sorting',
   odd:'Odd One Out',miss:"What's Missing",pair:'Spot the Pair',
   pic:'Picture Match',ball:'Ball Sort',cup:'Cup Shuffle',
@@ -65,7 +65,6 @@ function preload(){
 /* Launch: fade the Hub picture in, hold briefly, then go. The pending
    flag lets the destination fade the same picture back out. */
 function go(url,game,title){
-  if(game==='minigames')return; /* Kyle Dec 24: casual games being rebuilt, not loadable */
   if(busy)return;busy=true;
   var art=ART[game]||ART.minigames;
   try{sessionStorage.setItem(KEY,JSON.stringify(
@@ -99,7 +98,7 @@ function arrive(){
 function wireHub(){
   document.querySelectorAll('a[href]').forEach(function(a){
     var href=a.getAttribute('href')||'';
-    var m=href.match(/^(cannon|runner|sword|freeroam)\.html(\?.*)?$/);
+    var m=href.match(/^(cannon|runner|sword|freeroam|minigames)\.html(\?.*)?$/);
     if(!m)return;
     a.addEventListener('click',function(e){
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return;

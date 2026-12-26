@@ -719,6 +719,16 @@ function updateHUD(){
     loadedBall.children[0].material=state.currentSpecial?specialMats[state.currentSpecial]:bubbleMats[state.current];
     if(loadedBall.userData.decors)for(const t in loadedBall.userData.decors)
       loadedBall.userData.decors[t].visible=state.currentSpecial===t;}
+  // The physical ammo pile previews the same queue as the loaded and next
+  // indicators. Son's pickup and the replacement ball use those materials too.
+  const stockColors=presentColors();
+  if(pileBalls.length){
+    pileBalls.forEach((ball,i)=>{ball.material=bubbleMats[stockColors[i%stockColors.length]??state.current];});
+    pileBalls[pileBalls.length-1].material=state.currentSpecial?specialMats[state.currentSpecial]:bubbleMats[state.current];
+    if(pileBalls.length>1)pileBalls[pileBalls.length-2].material=state.nextSpecial?specialMats[state.nextSpecial]:bubbleMats[state.next];
+  }
+  if(heldBall)heldBall.material=state.currentSpecial?specialMats[state.currentSpecial]:bubbleMats[state.current];
+  if(rollBall)rollBall.material=state.nextSpecial?specialMats[state.nextSpecial]:bubbleMats[state.next];
 }
 let msgTimer=null;
 function showMsg(text){
@@ -754,7 +764,7 @@ function splash(pos,color){
 }
 
 // ---------- crew + props ----------
-let mom,son,bonus,chatter,chatterBones,cannonPivot,cannonBase,loadedBall,chest,pileGroup,chatterPost,pileTop,heldBall,rollBall;
+let mom,son,bonus,chatter,chatterBones,cannonPivot,cannonBase,loadedBall,chest,pileGroup,chatterPost,pileTop,heldBall,rollBall,pileBalls=[];
 let chatterExcite=0;
 // Flat 2D wooden cradle base: transparent side-profile image on a
 // camera-facing plane under the barrel. Swap CANNON_BASE_ASSET to restyle.
@@ -786,16 +796,15 @@ async function buildScene(){
   }
   loadedBall.position.set(0,.98,0);cannonPivot.add(loadedBall);
   // cannonball pile by Son, on the crew's back layer behind the cannon
-  const pileMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.5,metalness:.3});
-  pileGroup=new THREE.Group();scene.add(pileGroup);
+  pileGroup=new THREE.Group();scene.add(pileGroup);pileBalls=[];pileTop=null;
   for(const[px,py,pz]of[[-2.86,.27,-.62],[-2.38,.27,-.68],[-2.62,.27,-1.02],[-2.62,.72,-.8]]){
-    const b=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),pileMat);
-    b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);pileTop=b;
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),bubbleMats[0]);
+    b.position.set(px,py,pz);b.castShadow=true;pileGroup.add(b);pileBalls.push(b);pileTop=b;
   }
   // ball Kyle actually picks up + the replacement that rolls in
-  heldBall=new THREE.Mesh(new THREE.SphereGeometry(.30,18,14),pileMat);
+  heldBall=new THREE.Mesh(new THREE.SphereGeometry(.30,18,14),bubbleMats[0]);
   heldBall.castShadow=true;heldBall.visible=false;scene.add(heldBall);
-  rollBall=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),pileMat);
+  rollBall=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),bubbleMats[0]);
   rollBall.castShadow=true;rollBall.visible=false;scene.add(rollBall);
   // chest for the win
   const chg=await loader.loadAsync('./assets/chest.glb');
