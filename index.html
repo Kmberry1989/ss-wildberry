@@ -30,6 +30,39 @@
   #assets td:last-child { text-align: right; color: #f4ecd8; font-variant-numeric: tabular-nums; padding-left: 10px; }
   #loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
     background: #7fc4d8; color: #10303f; font-size: 17px; font-weight: 700; }
+  #introSplash { position:fixed; inset:0; z-index:30; display:grid; place-items:center; padding:24px;
+    background:rgba(5,27,40,.64); backdrop-filter:blur(7px); opacity:0; transition:opacity .28s ease; }
+  #introSplash[hidden] { display:none; }
+  #introSplash.show { opacity:1; }
+  .introCard { display:grid; grid-template-columns:1.08fr .92fr; width:min(980px,100%); max-height:min(720px,calc(100dvh - 48px));
+    overflow:hidden; border:2px solid #d9bd8a; border-radius:26px; background:linear-gradient(145deg,#164257,#0d3042);
+    box-shadow:0 28px 90px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.16); }
+  .introArt { min-height:420px; overflow:hidden; background:#184d63; }
+  .introArt img { display:block; width:100%; height:100%; min-height:420px; object-fit:cover; object-position:center; }
+  .introCopy { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:18px; padding:clamp(24px,4vw,48px); color:#f4ecd8; }
+  .introLogo { display:block; width:min(100%,320px); height:auto; }
+  .introKicker { color:#ffd97a; font-size:12px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
+  .introCopy h2 { color:#fff8e6; font:800 clamp(27px,3.4vw,40px)/1.08 Georgia,serif; text-wrap:balance; }
+  .introCopy p { max-width:34ch; color:#d8e8ec; font-size:clamp(15px,1.7vw,18px); line-height:1.55; }
+  #introBegin { width:100%; min-height:54px; border:2px solid #f8d37b; border-radius:14px; padding:12px 18px;
+    background:linear-gradient(#f8c95b,#b7791f); color:#38230d; font:800 17px Georgia,serif; cursor:pointer;
+    box-shadow:0 5px 0 #744716,0 10px 22px #0003; }
+  #introBegin:hover { filter:brightness(1.07); transform:translateY(-1px); }
+  #introBegin:active { transform:translateY(2px); box-shadow:0 2px 0 #744716; }
+  .introHint { color:#adc7cf; font-size:12px; line-height:1.4; }
+  .intro-active #bottomBar,.intro-active #assetsBtn { pointer-events:none; }
+  @media (max-width:680px) {
+    #introSplash { padding:12px; }
+    .introCard { width:min(520px,100%); grid-template-columns:1fr; grid-template-rows:minmax(205px,38dvh) auto;
+      max-height:calc(100dvh - 24px); border-radius:20px; overflow-y:auto; }
+    .introArt { min-height:0; max-height:38dvh; }
+    .introArt img { min-height:0; height:100%; object-position:center 42%; }
+    .introCopy { gap:12px; padding:20px 22px 22px; }
+    .introLogo { width:min(74%,260px); }
+    .introCopy h2 { font-size:clamp(25px,7vw,32px); }
+    .introCopy p { font-size:15px; }
+  }
+  @media (prefers-reduced-motion:reduce) { #introSplash { transition:none; } #introBegin { transition:none; } }
   @media (max-width: 560px) {
     #title img { height:26px; }
     #banner { top: calc(52px + env(safe-area-inset-top)); font-size: 15px; }
@@ -104,6 +137,19 @@
   <button id="weatherBtn">Clear</button>
   <button id="soundToggle">Sound on</button>
 </nav>
+<section id="introSplash" aria-labelledby="introHeading" aria-hidden="true" hidden>
+  <div class="introCard">
+    <div class="introArt"><img src="assets/hub/play-v2.webp" alt="The Wildberry crew aboard their ship, ready to explore the islands"></div>
+    <div class="introCopy">
+      <span class="introKicker">A floating sea adventure</span>
+      <img class="introLogo" src="assets/hub/wordmark-v6-gold.webp" alt="S.S. Wildberry">
+      <h2 id="introHeading">Your island adventure starts here.</h2>
+      <p>Sail between seven floating islands, explore their shores, meet the locals, and play together along the way.</p>
+      <button id="introBegin" type="button">Step Aboard <span aria-hidden="true">→</span></button>
+      <span class="introHint">Your voyage is saved as you play.</span>
+    </div>
+  </div>
+</section>
 
 
 <script type="module">
@@ -1518,6 +1564,7 @@ async function build() {
 
   document.getElementById('loading').remove();
   showBanner('Castleberry Cove');
+  window.dispatchEvent(new Event('wb:scene-ready'));
   window.__wildberry = { sailTo, setHull, setPart, boat, crew, ISLANDS, camera, controls, chest, CATALOG,
     get boatBuild(){return {...boatBuild}}, setWeather, get weather(){return weatherName},
     focusBoat(){ if(!boat) return; const p=boat.position.clone();
@@ -1911,6 +1958,25 @@ function render(){
   if(!state)return;
   $('coins').textContent=state.coins+' coins';
 }
+const INTRO_KEY='wb-intro-seen-v1';
+let introCloseTimer=0;
+function showFirstLoadIntro(){
+  const splash=$('introSplash');
+  if(!splash||new URLSearchParams(location.search).has('return')||localStorage.getItem(INTRO_KEY))return;
+  splash.hidden=false;splash.setAttribute('aria-hidden','false');
+  document.body.classList.add('intro-active');$('bottomBar').inert=true;$('assetsBtn').inert=true;
+  requestAnimationFrame(()=>splash.classList.add('show'));
+  setTimeout(()=>$('introBegin').focus({preventScroll:true}),40);
+}
+function dismissFirstLoadIntro(){
+  const splash=$('introSplash');if(!splash||splash.hidden)return;
+  localStorage.setItem(INTRO_KEY,'1');splash.classList.remove('show');splash.setAttribute('aria-hidden','true');
+  document.body.classList.remove('intro-active');$('bottomBar').inert=false;$('assetsBtn').inert=false;
+  if(window.WildberrySFX)WildberrySFX.play('arrivalChime');
+  clearTimeout(introCloseTimer);introCloseTimer=setTimeout(()=>{splash.hidden=true;},300);
+}
+window.addEventListener('wb:scene-ready',showFirstLoadIntro,{once:true});
+$('introBegin').addEventListener('click',dismissFirstLoadIntro);
 function startGame(){
   state=loadState();
   const returned=claimVoyageReturn();
