@@ -75,9 +75,10 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 // Run run_standard, Jump/Dive library/double-agent/jump_over, Roll roll,
 // Stumble stumble_back, Celebrate Butterfly Twirl.
 const CELEBRATE='library/double-agent/butterfly_twirl';
+const END_RUN_CELEBRATE='library/gestures/standing_clap';
 const CLIPS=['idle','run_standard','library/double-agent/jump_over',
  'roll','slide_start','slide_loop','slide_exit',
- 'crouch_run','stumble_back','cheering','happy',CELEBRATE];
+ 'crouch_run','stumble_back',END_RUN_CELEBRATE,CELEBRATE];
 const CREW=[
  {name:'Mom',file:'./assets/player_vickie.glb',height:1.62},
  {name:'Son',file:'./assets/player_kyle.glb',height:1.72},
@@ -770,6 +771,7 @@ function celebrate(milestone){
   // survive animation auto-triggers for the next obstacle (see frame).
   celebrateUntil=perf+3000;
   guardUntil=perf+4200;
+  lowMode=null;airT=-1;playerY=0;
   playOnceFit(actor,CELEBRATE,3.0);
   showMsg(milestone+' coins! Twirl guard!',2200);
   sfx('winFanfare');
@@ -777,7 +779,7 @@ function celebrate(milestone){
 function endRun(){
   state='over';
   celebrateUntil=0;guardUntil=0; // end of run: different animation, front camera
-  playLoop(actor,'cheering',1);
+  playOnceFit(actor,END_RUN_CELEBRATE,2.4);
   sfx('winFanfare');
   document.getElementById('cardTitle').textContent='Nice run, '+actor.name+'!';
   document.getElementById('cardText').textContent=
@@ -786,7 +788,7 @@ function endRun(){
 }
 function doJump(){
   if(state==='ready'){startRun();return;}
-  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil)return;
+  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   airT=0;airDur=.95;airH=1.5;
   playOnceFit(actor,'library/double-agent/jump_over',airDur+.25);
   sfx('jump');
@@ -800,16 +802,17 @@ function startLow(){
 function endLow(){
   if(!lowMode)return;
   lowMode=null;
+  if(perf<celebrateUntil)return;
   playOnceFit(actor,'slide_exit',.45);
-  setTimeout(()=>{if(state==='run'&&!lowMode&&airT<0)playLoop(actor,runClip(),runRate());},450);
+  setTimeout(()=>{if(state==='run'&&!lowMode&&airT<0&&perf>=celebrateUntil)playLoop(actor,runClip(),runRate());},450);
 }
 function doRoll(){
-  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil)return;
+  if(state!=='run'||airT>=0||lowMode||perf<stumbleUntil||perf<celebrateUntil)return;
   lowMode='roll';lowUntil=perf+820;
   playOnceFit(actor,'roll',.85);
 }
 function switchLane(dir){
-  if(state!=='run'||perf<stumbleUntil)return;
+  if(state!=='run'||perf<stumbleUntil||perf<celebrateUntil)return;
   const nl=Math.min(2,Math.max(0,lane+dir));
   if(nl!==lane){lane=nl;sfx('tap');}
 }
@@ -1012,8 +1015,9 @@ function frame(now){
       const o=obstacles[i];
       o.group.position.z+=speed*dt;
       if(perf<guardUntil&&!o.autoDone&&o.lane===lane&&o.group.position.z>-4.6&&o.group.position.z<0){
-        o.autoDone=true; // guard auto-survive: Jump Over low, Roll under high
-        if(o.kind==='low'&&airT<0&&!lowMode)doJump();
+        o.autoDone=true;
+        if(celebrating){o.passed=true;} // keep the milestone twirl uninterrupted
+        else if(o.kind==='low'&&airT<0&&!lowMode)doJump();
         else if(o.kind==='high'&&airT<0&&!lowMode)doRoll();
       }
       if(!o.passed&&o.group.position.z>-.55){
