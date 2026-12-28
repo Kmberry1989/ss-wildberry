@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 675">
+<rect width="900" height="675" fill="#bfe3ee"/>
+<circle cx="770" cy="105" r="62" fill="#ffd97a"/>
+<path d="M0 520 Q150 470 300 520 T600 520 T900 520 V675 H0Z" fill="#2e7d9b"/>
+<path d="M0 565 Q150 520 300 565 T600 565 T900 565" fill="none" stroke="#e8f4f1" stroke-width="10" stroke-linecap="round"/>
+<g transform="translate(215 72) rotate(-3 235 235)">
+<rect x="-14" y="-14" width="498" height="498" rx="22" fill="#17323f"/>
+<g font-family="Georgia,serif" font-weight="bold" font-size="62" fill="#17323f" text-anchor="middle">
+<rect x="94" y="0" width="94" height="94" fill="#fffdf6"/><rect x="188" y="0" width="94" height="94" fill="#ffe9a8"/><rect x="282" y="0" width="94" height="94" fill="#fffdf6"/>
+<rect x="0" y="94" width="94" height="94" fill="#fffdf6"/><rect x="94" y="94" width="94" height="94" fill="#ffe9a8"/><rect x="188" y="94" width="94" height="94" fill="#fffdf6"/><rect x="282" y="94" width="94" height="94" fill="#fffdf6"/><rect x="376" y="94" width="94" height="94" fill="#fffdf6"/>
+<rect x="0" y="188" width="94" height="94" fill="#fffdf6"/><rect x="94" y="188" width="94" height="94" fill="#fffdf6"/><rect x="188" y="188" width="94" height="94" fill="#ffe9a8"/><rect x="282" y="188" width="94" height="94" fill="#fffdf6"/><rect x="376" y="188" width="94" height="94" fill="#fffdf6"/>
+<rect x="0" y="282" width="94" height="94" fill="#fffdf6"/><rect x="94" y="282" width="94" height="94" fill="#fffdf6"/><rect x="188" y="282" width="94" height="94" fill="#fffdf6"/><rect x="282" y="282" width="94" height="94" fill="#ffe9a8"/><rect x="376" y="282" width="94" height="94" fill="#fffdf6"/>
+<rect x="94" y="376" width="94" height="94" fill="#fffdf6"/><rect x="188" y="376" width="94" height="94" fill="#fffdf6"/><rect x="282" y="376" width="94" height="94" fill="#fffdf6"/>
+<text x="141" y="66">S</text><text x="235" y="66">A</text><text x="329" y="66">T</text>
+<text x="47" y="160">Y</text><text x="141" y="160">A</text><text x="235" y="160">C</text><text x="329" y="160">H</text><text x="423" y="160">T</text>
+<text x="47" y="254">E</text><text x="141" y="254">N</text><text x="235" y="254">T</text><text x="329" y="254">E</text><text x="423" y="254">R</text>
+<text x="47" y="348">S</text><text x="141" y="348">T</text><text x="235" y="348">O</text><text x="329" y="348">R</text><text x="423" y="348">Y</text>
+<text x="141" y="442">A</text><text x="235" y="442">R</text><text x="329" y="442">E</text>
+</g>
+<g font-family="Georgia,serif" font-size="22" fill="#7a5a2e"><text x="100" y="26">1</text><text x="194" y="26">2</text><text x="288" y="26">3</text><text x="6" y="120">4</text><text x="382" y="120">5</text></g>
+</g>
+<g transform="translate(700 430) rotate(24)"><rect x="-14" y="-150" width="28" height="210" rx="8" fill="#e8a33d"/><path d="M-14 60 L0 105 L14 60Z" fill="#f4ecd8"/><path d="M-5 88 L0 105 L5 88Z" fill="#17323f"/><rect x="-14" y="-150" width="28" height="26" fill="#c94f6d"/></g>
+</svg>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>S.S. Wildberry — Crossword</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='11' fill='%23c22f4e'/%3E%3Cpath d='M16 8 Q20 2 27 3 Q24 10 16 8Z' fill='%234d9e63'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Georgia,serif;background:linear-gradient(#bfe3ee,#e8f4f1 55%,#f7ead2);color:#17323f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font-family:inherit;cursor:pointer}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+header{width:min(calc(96vw - 118px),860px);align-self:flex-start;margin-left:max(0px,calc((96vw - 860px)/2));display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{margin:0;font-size:clamp(21px,4.5vw,32px);color:#5b3a1e;line-height:1}
+#score{font-weight:bold;color:#5b3a1e;background:#fffdf6;border:2px solid #d9bd8a;border-radius:999px;padding:6px 14px;white-space:nowrap}
+#main{flex:1;min-height:0;width:min(96vw,860px);display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;justify-content:center}
+#grid{align-self:center;height:auto;display:grid;grid-template-rows:repeat(5,1fr);grid-template-columns:repeat(5,1fr);width:min(88vw,360px,52dvh);aspect-ratio:1;background:#17323f;border:4px solid #17323f;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px rgba(23,50,63,.28)}
+.cell{position:relative;border:1px solid #9db8c2;background:#fffdf6;display:grid;place-items:center;font-size:clamp(24px,7vw,38px);font-weight:bold;color:#17323f;padding:0;min-width:0;min-height:0}
+.cell.black{background:#17323f;border-color:#17323f;cursor:default}
+.cell .num{position:absolute;top:2px;left:4px;font-size:12px;font-weight:bold;color:#7a5a2e;line-height:1}
+.cell.word{background:#ffe9a8}
+.cell.sel{background:#f4b942;box-shadow:inset 0 0 0 3px #b7791f}
+#side{min-width:0;display:flex;flex-direction:column;gap:10px;max-height:100%}
+#clueBar{display:flex;align-items:stretch;gap:8px}
+#clueText{flex:1;background:#17323f;color:#fff8e6;border:3px solid #e8a33d;border-radius:16px;padding:12px 16px;font-size:clamp(18px,3.4vw,24px);font-weight:bold;text-align:left;line-height:1.25}
+#clueText small{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffd97a}
+.navBtn{width:48px;border-radius:16px;border:2px solid #d9bd8a;background:#fffdf6;font-size:24px;color:#5b3a1e}
+#clues{overflow-y:auto;background:rgba(255,253,246,.88);border:2px solid #d9bd8a;border-radius:16px;padding:10px 14px;min-height:0}
+#clues h2{margin:4px 0 6px;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#7a5a2e}
+.clue{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;font-size:17px;line-height:1.3;color:#17323f}
+.clue.active{background:#ffe9a8;font-weight:bold}
+.clue b{display:inline-block;min-width:28px;color:#7a5a2e}
+#keyboard{width:min(96vw,640px);display:flex;flex-direction:column;gap:6px}
+.krow{display:flex;gap:6px;justify-content:center}
+.key{flex:1;max-width:58px;height:52px;border-radius:12px;border:2px solid #d9bd8a;background:#fffdf6;font-size:20px;font-weight:bold;color:#17323f;box-shadow:0 3px 0 rgba(23,50,63,.25);padding:0}
+.key:active{transform:translateY(2px);box-shadow:none}
+.key.wide{flex:1.6;max-width:92px;font-size:15px;background:#ffe9a8}
+#msg{min-height:24px;font-size:18px;font-weight:bold;color:#5b3a1e;text-align:center}
+#nextBtn{display:none;background:#b7791f;color:#fff;border:2px solid #e0a83c;border-radius:999px;padding:10px 26px;font-size:19px;font-weight:bold}
+#nextBtn.show{display:block}
+#wbReturnVoyage{bottom:calc(196px + env(safe-area-inset-bottom))!important}
+#wbSoundToggle{top:calc(8px + env(safe-area-inset-top));bottom:auto!important}
+@media(max-width:640px){
+ h1{font-size:20px} #score{font-size:13px;padding:5px 9px} header{gap:6px}
+ #main{grid-template-columns:1fr;gap:8px;align-content:center}
+ #grid{width:min(88vw,340px,44dvh);margin:0 auto}
+ #clues{display:none}
+ #clues.open{display:block;position:fixed;inset:calc(56px + env(safe-area-inset-top)) 12px calc(190px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 16px 40px rgba(23,50,63,.35)}
+ .key{height:48px;font-size:18px}
+ #clueText{padding:9px 12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #app{gap:4px;padding-top:4px}
+ header{display:none}
+ #main{grid-template-columns:auto 1fr;width:min(98vw,900px)}
+ #grid{width:min(52dvh,300px)}
+ #clues{display:none}
+ #keyboard{width:min(96vw,560px)}
+ .key{height:38px}
+ #msg{min-height:20px;font-size:16px}
+ #wbReturnVoyage{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+}
+</style>
+</head><body>
+<div id="app">
+<header><h1 id="title">Crossword</h1><div id="score">Puzzle 1 of 6 · 0 coins</div></header>
+<div id="main">
+ <div id="grid" role="grid" aria-label="Crossword grid"></div>
+ <div id="side">
+  <div id="clueBar">
+   <button class="navBtn" id="prevClue" aria-label="Previous clue">&#8249;</button>
+   <button id="clueText" aria-label="Current clue. Tap to switch across and down."></button>
+   <button class="navBtn" id="nextClue" aria-label="Next clue">&#8250;</button>
+  </div>
+  <div id="clues"></div>
+ </div>
+</div>
+<div id="msg" role="status"></div>
+<button id="nextBtn">Next puzzle</button>
+<div id="keyboard" aria-label="Letter keyboard"></div>
+</div>
+<script src="assets/wildberry-sfx.js"></script>
+<script src="assets/transition.js"></script>
+<script src="assets/voyage-bridge.js"></script>
+<script>
+'use strict';
+/* American-style mini crosswords: every white cell is checked by both an
+   across and a down answer, rotational symmetry, no answer under 3.
+   Words and clues written for Wildberry; no external word list used. */
+const PUZZLES=[
+{title:'Yacht Story',grid:['#SAT#','YACHT','ENTER','STORY','#ARE#'],
+ across:{1:'Took a seat',4:'Fancy pleasure boat',6:'Go in',7:'Tale told at bedtime',8:'___ we there yet?'},
+ down:{1:'North Pole gift giver',2:'Person in a play',3:'Over ___',4:'Opposite of no',5:'Give it a ___'}},
+{title:'Coral Reef',grid:['#CAR#','MONEY','ARISE','NAMES','#LET#'],
+ across:{1:'Road vehicle',4:'Coins and bills',6:'Get up',7:'What people are called',8:'Allow'},
+ down:{1:'Reef builder',2:'Japanese animation',3:'Start over',4:'Grown-up boy',5:'Opposite of no'}},
+{title:'Sunrise',grid:['#SUN#','RESIN','IMAGE','MIGHT','#SET#'],
+ across:{1:'It rises in the east',4:'Sticky tree sap',6:'Picture',7:'Strength',8:'Ready, ___ , go'},
+ down:{1:'Tournament rounds before the finals',2:'How a word is used',3:'After sunset',4:'Edge of a cup',5:'Fishing mesh'}},
+{title:'Eagle Heart',grid:['#HAD#','GENES','EAGLE','TREAT','#TRY#'],
+ across:{1:'Possessed yesterday',4:'Carriers of inherited traits',6:'Bird with a white head and yellow beak',7:'Sweet reward',8:'Attempt'},
+ down:{1:'It beats in your chest',2:'Strong displeasure',3:'Holdup',4:'Receive',5:'Group of matching pieces'}},
+{title:'Honey Roses',grid:['#HAS#','ROSES','ANIME','MEDIA','#YES#'],
+ across:{1:'Owns',4:'Valentine flowers',6:'Japanese animation',7:'News outlets, collectively',8:'Opposite of no'},
+ down:{1:'Bee-made sweetener',2:'Stage whisper',3:'Tournament rounds before the finals',4:'Male sheep',5:'Ocean'}},
+{title:'Ocean Fleet',grid:['#OFF#','SCALE','HELEN','EASED','#NET#'],
+ across:{1:'Not on',4:'Weighing device',6:'___ Keller',7:'Let up gradually',8:'Fishing mesh'},
+ down:{1:'Atlantic or Pacific',2:'Not true',3:'Group of ships',4:'Pronoun for Mom',5:'Finish'}}
+];
+const SAVE='wb-crossword-v1';
+let save={idx:0,letters:{},done:{},coins:0};
+try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.letters)save=s;}catch(e){}
+let idx=Math.min(save.idx||0,PUZZLES.length-1),dir='across',sel={r:0,c:1},entries=[],numbers={};
+const $=id=>document.getElementById(id);
+const sfx=n=>{try{WildberrySFX.play(n)}catch(e){}};
+function puzzle(){return PUZZLES[idx];}
+function letters(){if(!save.letters[idx])save.letters[idx]={};return save.letters[idx];}
+function persist(){save.idx=idx;try{localStorage.setItem(SAVE,JSON.stringify(save));}catch(e){}}
+function buildEntries(){
+ const g=puzzle().grid;entries=[];numbers={};let n=0;
+ for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+  if(g[r][c]==='#')continue;
+  const startA=(c===0||g[r][c-1]==='#')&&c<4&&g[r][c+1]!=='#';
+  const startD=(r===0||g[r-1][c]==='#')&&r<4&&g[r+1][c]!=='#';
+  if(startA||startD)numbers[r+','+c]=++n;
+  if(startA){const cells=[];for(let x=c;x<5&&g[r][x]!=='#';x++)cells.push({r,c:x});
+   entries.push({dir:'across',num:n,cells,answer:cells.map(p=>g[p.r][p.c]).join(''),clue:puzzle().across[n]});}
+  if(startD){const cells=[];for(let y=r;y<5&&g[y][c]!=='#';y++)cells.push({r:y,c});
+   entries.push({dir:'down',num:n,cells,answer:cells.map(p=>g[p.r][p.c]).join(''),clue:puzzle().down[n]});}
+ }
+ entries.sort((a,b)=>a.num-b.num||(a.dir==='across'?-1:1));
+}
+function entryAt(r,c,d){return entries.find(e=>e.dir===d&&e.cells.some(p=>p.r===r&&p.c===c));}
+function current(){return entryAt(sel.r,sel.c,dir)||entryAt(sel.r,sel.c,dir==='across'?'down':'across');}
+function render(){
+ const g=puzzle().grid,L=letters(),cur=current();
+ $('title').textContent='Crossword · '+puzzle().title;
+ $('score').textContent='Puzzle '+(idx+1)+' of '+PUZZLES.length+' · '+save.coins+' coins';
+ const grid=$('grid');grid.innerHTML='';
+ for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+  const b=document.createElement('button');b.className='cell';b.dataset.r=r;b.dataset.c=c;
+  if(g[r][c]==='#'){b.classList.add('black');b.disabled=true;b.setAttribute('aria-hidden','true');}
+  else{
+   if(cur&&cur.cells.some(p=>p.r===r&&p.c===c))b.classList.add('word');
+   if(sel.r===r&&sel.c===c)b.classList.add('sel');
+   const num=numbers[r+','+c];
+   b.innerHTML=(num?'<span class="num">'+num+'</span>':'')+(L[r+','+c]||'');
+   b.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+(L[r+','+c]?' '+L[r+','+c]:' empty'));
+   b.onclick=()=>selectCell(r,c,true);
+  }
+  grid.appendChild(b);
+ }
+ if(cur)$('clueText').innerHTML='<small>'+cur.num+' '+cur.dir+'</small>'+cur.clue;
+ const clues=$('clues');clues.innerHTML='';
+ for(const d of['across','down']){
+  const h=document.createElement('h2');h.textContent=d;clues.appendChild(h);
+  for(const e of entries.filter(x=>x.dir===d)){
+   const b=document.createElement('button');b.className='clue'+(cur===e?' active':'');
+   b.innerHTML='<b>'+e.num+'</b>'+e.clue;
+   b.onclick=()=>{dir=e.dir;sel={...e.cells[0]};$('clues').classList.remove('open');render();};
+   clues.appendChild(b);
+  }
+ }
+ $('nextBtn').classList.toggle('show',!!save.done[idx]);
+}
+function selectCell(r,c,tap){
+ if(tap&&sel.r===r&&sel.c===c)dir=dir==='across'?'down':'across';
+ sel={r,c};render();
+}
+function moveWithin(step){
+ const cur=current();if(!cur)return;
+ const i=cur.cells.findIndex(p=>p.r===sel.r&&p.c===sel.c);
+ const j=Math.max(0,Math.min(cur.cells.length-1,i+step));
+ sel={...cur.cells[j]};
+}
+function typeLetter(ch){
+ const L=letters();L[sel.r+','+sel.c]=ch;sfx('coin');
+ const cur=current();
+ if(cur){
+  const i=cur.cells.findIndex(p=>p.r===sel.r&&p.c===sel.c);
+  let next=null;
+  for(let k=i+1;k<cur.cells.length;k++)if(!L[cur.cells[k].r+','+cur.cells[k].c]){next=cur.cells[k];break;}
+  if(!next&&i+1<cur.cells.length)next=cur.cells[i+1];
+  if(next)sel={...next};
+ }
+ persist();render();checkDone();
+}
+function backspace(){
+ const L=letters(),key=sel.r+','+sel.c;
+ if(L[key])delete L[key];else{moveWithin(-1);delete L[sel.r+','+sel.c];}
+ persist();render();
+}
+function checkDone(){
+ const g=puzzle().grid,L=letters();let full=true,correct=true;
+ for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+  if(g[r][c]==='#')continue;
+  if(!L[r+','+c])full=false;
+  else if(L[r+','+c]!==g[r][c])correct=false;
+ }
+ if(!full){$('msg').textContent='';return;}
+ if(correct){
+  if(!save.done[idx]){save.done[idx]=true;save.coins+=50;persist();sfx('winFanfare');}
+  $('msg').textContent='Puzzle complete. The crew cheers.';
+ }else $('msg').textContent='Some letters need another look.';
+ render();
+}
+function stepClue(step){
+ const cur=current();let i=entries.indexOf(cur);
+ i=(i+step+entries.length)%entries.length;
+ dir=entries[i].dir;sel={...entries[i].cells[0]};render();
+}
+$('prevClue').onclick=()=>stepClue(-1);
+$('nextClue').onclick=()=>stepClue(1);
+$('clueText').onclick=()=>{dir=dir==='across'?'down':'across';render();};
+$('nextBtn').onclick=()=>{idx=(idx+1)%PUZZLES.length;dir='across';buildEntries();
+ const first=entries[0];sel={...first.cells[0]};$('msg').textContent='';persist();render();};
+const ROWS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+const kb=$('keyboard');
+ROWS.forEach((row,ri)=>{
+ const div=document.createElement('div');div.className='krow';
+ if(ri===2){
+  const cluesBtn=document.createElement('button');cluesBtn.className='key wide';cluesBtn.textContent='Clues';
+  cluesBtn.onclick=()=>$('clues').classList.toggle('open');div.appendChild(cluesBtn);
+ }
+ for(const ch of row){
+  const b=document.createElement('button');b.className='key';b.textContent=ch;
+  b.setAttribute('aria-label','Letter '+ch);b.onclick=()=>typeLetter(ch);div.appendChild(b);
+ }
+ if(ri===2){
+  const del=document.createElement('button');del.className='key wide';del.textContent='Delete';
+  del.onclick=backspace;div.appendChild(del);
+ }
+ kb.appendChild(div);
+});
+addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(/^[a-zA-Z]$/.test(e.key)){typeLetter(e.key.toUpperCase());e.preventDefault();}
+ else if(e.key==='Backspace'){backspace();e.preventDefault();}
+ else if(e.key==='Tab'){stepClue(e.shiftKey?-1:1);e.preventDefault();}
+ else if(e.key.startsWith('Arrow')){
+  const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];
+  dir=(e.key==='ArrowUp'||e.key==='ArrowDown')?'down':'across';
+  let r=sel.r+d[0],c=sel.c+d[1];
+  while(r>=0&&r<5&&c>=0&&c<5&&puzzle().grid[r][c]==='#'){r+=d[0];c+=d[1];}
+  if(r>=0&&r<5&&c>=0&&c<5)sel={r,c};
+  render();e.preventDefault();
+ }
+});
+buildEntries();
+sel={...entries[0].cells[0]};
+render();
+if(save.done[idx])$('msg').textContent='Puzzle complete. The crew cheers.';
+window.__crossword={get idx(){return idx},get dir(){return dir},get sel(){return sel},
+ entries:()=>entries,PUZZLES,typeLetter,selectCell,stepClue,
+ setPuzzle(i){idx=i;buildEntries();sel={...entries[0].cells[0]};dir='across';render();}};
+</script>
+</body></html>
