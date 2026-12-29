@@ -6,6 +6,16 @@ window.WBAuth=(function(){
  let user=null,db=null,auth=null,readyResolve,listeners=[],saveTimer=0,pendingSave=null;
  const ready=new Promise(r=>readyResolve=r);
  function emit(){listeners.forEach(fn=>{try{fn(user);}catch(e){}});}
+ function isTouchMobile(){
+  try{
+   const ua=navigator.userAgent||'';
+   return /Android|iPhone|iPad|iPod/i.test(ua)||
+    (window.matchMedia&&matchMedia('(pointer: coarse)').matches&&
+     Math.min(window.innerWidth||9999,window.innerHeight||9999)<820);
+  }catch(e){return false;}
+ }
+ function pending(){try{return sessionStorage.getItem('wb-auth-pending')==='1';}catch(e){return false;}}
+ function setPending(v){try{v?sessionStorage.setItem('wb-auth-pending','1'):sessionStorage.removeItem('wb-auth-pending');}catch(e){}}
  function ensureFirebase(){
   if(auth)return true;
   if(!window.firebase||!window.WILDBERRY_FIREBASE_CONFIG)return false;
@@ -31,13 +41,16 @@ window.WBAuth=(function(){
     '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
     (user.displayName||user.email||'Signed in')+'</span><span style="color:#7a5a2e">Sign out</span>';
    el.onclick=()=>signOut();
+  }else if(pending()){
+   el.innerHTML='<span style="padding-left:6px">Signing in\u2026</span>';el.onclick=null;
   }else{
    el.innerHTML='<span style="padding-left:6px">Sign in with Google</span>';
    el.onclick=()=>signIn().catch(showError);
   }
  }
- function splash(){
-  if(sessionStorage.getItem('wb-guest')==='1')return;
+ function splash(errorMsg){
+  if(sessionStorage.getItem('wb-guest')==='1'&&!errorMsg)return;
+  const old=document.getElementById('wbSplash');if(old)old.remove();
   const el=document.createElement('div');el.id='wbSplash';
   el.style.cssText='position:fixed;inset:0;z-index:80;display:grid;place-items:center;'+
    'background:linear-gradient(rgba(23,50,63,.55),rgba(23,50,63,.72));padding:20px';
@@ -53,12 +66,14 @@ window.WBAuth=(function(){
    '<button id="wbSplashGuest" type="button" style="display:block;width:100%;padding:12px;margin-top:10px;'+
    'font:700 17px Georgia,serif;background:none;color:#5b3a1e;border:2px solid #d9bd8a;'+
    'border-radius:999px;cursor:pointer">Play as guest</button>'+
-   '<p id="wbSplashError" style="display:none;color:#a33;font-size:15px;margin:14px 0 0"></p></div>';
+   '<p id="wbSplashError" style="display:'+(errorMsg?'block':'none')+';color:#a33;font-size:15px;margin:14px 0 0">'+(errorMsg||'')+'</p></div>';
   document.body.appendChild(el);
   el.querySelector('#wbSplashGuest').onclick=()=>{
-   sessionStorage.setItem('wb-guest','1');el.remove();};
-  el.querySelector('#wbSplashGoogle').onclick=()=>{
-   signIn().then(()=>el.remove()).catch(err=>{
+   setPending(false);sessionStorage.setItem('wb-guest','1');el.remove();chip();};
+  el.querySelector('#wbSplashGoogle').onclick=ev=>{
+   ev.currentTarget.disabled=true;ev.currentTarget.textContent='Signing in\u2026';
+   signIn().then(()=>{if(!pending())el.remove();}).catch(err=>{
+    ev.currentTarget.disabled=false;ev.currentTarget.textContent='Sign in with Google';
     const e=el.querySelector('#wbSplashError');e.style.display='block';
     e.textContent=err&&err.code==='auth/unauthorized-domain'
      ?'Google sign-in is not switched on for this web address yet. Play as guest for now.'
@@ -72,27 +87,51 @@ window.WBAuth=(function(){
  function signIn(){
   if(!ensureFirebase())return Promise.reject(new Error('firebase unavailable'));
   const provider=new firebase.auth.GoogleAuthProvider();
+  /* Mobile Safari often leaves the Google popup blank forever and never
+     rejects, so touch devices go straight to the full-page redirect. */
+  if(isTouchMobile()){
+   setPending(true);chip();
+   return auth.signInWithRedirect(provider).catch(err=>{setPending(false);chip();throw err;});
+  }
   return auth.signInWithPopup(provider).catch(err=>{
-   if(err&&(err.code==='auth/popup-blocked'||err.code==='auth/cancelled-popup-request'))
-    return auth.signInWithRedirect(provider);
+   if(err&&(err.code==='auth/popup-blocked'||err.code==='auth/cancelled-popup-request'||
+      err.code==='auth/popup-closed-by-user')){
+    setPending(true);
+    return auth.signInWithRedirect(provider).catch(e2=>{setPending(false);throw e2;});
+   }
    throw err;
   });
  }
- function signOut(){if(auth)auth.signOut().catch(()=>{});}
+ function signOut(){setPending(false);if(auth)auth.signOut().catch(()=>{});}
  function init(opts){
   opts=opts||{};
   if(opts.onUser)listeners.push(opts.onUser);
   if(opts.splash){chip();}
   if(!ensureFirebase()){readyResolve(null);if(opts.splash)splash();emit();return ready;}
-  let first=true;
+  let first=true,redirectSettled=!pending();
+  if(opts.splash&&pending())chip();
+  auth.getRedirectResult().then(result=>{
+   redirectSettled=true;
+   const wasPending=pending();setPending(false);
+   if(result&&result.user){user=result.user;
+    const sp=document.getElementById('wbSplash');if(sp)sp.remove();if(opts.splash)chip();emit();}
+   else if(wasPending&&opts.splash&&!user){
+    chip();splash('Sign-in did not finish. Play as guest, or try again.');}
+  }).catch(err=>{
+   redirectSettled=true;setPending(false);
+   if(opts.splash&&!user){chip();
+    splash(err&&err.code==='auth/unauthorized-domain'
+     ?'Google sign-in is not switched on for this web address yet. Play as guest for now.'
+     :'Sign-in did not finish. Play as guest, or try again.');}
+  });
   auth.onAuthStateChanged(u=>{
    user=u;
-   if(opts.splash){chip();if(!u&&first)splash();
+   if(u)setPending(false);
+   if(opts.splash){chip();if(!u&&first&&redirectSettled)splash();
     const sp=document.getElementById('wbSplash');if(u&&sp)sp.remove();}
    if(first){first=false;readyResolve(u);}
    emit();
   });
-  auth.getRedirectResult().catch(()=>{});
   return ready;
  }
  function loadCrossword(){
