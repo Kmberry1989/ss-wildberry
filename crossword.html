@@ -7,63 +7,131 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:Georgia,serif;background:linear-gradient(#bfe3ee,#e8f4f1 55%,#f7ead2);color:#17323f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{font-family:inherit;cursor:pointer}
-#app{height:100dvh;display:flex;flex-direction:column;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:7px}
 header{width:min(calc(96vw - 118px),860px);align-self:flex-start;margin-left:max(0px,calc((96vw - 860px)/2));display:flex;justify-content:space-between;align-items:center;gap:10px}
-h1{margin:0;font-size:clamp(21px,4.5vw,32px);color:#5b3a1e;line-height:1}
+h1{margin:0;font-size:clamp(21px,4.5vw,32px);color:#5b3a1e;line-height:1;transition:opacity .3s}
 #score{font-weight:bold;color:#5b3a1e;background:#fffdf6;border:2px solid #d9bd8a;border-radius:999px;padding:6px 14px;white-space:nowrap}
+#crewStage{position:relative;width:min(96vw,860px);height:clamp(100px,15dvh,128px);flex:none;border-radius:18px;background:linear-gradient(rgba(255,253,246,.55),rgba(247,234,210,.75));border:2px solid rgba(217,189,138,.8);overflow:hidden;box-shadow:inset 0 -14px 24px rgba(183,121,31,.14)}
+#crewStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#prizeBadge{position:absolute;right:10px;top:8px;background:#b7791f;color:#fff8e6;border:2px solid #e0a83c;border-radius:999px;padding:4px 12px;font-weight:bold;font-size:15px;pointer-events:none;box-shadow:0 3px 10px rgba(23,50,63,.3);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+#prizeBadge.won{transform:scale(1.18) rotate(-3deg)}
 #main{flex:1;min-height:0;width:min(96vw,860px);display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;justify-content:center}
-#grid{align-self:center;height:auto;display:grid;grid-template-rows:repeat(5,1fr);grid-template-columns:repeat(5,1fr);width:min(88vw,360px,52dvh);aspect-ratio:1;background:#17323f;border:4px solid #17323f;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px rgba(23,50,63,.28)}
-.cell{position:relative;border:1px solid #9db8c2;background:#fffdf6;display:grid;place-items:center;font-size:clamp(24px,7vw,38px);font-weight:bold;color:#17323f;padding:0;min-width:0;min-height:0}
+#gridWrap{position:relative;align-self:center}
+#grid{display:grid;grid-template-rows:repeat(5,1fr);grid-template-columns:repeat(5,1fr);width:min(88vw,340px,37dvh);aspect-ratio:1;background:#17323f;border:4px solid #17323f;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px rgba(23,50,63,.28)}
+.cell{position:relative;border:1px solid #9db8c2;background:#fffdf6;display:grid;place-items:center;font-size:clamp(24px,7vw,38px);font-weight:bold;color:#17323f;padding:0;min-width:0;min-height:0;transition:background .18s}
 .cell.black{background:#17323f;border-color:#17323f;cursor:default}
 .cell .num{position:absolute;top:2px;left:4px;font-size:12px;font-weight:bold;color:#7a5a2e;line-height:1}
 .cell.word{background:#ffe9a8}
 .cell.sel{background:#f4b942;box-shadow:inset 0 0 0 3px #b7791f}
-#side{min-width:0;display:flex;flex-direction:column;gap:10px;max-height:100%}
+.cell.pop{animation:cellPop .28s cubic-bezier(.2,1.8,.4,1)}
+.cell.wordDone{animation:wordGlow .7s ease}
+.cell.reveal{animation:cellIn .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes cellPop{0%{transform:scale(.82)}55%{transform:scale(1.13)}100%{transform:scale(1)}}
+@keyframes wordGlow{0%,100%{background:#ffe9a8}40%{background:#ffd24d;box-shadow:inset 0 0 0 3px #b7791f}}
+@keyframes cellIn{from{opacity:0;transform:scale(.6) rotate(-4deg)}to{opacity:1;transform:scale(1)}}
+/* treasure-map scroll that arrives and unravels over the grid */
+#scrollFx{position:absolute;inset:-14px;z-index:15;display:none;place-items:center;pointer-events:auto}
+#scrollFx.show{display:grid}
+#scrollInner{position:relative;width:104%;height:96%;animation:scrollArrive .55s cubic-bezier(.2,1.5,.35,1) both}
+#scrollFx.leaving #scrollInner{animation:scrollLeave .45s ease-in both}
+.scrollPaper{position:absolute;inset:0;border-radius:10px;overflow:hidden;
+ background:
+  radial-gradient(ellipse at 22% 30%,rgba(183,121,31,.20),transparent 55%),
+  radial-gradient(ellipse at 80% 78%,rgba(122,90,46,.22),transparent 50%),
+  linear-gradient(100deg,#e8d3a2,#f6ead0 30%,#efdcae 62%,#e2c78d);
+ box-shadow:0 18px 44px rgba(23,50,63,.45),inset 0 0 44px rgba(122,90,46,.45);
+ animation:scrollUnroll 1.15s cubic-bezier(.3,.9,.3,1) .5s both}
+.scrollPaper svg{position:absolute;inset:0;width:100%;height:100%}
+.scrollRoll{position:absolute;top:-4%;height:108%;width:34px;border-radius:17px;z-index:2;
+ background:linear-gradient(90deg,#8a6428,#d9b96f 32%,#f2e2b6 52%,#c39a4a 78%,#7a5622);
+ box-shadow:0 10px 24px rgba(23,50,63,.4),inset 0 0 12px rgba(90,58,30,.55)}
+.scrollRoll::before,.scrollRoll::after{content:"";position:absolute;left:3px;right:3px;height:22px;border-radius:50%;
+ background:radial-gradient(ellipse,#f6ead0 30%,#c39a4a 68%,#7a5622)}
+.scrollRoll::before{top:-8px}.scrollRoll::after{bottom:-8px}
+#rollL{animation:rollL 1.15s cubic-bezier(.3,.9,.3,1) .5s both}
+#rollR{animation:rollR 1.15s cubic-bezier(.3,.9,.3,1) .5s both}
+@keyframes scrollArrive{from{opacity:0;transform:translateY(-46%) rotate(-7deg) scale(.7)}to{opacity:1;transform:none}}
+@keyframes scrollLeave{to{opacity:0;transform:translateY(-34%) rotate(4deg) scale(.82)}}
+@keyframes scrollUnroll{from{clip-path:inset(0 46% 0 46% round 10px)}to{clip-path:inset(0 0 0 0 round 10px)}}
+@keyframes rollL{from{left:calc(50% - 17px)}to{left:-12px}}
+@keyframes rollR{from{right:calc(50% - 17px)}to{right:-12px}}
+#side{min-width:0;min-height:0;align-self:stretch;display:flex;flex-direction:column;gap:10px;max-height:100%}
 #clueBar{display:flex;align-items:stretch;gap:8px}
-#clueText{flex:1;background:#17323f;color:#fff8e6;border:3px solid #e8a33d;border-radius:16px;padding:12px 16px;font-size:clamp(18px,3.4vw,24px);font-weight:bold;text-align:left;line-height:1.25}
+#clueText{flex:1;background:#17323f;color:#fff8e6;border:3px solid #e8a33d;border-radius:16px;padding:12px 16px;font-size:clamp(18px,3.4vw,24px);font-weight:bold;text-align:left;line-height:1.25;transition:transform .15s}
+#clueText:active{transform:scale(.985)}
 #clueText small{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffd97a}
-.navBtn{width:48px;border-radius:16px;border:2px solid #d9bd8a;background:#fffdf6;font-size:24px;color:#5b3a1e}
-#clues{overflow-y:auto;background:rgba(255,253,246,.88);border:2px solid #d9bd8a;border-radius:16px;padding:10px 14px;min-height:0}
+#clueText .clueBody{display:block;animation:clueIn .3s ease both}
+@keyframes clueIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.navBtn{width:48px;border-radius:16px;border:2px solid #d9bd8a;background:#fffdf6;font-size:24px;color:#5b3a1e;transition:transform .12s}
+.navBtn:active{transform:scale(.92)}
+#clues{flex:1;overflow-y:auto;background:rgba(255,253,246,.88);border:2px solid #d9bd8a;border-radius:16px;padding:10px 14px;min-height:0}
 #clues h2{margin:4px 0 6px;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#7a5a2e}
-.clue{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;font-size:17px;line-height:1.3;color:#17323f}
+.clue{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;font-size:17px;line-height:1.3;color:#17323f;transition:background .15s}
 .clue.active{background:#ffe9a8;font-weight:bold}
 .clue b{display:inline-block;min-width:28px;color:#7a5a2e}
 #keyboard{width:min(96vw,640px);display:flex;flex-direction:column;gap:6px}
 .krow{display:flex;gap:6px;justify-content:center}
-.key{flex:1;max-width:58px;height:52px;border-radius:12px;border:2px solid #d9bd8a;background:#fffdf6;font-size:20px;font-weight:bold;color:#17323f;box-shadow:0 3px 0 rgba(23,50,63,.25);padding:0}
-.key:active{transform:translateY(2px);box-shadow:none}
+.key{flex:1;max-width:58px;height:46px;border-radius:12px;border:2px solid #d9bd8a;background:#fffdf6;font-size:20px;font-weight:bold;color:#17323f;box-shadow:0 3px 0 rgba(23,50,63,.25);padding:0;transition:transform .08s,background .12s}
+.key:active,.key.pressed{transform:translateY(2px) scale(.96);box-shadow:none;background:#ffe9a8}
 .key.wide{flex:1.6;max-width:92px;font-size:15px;background:#ffe9a8}
-#msg{min-height:24px;font-size:18px;font-weight:bold;color:#5b3a1e;text-align:center}
-#nextBtn{display:none;background:#b7791f;color:#fff;border:2px solid #e0a83c;border-radius:999px;padding:10px 26px;font-size:19px;font-weight:bold}
+#msg{min-height:24px;font-size:18px;font-weight:bold;color:#5b3a1e;text-align:center;transition:opacity .3s}
+#nextBtn{display:none;background:#b7791f;color:#fff;border:2px solid #e0a83c;border-radius:999px;padding:10px 26px;font-size:19px;font-weight:bold;animation:nextPulse 1.6s ease-in-out infinite}
 #nextBtn.show{display:block}
+@keyframes nextPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 #wbReturnVoyage{bottom:calc(196px + env(safe-area-inset-bottom))!important}
 #wbSoundToggle{top:calc(8px + env(safe-area-inset-top));bottom:auto!important}
 @media(max-width:640px){
- h1{font-size:20px} #score{font-size:13px;padding:5px 9px} header{gap:6px}
+ h1{font-size:17px;white-space:nowrap} #score{font-size:12px;padding:5px 8px} header{gap:6px}
+ #crewStage{height:104px}
+ #prizeBadge{font-size:13px;padding:3px 10px}
  #main{grid-template-columns:1fr;gap:8px;align-content:center}
- #grid{width:min(88vw,340px,44dvh);margin:0 auto}
+ #grid{width:min(88vw,340px,38dvh);margin:0 auto}
  #clues{display:none}
  #clues.open{display:block;position:fixed;inset:calc(56px + env(safe-area-inset-top)) 12px calc(190px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 16px 40px rgba(23,50,63,.35)}
  .key{height:48px;font-size:18px}
  #clueText{padding:9px 12px}
 }
 @media(max-height:500px) and (orientation:landscape){
- #app{gap:4px;padding-top:4px}
+ #app{gap:4px;padding-top:4px;display:grid;grid-template-columns:176px 1fr;grid-template-rows:1fr auto auto;
+  grid-template-areas:"crew main" "crew msg" "crew keyboard";align-items:center}
  header{display:none}
- #main{grid-template-columns:auto 1fr;width:min(98vw,900px)}
+ #crewStage{grid-area:crew;width:176px;height:100%;min-height:0}
+ #main{grid-area:main;grid-template-columns:auto 1fr;width:100%}
  #grid{width:min(52dvh,300px)}
  #clues{display:none}
- #keyboard{width:min(96vw,560px)}
+ #keyboard{grid-area:keyboard;width:min(96vw,560px);justify-self:center}
+ #msg{grid-area:msg}
+ #nextBtn{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:30}
  .key{height:38px}
  #msg{min-height:20px;font-size:16px}
- #wbReturnVoyage{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+ #wbReturnVoyage{bottom:calc(150px + env(safe-area-inset-bottom))!important;left:186px!important}
+ #wbSoundToggle{top:auto!important;bottom:calc(196px + env(safe-area-inset-bottom))!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #scrollInner,.scrollPaper,.scrollRoll{animation-duration:.01s!important;animation-delay:0s!important}
+ .cell.pop,.cell.reveal,#nextBtn{animation:none}
 }
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="app">
 <header><h1 id="title">Crossword</h1><div id="score">Puzzle 1 of 6 · 0 coins</div></header>
+<div id="crewStage" aria-label="Crew and treasure chest"><div id="prizeBadge">+50 coins</div></div>
 <div id="main">
- <div id="grid" role="grid" aria-label="Crossword grid"></div>
+ <div id="gridWrap">
+  <div id="grid" role="grid" aria-label="Crossword grid"></div>
+  <div id="scrollFx" aria-hidden="true"><div id="scrollInner">
+   <div class="scrollPaper"><svg viewBox="0 0 400 380" preserveAspectRatio="none">
+    <path d="M40 320 C110 250 90 190 160 165 S300 120 340 60" fill="none" stroke="#7a5a2e" stroke-width="5" stroke-dasharray="2 16" stroke-linecap="round" opacity=".75"/>
+    <path d="M322 42 L358 78 M358 42 L322 78" stroke="#b03a2e" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="74" cy="86" r="34" fill="none" stroke="#7a5a2e" stroke-width="4" opacity=".7"/>
+    <path d="M74 56 L84 86 L74 116 L64 86 Z M44 86 L74 76 L104 86 L74 96 Z" fill="#b7791f" opacity=".8"/>
+    <path d="M28 210 q22-26 44 0 q22 26 44 0 M250 300 q22-26 44 0 q22 26 44 0 M180 70 q18-20 36 0 q18 20 36 0" fill="none" stroke="#4d7e94" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+    <path d="M292 238 l14-34 14 34 M306 204 v44 M120 300 l12-28 12 28" fill="none" stroke="#4d7e63" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+   </svg></div>
+   <div class="scrollRoll" id="rollL"></div><div class="scrollRoll" id="rollR"></div>
+  </div></div>
+ </div>
  <div id="side">
   <div id="clueBar">
    <button class="navBtn" id="prevClue" aria-label="Previous clue">&#8249;</button>
@@ -111,8 +179,17 @@ const SAVE='wb-crossword-v1';
 let save={idx:0,letters:{},done:{},coins:0};
 try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.letters)save=s;}catch(e){}
 let idx=Math.min(save.idx||0,PUZZLES.length-1),dir='across',sel={r:0,c:1},entries=[],numbers={};
+let lastConfused=0,lastPop=null,wordGlowCells=new Set(),revealUntil=0,thinkTimer=0,crewMode='idle';
 const $=id=>document.getElementById(id);
 const sfx=n=>{try{WildberrySFX.play(n)}catch(e){}};
+const fx=()=>window.CrosswordFX||null;
+function crew(state,holdMs){
+ crewMode=state;
+ const f=fx();if(f)f.setState(state);
+ clearTimeout(thinkTimer);
+ if(state==='thinking')thinkTimer=setTimeout(()=>{if(crewMode==='thinking')crew('idle');},7000);
+ else if(holdMs)thinkTimer=setTimeout(()=>crew('thinking'),holdMs);
+}
 function puzzle(){return PUZZLES[idx];}
 function letters(){if(!save.letters[idx])save.letters[idx]={};return save.letters[idx];}
 function persist(){save.idx=idx;try{localStorage.setItem(SAVE,JSON.stringify(save));}catch(e){}}
@@ -132,17 +209,23 @@ function buildEntries(){
 }
 function entryAt(r,c,d){return entries.find(e=>e.dir===d&&e.cells.some(p=>p.r===r&&p.c===c));}
 function current(){return entryAt(sel.r,sel.c,dir)||entryAt(sel.r,sel.c,dir==='across'?'down':'across');}
+function entryFilled(e){const L=letters();return e.cells.every(p=>L[p.r+','+p.c]);}
+let lastClueKey='';
 function render(){
  const g=puzzle().grid,L=letters(),cur=current();
  $('title').textContent='Crossword · '+puzzle().title;
- $('score').textContent='Puzzle '+(idx+1)+' of '+PUZZLES.length+' · '+save.coins+' coins';
+ $('score').textContent=(innerWidth<640?(idx+1)+'/'+PUZZLES.length:'Puzzle '+(idx+1)+' of '+PUZZLES.length)+' · '+save.coins+' coins';
  const grid=$('grid');grid.innerHTML='';
+ const revealing=Date.now()<revealUntil;
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
   const b=document.createElement('button');b.className='cell';b.dataset.r=r;b.dataset.c=c;
   if(g[r][c]==='#'){b.classList.add('black');b.disabled=true;b.setAttribute('aria-hidden','true');}
   else{
    if(cur&&cur.cells.some(p=>p.r===r&&p.c===c))b.classList.add('word');
    if(sel.r===r&&sel.c===c)b.classList.add('sel');
+   if(lastPop===r+','+c)b.classList.add('pop');
+   if(wordGlowCells.has(r+','+c))b.classList.add('wordDone');
+   if(revealing){b.classList.add('reveal');b.style.animationDelay=((r+c)*55)+'ms';}
    const num=numbers[r+','+c];
    b.innerHTML=(num?'<span class="num">'+num+'</span>':'')+(L[r+','+c]||'');
    b.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+(L[r+','+c]?' '+L[r+','+c]:' empty'));
@@ -150,22 +233,27 @@ function render(){
   }
   grid.appendChild(b);
  }
- if(cur)$('clueText').innerHTML='<small>'+cur.num+' '+cur.dir+'</small>'+cur.clue;
+ if(cur){
+  const key=idx+':'+cur.num+cur.dir;
+  if(key!==lastClueKey){lastClueKey=key;
+   $('clueText').innerHTML='<small>'+cur.num+' '+cur.dir+'</small><span class="clueBody">'+cur.clue+'</span>';}
+ }
  const clues=$('clues');clues.innerHTML='';
  for(const d of['across','down']){
   const h=document.createElement('h2');h.textContent=d;clues.appendChild(h);
   for(const e of entries.filter(x=>x.dir===d)){
    const b=document.createElement('button');b.className='clue'+(cur===e?' active':'');
    b.innerHTML='<b>'+e.num+'</b>'+e.clue;
-   b.onclick=()=>{dir=e.dir;sel={...e.cells[0]};$('clues').classList.remove('open');render();};
+   b.onclick=()=>{dir=e.dir;sel={...e.cells[0]};$('clues').classList.remove('open');crew('thinking');render();};
    clues.appendChild(b);
   }
  }
  $('nextBtn').classList.toggle('show',!!save.done[idx]);
+ $('prizeBadge').classList.toggle('won',!!save.done[idx]);
 }
 function selectCell(r,c,tap){
  if(tap&&sel.r===r&&sel.c===c)dir=dir==='across'?'down':'across';
- sel={r,c};render();
+ sel={r,c};crew('thinking');render();
 }
 function moveWithin(step){
  const cur=current();if(!cur)return;
@@ -174,7 +262,9 @@ function moveWithin(step){
  sel={...cur.cells[j]};
 }
 function typeLetter(ch){
- const L=letters();L[sel.r+','+sel.c]=ch;sfx('coin');
+ const before=entries.filter(entryFilled).length;
+ const L=letters();L[sel.r+','+sel.c]=ch;lastPop=sel.r+','+sel.c;
+ sfx('letterTap');crew('thinking');
  const cur=current();
  if(cur){
   const i=cur.cells.findIndex(p=>p.r===sel.r&&p.c===sel.c);
@@ -183,12 +273,23 @@ function typeLetter(ch){
   if(!next&&i+1<cur.cells.length)next=cur.cells[i+1];
   if(next)sel={...next};
  }
- persist();render();checkDone();
+ persist();render();
+ const after=entries.filter(entryFilled);
+ const fullNow=after.length===entries.length;
+ if(after.length>before&&!fullNow){
+  /* a word just filled in (right or wrong — no correctness hint) */
+  const filled=after[after.length-1];
+  wordGlowCells=new Set(filled.cells.map(p=>p.r+','+p.c));
+  sfx('wordFilled');crew('nod',1500);
+  const f=fx();if(f)f.rattleChest(true);
+  render();setTimeout(()=>{wordGlowCells.clear();render();},750);
+ }else checkDone();
+ setTimeout(()=>{lastPop=null;},320);
 }
 function backspace(){
  const L=letters(),key=sel.r+','+sel.c;
  if(L[key])delete L[key];else{moveWithin(-1);delete L[sel.r+','+sel.c];}
- persist();render();
+ sfx('letterErase');crew('thinking');persist();render();
 }
 function checkDone(){
  const g=puzzle().grid,L=letters();let full=true,correct=true;
@@ -197,25 +298,58 @@ function checkDone(){
   if(!L[r+','+c])full=false;
   else if(L[r+','+c]!==g[r][c])correct=false;
  }
- if(!full){$('msg').textContent='';return;}
+ if(!full){$('msg').textContent='';return false;}
  if(correct){
-  if(!save.done[idx]){save.done[idx]=true;save.coins+=50;persist();sfx('winFanfare');}
+  const first=!save.done[idx];
+  if(first){save.done[idx]=true;save.coins+=50;persist();}
   $('msg').textContent='Puzzle complete. The crew cheers.';
- }else $('msg').textContent='Some letters need another look.';
- render();
+  if(first){sfx('solveFanfare');setTimeout(()=>sfx('chestOpen'),350);
+   setTimeout(()=>sfx('coinPour'),650);}
+  crew('celebrate');
+  const f=fx();if(f)f.openChest(first);
+  render();return true;
+ }
+ $('msg').textContent='Some letters need another look.';
+ if(Date.now()-lastConfused>2600){lastConfused=Date.now();
+  sfx('confused');crew('confused',2600);}
+ render();return false;
 }
 function stepClue(step){
  const cur=current();let i=entries.indexOf(cur);
  i=(i+step+entries.length)%entries.length;
- dir=entries[i].dir;sel={...entries[i].cells[0]};render();
+ dir=entries[i].dir;sel={...entries[i].cells[0]};crew('thinking');render();
+}
+let scrollTimer=0,scrollLeaveTimer=0,scrollGen=0;
+function showScroll(){
+ const gen=++scrollGen;
+ const el=$('scrollFx');
+ el.classList.remove('show','leaving');void el.offsetWidth;
+ el.classList.add('show');sfx('scrollUnroll');
+ revealUntil=Date.now()+2600;render();
+ clearTimeout(scrollTimer);clearTimeout(scrollLeaveTimer);
+ scrollTimer=setTimeout(()=>hideScroll(gen),2550);
+}
+function hideScroll(gen){
+ if(gen!==undefined&&gen!==scrollGen)return;
+ const el=$('scrollFx');
+ if(!el.classList.contains('show'))return;
+ el.classList.add('leaving');
+ scrollLeaveTimer=setTimeout(()=>el.classList.remove('show','leaving'),470);
+}
+$('scrollFx').addEventListener('click',hideScroll);
+function newPuzzle(i){
+ idx=i;dir='across';buildEntries();
+ sel={...entries[0].cells[0]};$('msg').textContent='';lastClueKey='';
+ persist();render();
+ const f=fx();if(f)f.closeChest();
+ crew('thinking');showScroll();
 }
 $('prevClue').onclick=()=>stepClue(-1);
 $('nextClue').onclick=()=>stepClue(1);
-$('clueText').onclick=()=>{dir=dir==='across'?'down':'across';render();};
-$('nextBtn').onclick=()=>{idx=(idx+1)%PUZZLES.length;dir='across';buildEntries();
- const first=entries[0];sel={...first.cells[0]};$('msg').textContent='';persist();render();};
+$('clueText').onclick=()=>{dir=dir==='across'?'down':'across';crew('thinking');render();};
+$('nextBtn').onclick=()=>newPuzzle((idx+1)%PUZZLES.length);
 const ROWS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
-const kb=$('keyboard');
+const kb=$('keyboard'),keyEls={};
 ROWS.forEach((row,ri)=>{
  const div=document.createElement('div');div.className='krow';
  if(ri===2){
@@ -224,17 +358,21 @@ ROWS.forEach((row,ri)=>{
  }
  for(const ch of row){
   const b=document.createElement('button');b.className='key';b.textContent=ch;
-  b.setAttribute('aria-label','Letter '+ch);b.onclick=()=>typeLetter(ch);div.appendChild(b);
+  b.setAttribute('aria-label','Letter '+ch);b.setAttribute('data-no-sfx','');
+  b.onclick=()=>typeLetter(ch);div.appendChild(b);keyEls[ch]=b;
  }
  if(ri===2){
   const del=document.createElement('button');del.className='key wide';del.textContent='Delete';
-  del.onclick=backspace;div.appendChild(del);
+  del.setAttribute('data-no-sfx','');del.onclick=backspace;div.appendChild(del);
  }
  kb.appendChild(div);
 });
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
- if(/^[a-zA-Z]$/.test(e.key)){typeLetter(e.key.toUpperCase());e.preventDefault();}
+ if(/^[a-zA-Z]$/.test(e.key)){
+  const ch=e.key.toUpperCase(),el=keyEls[ch];
+  if(el){el.classList.add('pressed');setTimeout(()=>el.classList.remove('pressed'),140);}
+  typeLetter(ch);e.preventDefault();}
  else if(e.key==='Backspace'){backspace();e.preventDefault();}
  else if(e.key==='Tab'){stepClue(e.shiftKey?-1:1);e.preventDefault();}
  else if(e.key.startsWith('Arrow')){
@@ -243,15 +381,474 @@ addEventListener('keydown',e=>{
   let r=sel.r+d[0],c=sel.c+d[1];
   while(r>=0&&r<5&&c>=0&&c<5&&puzzle().grid[r][c]==='#'){r+=d[0];c+=d[1];}
   if(r>=0&&r<5&&c>=0&&c<5)sel={r,c};
-  render();e.preventDefault();
+  crew('thinking');render();e.preventDefault();
  }
 });
 buildEntries();
 sel={...entries[0].cells[0]};
 render();
-if(save.done[idx])$('msg').textContent='Puzzle complete. The crew cheers.';
+if(save.done[idx]){$('msg').textContent='Puzzle complete. The crew cheers.';crewMode='celebrate';}
+setTimeout(showScroll,450);
 window.__crossword={get idx(){return idx},get dir(){return dir},get sel(){return sel},
- entries:()=>entries,PUZZLES,typeLetter,selectCell,stepClue,
- setPuzzle(i){idx=i;buildEntries();sel={...entries[0].cells[0]};dir='across';render();}};
+ get crewMode(){return crewMode},get done(){return !!save.done[idx]},
+ entries:()=>entries,PUZZLES,typeLetter,selectCell,stepClue,showScroll,
+ setPuzzle(i){newPuzzle(i);}};
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+/* Crew stage: real Mom / Son / Bonus Daughter GLBs with Mixamo clips,
+   plus the locked prize chest that rattles and bursts open on a solve. */
+const stage=document.getElementById('crewStage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.localClippingEnabled=true;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(34,2,.1,60);
+scene.add(new THREE.HemisphereLight(0xfff6e0,0x7fb3c8,1.15));
+const sun=new THREE.DirectionalLight(0xffe8c0,2.0);sun.position.set(3,5,4);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbfe3ee,.55);fill.position.set(-4,2,3);scene.add(fill);
+/* deck the crew stands on */
+const deck=new THREE.Mesh(new THREE.BoxGeometry(5.6,.14,1.9),
+ new THREE.MeshStandardMaterial({color:0xb07f52,roughness:.9}));
+deck.position.y=-.07;scene.add(deck);
+for(let i=-13;i<=13;i++){
+ const seam=new THREE.Mesh(new THREE.BoxGeometry(.035,.012,1.85),
+  new THREE.MeshStandardMaterial({color:0x8f653f,roughness:.95}));
+ seam.position.set(i*.27,.006,0);scene.add(seam);
+}
+const draco=new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+function forceOpaque(root){root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
+ const ms=Array.isArray(o.material)?o.material:[o.material];
+ for(const m of ms){m.transparent=false;m.opacity=1;m.alphaTest=0;m.depthWrite=true;
+  if('metalness' in m)m.metalness=.04;
+  if('roughness' in m)m.roughness=Math.min(.95,Math.max(.55,m.roughness??.8));}}});}
+function normalize(obj,target){obj.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(obj);const size=box.getSize(new THREE.Vector3());
+ const s=target/size.y;const wrap=new THREE.Group();obj.scale.setScalar(s);
+ obj.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);
+ wrap.add(obj);wrap.userData.size=size.multiplyScalar(s);return wrap;}
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+const isBoneLike = o => o.isBone || /^mixamorig/i.test(o.name);
+
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!o.isBone) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isBoneLike(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isBoneLike(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) return null;
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(1200, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        d.x = 0; d.z = 0; // in place
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+
+const clipCache={};
+async function loadClip(file){
+  if(clipCache[file])return clipCache[file];
+  const g=await loader.loadAsync('./'+file);
+  const entry=g.animations&&g.animations[0]?{scene:g.scene,clip:g.animations[0]}:null;
+  clipCache[file]=entry;return entry;
+}
+
+const A='assets/animations/';
+const CLIPS={
+ idleMom:A+'library/double-agent/looking_around.glb',
+ idleSon:'assets/anim_idle.glb',
+ idleBD:A+'library/double-agent/looking_around_2.glb',
+ thinkMom:A+'library/gestures/thoughtful_head_nod.glb',
+ thinkSon:A+'library/mixamo-new/looking_down.glb',
+ thinkBD:A+'library/mixamo-new/looking.glb',
+ nodMom:A+'library/gestures/head_nod_yes.glb',
+ nodSon:A+'library/mixamo-new/standing_thumbs_up.glb',
+ nodBD:A+'library/mixamo-new/clapping.glb',
+ confMom:A+'library/gestures/shaking_head_no.glb',
+ confSon:A+'library/double-agent/shrugging.glb',
+ confBD:A+'surprised.glb',
+ celebMom:A+'library/elaines-quest-mixamo/hip_hop_dancing_2.glb',
+ celebSon:A+'clap.glb',
+ celebBD:A+'library/gestures/chicken_dance.glb',
+ cheerSon:A+'cheering.glb'
+};
+const STATES={
+ idle:{mom:'idleMom',son:'idleSon',bd:'idleBD',loop:true},
+ thinking:{mom:'thinkMom',son:'thinkSon',bd:'thinkBD',loop:true},
+ nod:{mom:'nodMom',son:'nodSon',bd:'nodBD',loop:false},
+ confused:{mom:'confMom',son:'confSon',bd:'confBD',loop:false},
+ celebrate:{mom:'celebMom',son:'celebSon',bd:'celebBD',loop:true}
+};
+const actors={};let stateName='idle',ready=false;
+async function buildActor(id,file){
+ const gltf=await loader.loadAsync('./'+file);
+ const model=gltf.scene;forceOpaque(model);
+ const wrap=normalize(model,1.72);wrap.visible=false;scene.add(wrap);
+ const actor={id,wrap,model,mixer:new THREE.AnimationMixer(model),
+  rest:snapshotRest(model),actions:{},active:null,clipName:''};
+ actors[id]=actor;return actor;
+}
+async function ensureAction(actor,name){
+ let action=actor.actions[name];
+ if(!action){
+  const entry=await loadClip(CLIPS[name]);if(!entry)return null;
+  /* hips tracks bake the build spot: retarget with the wrap at origin,
+     then restore its stage position or every actor pins to centre */
+  const home=actor.wrap.position.clone();
+  actor.wrap.position.set(0,0,0);actor.model.updateMatrixWorld(true);
+  const clip=retargetClip(actor.model,actor.rest,entry);
+  actor.wrap.position.copy(home);actor.model.updateMatrixWorld(true);
+  if(!clip)return null;
+  action=actor.actions[name]=actor.mixer.clipAction(clip);
+ }
+ return action;
+}
+async function play(actor,name,loop,speed=1){
+ const action=await ensureAction(actor,name);if(!action)return;
+ if(actor.active===action&&action.isRunning())return;
+ action.reset();action.timeScale=speed;
+ action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+ action.clampWhenFinished=!loop;
+ action.fadeIn(.22).play();
+ if(actor.active&&actor.active!==action)actor.active.fadeOut(.22);
+ actor.active=action;actor.clipName=name;
+}
+async function setState(name){
+ stateName=name;const st=STATES[name];if(!st||!ready)return;
+ /* stagger starts so the crew never move in lockstep */
+ const order=['mom','son','bd'];
+ order.forEach((id,i)=>{
+  const actor=actors[id];if(!actor)return;
+  setTimeout(()=>{if(stateName===name)play(actor,st[id],st.loop,name==='thinking'?.82:1);},i*160);
+ });
+ if(name==='celebrate'){
+  /* Son claps, then cheers, alternating while the others dance */
+  const son=actors.son;let flip=false;
+  clearInterval(setState._sonTimer);
+  setState._sonTimer=setInterval(()=>{
+   if(stateName!=='celebrate'){clearInterval(setState._sonTimer);return;}
+   flip=!flip;play(son,flip?'cheerSon':'celebSon',false);
+  },2600);
+ }
+}
+/* ---- prize chest: real treasure_chest model, lid split by clipping ---- */
+const chestGroup=new THREE.Group();scene.add(chestGroup);
+let chestLid=null,chestBase=null,lidPlane=null,basePlane=null,goldMound=null,glow=null;
+let chestSplitLocal=.4,chestOpenAmt=0,chestTarget=0,rattleUntil=0,nextRattle=performance.now()+3500;
+const chestHome=new THREE.Vector3(1.72,0,.18);
+async function buildChest(){
+ const gltf=await loader.loadAsync('./assets/library/items/treasure_chest.glb');
+ const proto=gltf.scene;forceOpaque(proto);
+ proto.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(proto),size=box.getSize(new THREE.Vector3());
+ const splitY=box.min.y+size.y*.60;
+ function half(top){
+  const m=proto.clone(true);
+  const plane=new THREE.Plane(new THREE.Vector3(0,top?1:-1,0),top?-splitY:splitY);
+  m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
+   o.material.side=THREE.DoubleSide;o.material.clippingPlanes=[plane];
+   o.material.clipShadows=true;}});
+  return {mesh:m,plane};
+ }
+ const s=.66/size.y;chestSplitLocal=(splitY-box.min.y)*s;
+ chestBase=new THREE.Group();
+ const baseHalf=half(false);basePlane=baseHalf.plane;
+ chestBase.add(baseHalf.mesh);
+ chestBase.scale.setScalar(s);
+ chestBase.position.set(-(box.min.x+size.x/2)*s,-box.min.y*s,-(box.min.z+size.z/2)*s);
+ chestLid=new THREE.Group();
+ const lidHalf=half(true);lidPlane=lidHalf.plane;
+ const lidInner=new THREE.Group();lidInner.add(lidHalf.mesh);
+ lidInner.scale.setScalar(s);
+ /* hinge at the back edge of the split line */
+ lidInner.position.set(-(box.min.x+size.x/2)*s,
+  -(splitY)*s+ (0), -(box.min.z)*s);
+ chestLid.add(lidInner);
+ chestLid.position.set(0,(splitY-box.min.y)*s,-size.z*s/2);
+ chestGroup.add(chestBase,chestLid);
+ chestGroup.position.copy(chestHome);
+ /* gold mound + glow revealed inside */
+ goldMound=new THREE.Mesh(new THREE.SphereGeometry(.30,20,14),
+  new THREE.MeshStandardMaterial({color:0xf4b942,metalness:.75,roughness:.3,
+   emissive:0x8a5a00,emissiveIntensity:.55}));
+ goldMound.scale.set(1.25,.42,.8);goldMound.position.set(0,.34,0);
+ goldMound.visible=false;chestGroup.add(goldMound);
+ glow=new THREE.PointLight(0xffc94d,0,3.2);glow.position.set(0,.75,.25);
+ chestGroup.add(glow);
+}
+/* ---- coin + gem pour ---- */
+const MAXP=110;
+const coinMesh=new THREE.InstancedMesh(
+ new THREE.CylinderGeometry(.072,.072,.02,14),
+ new THREE.MeshStandardMaterial({color:0xf7c948,metalness:.85,roughness:.25}),MAXP);
+const gemMesh=new THREE.InstancedMesh(
+ new THREE.OctahedronGeometry(.08),
+ new THREE.MeshStandardMaterial({roughness:.2,metalness:.1,emissiveIntensity:.35}),MAXP);
+coinMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+gemMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(coinMesh,gemMesh);
+const parts=[];const dummy=new THREE.Object3D();const tmpColor=new THREE.Color();
+const GEM_COLORS=[0xe23b5e,0x2ec4a6,0x4d7ee8,0x9b5de5,0xf4b942];
+function pour(count=90){
+ const origin=chestGroup.position.clone().add(new THREE.Vector3(0,.62,.1));
+ for(let i=0;i<count;i++){
+  const gem=Math.random()<.32;
+  parts.push({gem,
+   p:origin.clone().add(new THREE.Vector3((Math.random()-.5)*.3,Math.random()*.15,(Math.random()-.5)*.2)),
+   v:new THREE.Vector3((Math.random()-.5)*2.0,1.9+Math.random()*1.9,.6+Math.random()*1.3),
+   rx:Math.random()*6.28,ry:Math.random()*6.28,
+   vx:(Math.random()-.5)*9,vy:(Math.random()-.5)*9,
+   born:performance.now(),rest:false,
+   color:GEM_COLORS[(Math.random()*GEM_COLORS.length)|0]});
+ }
+ if(parts.length>MAXP*2)parts.splice(0,parts.length-MAXP*2);
+}
+function updateParts(dt,now){
+ let ci=0,gi=0;
+ for(let i=parts.length-1;i>=0;i--){
+  const q=parts[i],age=(now-q.born)/1000;
+  if(age>4.6){parts.splice(i,1);continue;}
+  if(!q.rest){
+   q.v.y-=5.6*dt;q.p.addScaledVector(q.v,dt);
+   q.rx+=q.vx*dt;q.ry+=q.vy*dt;
+   if(q.p.y<.045){q.p.y=.045;
+    if(Math.abs(q.v.y)>.55){q.v.y*=-.42;q.v.x*=.7;q.v.z*=.7;}
+    else{q.rest=true;q.rx=Math.round(q.rx/Math.PI)*Math.PI;}}
+  }
+  const shrink=age>3.9?Math.max(0,1-(age-3.9)/.7):1;
+  dummy.position.copy(q.p);dummy.rotation.set(q.rx,q.ry,0);
+  dummy.scale.setScalar(Math.max(.001,shrink));dummy.updateMatrix();
+  if(q.gem&&gi<MAXP){gemMesh.setMatrixAt(gi,dummy.matrix);
+   gemMesh.setColorAt(gi,tmpColor.setHex(q.color));gi++;}
+  else if(!q.gem&&ci<MAXP){coinMesh.setMatrixAt(ci++,dummy.matrix);}
+ }
+ coinMesh.count=ci;gemMesh.count=gi;
+ coinMesh.instanceMatrix.needsUpdate=true;gemMesh.instanceMatrix.needsUpdate=true;
+ if(gemMesh.instanceColor)gemMesh.instanceColor.needsUpdate=true;
+}
+/* ---- layout: row on wide stages, cluster on the tall landscape rail ---- */
+function layout(){
+ const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+ renderer.setSize(w,h);
+ const aspect=w/h;camera.aspect=aspect;
+ const wide=aspect>1.55;
+ const spread=wide?Math.min(2.0,Math.max(1,aspect/2.6)):1;
+ const pos=wide?
+  {mom:[-1.78*spread,0,-.12],son:[-.62*spread,0,.22],bd:[.54*spread,0,-.12],chest:[1.72*spread,0,.18]}:
+  {mom:[-.62,0,-.42],son:[0,0,.42],bd:[.62,0,-.42],chest:[.78,0,.52]};
+ for(const id of['mom','son','bd'])
+  if(actors[id])actors[id].wrap.position.set(...pos[id]);
+ chestHome.set(...pos.chest);
+ if(!chestGroup.userData.rattling)chestGroup.position.copy(chestHome);
+ deck.scale.x=wide?spread:.52;deck.position.z=wide?0:.05;
+ const fitW=wide?4.9*spread:2.6,fitH=1.98;
+ const vFov=THREE.MathUtils.degToRad(camera.fov);
+ const distH=(fitH/2)/Math.tan(vFov/2);
+ const distW=(fitW/2)/(Math.tan(vFov/2)*aspect);
+ const dist=Math.max(distH,distW)*1.04;
+ camera.position.set(0,1.02,dist);
+ camera.lookAt(0,.84,0);
+ camera.updateProjectionMatrix();
+}
+addEventListener('resize',layout);
+/* tap the chest: rattle it (locked) or spill a few more coins (open) */
+renderer.domElement.addEventListener('pointerdown',e=>{
+ const r=renderer.domElement.getBoundingClientRect();
+ const v=new THREE.Vector3(chestGroup.position.x,.4,chestGroup.position.z).project(camera);
+ const cx=(v.x*.5+.5)*r.width,cy=(-v.y*.5+.5)*r.height;
+ if(Math.hypot(e.clientX-r.left-cx,e.clientY-r.top-cy)<Math.max(52,r.height*.42)){
+  if(chestTarget>0){pour(26);try{WildberrySFX.play('coinPour')}catch(err){}}
+  else{rattleChest(true);
+   const msg=document.getElementById('msg');
+   if(msg&&!msg.textContent)msg.textContent='Solve the puzzle to open the chest.';}
+ }
+});
+function rattleChest(withSound){
+ if(chestTarget>0)return;
+ rattleUntil=performance.now()+620;
+ if(withSound)try{WildberrySFX.play('chestRattle')}catch(e){}
+}
+function openChest(pourCoins){
+ chestTarget=1;
+ if(pourCoins)setTimeout(()=>pour(120),420);
+}
+function closeChest(){chestTarget=0;}
+const clock=new THREE.Clock();
+function tick(){
+ requestAnimationFrame(tick);
+ const dt=Math.min(.05,clock.getDelta()),now=performance.now();
+ for(const id in actors)actors[id].mixer.update(dt);
+ /* chest lid + rattle */
+ chestOpenAmt+=(chestTarget-chestOpenAmt)*Math.min(1,dt*4.6);
+ if(chestLid){
+  const e=1-Math.pow(1-chestOpenAmt,3);
+  chestLid.rotation.x=-e*1.92;
+  if(goldMound){goldMound.visible=chestOpenAmt>.12;
+   goldMound.position.y=.30+e*.10;}
+  if(glow)glow.intensity=e*14;
+  /* clipping planes live in world space: base keeps below the split,
+     lid keeps above its rotating split plane through the hinge */
+  if(basePlane){basePlane.normal.set(0,-1,0);
+   basePlane.constant=chestGroup.position.y+chestSplitLocal;}
+  if(lidPlane){
+   const n=new THREE.Vector3(0,1,0).applyQuaternion(chestLid.quaternion);
+   const pivot=chestLid.position.clone().add(chestGroup.position);
+   lidPlane.normal.copy(n);lidPlane.constant=-n.dot(pivot);
+  }
+ }
+ if(now>nextRattle&&chestTarget===0){
+  rattleUntil=now+560;nextRattle=now+5200+Math.random()*3600;
+ }
+ if(now<rattleUntil&&chestTarget===0){
+  const t=(rattleUntil-now)/620;
+  chestGroup.userData.rattling=true;
+  chestGroup.rotation.z=Math.sin(now*.09)*.055*t;
+  chestGroup.position.y=chestHome.y+Math.abs(Math.sin(now*.07))*.045*t;
+  chestGroup.position.x=chestHome.x+Math.sin(now*.11)*.02*t;
+ }else{
+  chestGroup.userData.rattling=false;
+  chestGroup.rotation.z*=.8;
+  chestGroup.position.lerp(chestHome,.35);
+ }
+ updateParts(dt,now);
+ renderer.render(scene,camera);
+}
+(async()=>{
+ try{
+  await Promise.all([
+   buildActor('mom','assets/library/characters/players/player_vickie.glb'),
+   buildActor('son','assets/library/characters/players/player_kyle.glb'),
+   buildActor('bd','assets/library/characters/players/player_rochelle.glb'),
+   buildChest()
+  ]);
+  layout();
+  /* apply idle before revealing anyone — no T-pose flash */
+  await Promise.all(['mom','son','bd'].map(async id=>{
+   await play(actors[id],STATES[stateName][id],true);
+   actors[id].mixer.update(.016);
+   actors[id].wrap.visible=true;
+  }));
+  ready=true;
+  if(window.__crossword&&window.__crossword.done){
+   chestTarget=1;chestOpenAmt=1;}
+  if(window.__crossword&&window.__crossword.crewMode)
+   setState(window.__crossword.crewMode);
+  /* warm the reaction clips so state changes never hitch */
+  for(const st of['thinking','nod','confused','celebrate'])
+   for(const id of['mom','son','bd'])
+    ensureAction(actors[id],STATES[st][id]).catch(()=>{});
+  ensureAction(actors.son,'cheerSon').catch(()=>{});
+ }catch(err){console.warn('crew stage failed',err);}
+ layout();tick();
+})();
+window.CrosswordFX={setState,rattleChest,openChest,closeChest,pour,
+ get state(){return stateName},get ready(){return ready},
+ get chestOpen(){return chestOpenAmt},get particles(){return parts.length},
+ clips:()=>Object.fromEntries(Object.entries(actors).map(([k,a])=>[k,a.clipName])),
+ positions:()=>Object.fromEntries(Object.entries(actors).map(([k,a])=>[k,a.wrap.position.toArray()]))};
 </script>
 </body></html>

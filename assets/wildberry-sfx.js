@@ -22,6 +22,10 @@ var SOUNDS=[
  ['whaleSpout','Whale Spout','Creatures'],['thunder','Thunder','Weather'],
  ['wavesLoop','Ambient Waves Loop','Water'],
  ['danceBeat','Dance Beat','Celebration'],
+ ['letterTap','Letter Tap','Crossword'],['letterErase','Letter Erase','Crossword'],
+ ['wordFilled','Word Filled','Crossword'],['scrollUnroll','Scroll Unroll','Crossword'],
+ ['chestRattle','Chest Rattle','Rewards'],['coinPour','Coin Pour','Rewards'],
+ ['confused','Gentle Confusion','Crossword'],
  ['voyageMusic','Voyage Music','Voyage']
 ];
 var VARIANT_NAMES=['Classic','Bright','Deep'];
@@ -170,6 +174,26 @@ var RECIPES={
    noiseSoft(2.8,650,1200*p.m,0.0045*p.g,0.6,0.8);},
  voyageMusic:function(p){arp([392,494,587,494].map(function(n){return n*p.m;}),0.85,p.soft,0.055*p.g,1.5,0.35);
    tone(196*p.m,196*p.m,3.4,p.soft,0.045*p.g,0,0.6);tone(294*p.m,294*p.m,3.4,p.soft,0.03*p.g,1.7,0.6);},
+ letterTap:function(p){var d=0.94+Math.random()*0.12;
+   noiseSoft(0.05,2400*d,3600*d,0.035*p.g,0,2.2);
+   tone(740*p.m*d,560*p.m*d,0.055,p.soft,0.07*p.g,0,0.006);},
+ letterErase:function(p){noiseSoft(0.09,1500,800,0.03*p.g,0,1.6);
+   tone(420*p.m,300*p.m,0.08,p.soft,0.05*p.g,0,0.01);},
+ wordFilled:function(p){arp([784,988,1175].map(function(n){return n*p.m;}),0.07,p.soft,0.11*p.g,0.32,0.02);
+   noiseSoft(0.22,1800,3200,0.018*p.g,0.02,1.4);},
+ scrollUnroll:function(p){noiseSoft(0.85,500,1500*p.m,0.045*p.g,0,0.9);
+   noiseSoft(0.6,900,2200*p.m,0.025*p.g,0.18,1.2);
+   tone(196*p.m,294*p.m,0.5,p.soft,0.035*p.g,0.1,0.18);},
+ chestRattle:function(p){[0,0.07,0.15,0.24].forEach(function(d,i){
+   tone((1500-i*180)*p.m,(1100-i*120)*p.m,0.05,'square',0.028*p.g,d,0.004);
+   noise(0.045,'bandpass',2600-i*300,1800,0.05*p.g,d,4);});
+   tone(150*p.m,90*p.m,0.16,'sine',0.12*p.g,0,0.008);},
+ coinPour:function(p){for(var i=0;i<14;i++){
+   tone((1500+Math.random()*1400)*p.m,(1900+Math.random()*1200)*p.m,0.09,'triangle',
+     0.045*p.g,i*0.055+Math.random()*0.03,0.004);}
+   noiseSoft(0.9,2600,4200,0.03*p.g,0.05,1.1);},
+ confused:function(p){tone(587*p.m,554*p.m,0.22,p.soft,0.09*p.g,0,0.05);
+   tone(494*p.m,466*p.m,0.34,p.soft,0.09*p.g,0.24,0.05);},
  danceBeat:function(p){[0,0.25,0.5,0.75].forEach(function(d,i){
    tone(i%2?98*p.m:73*p.m,45,0.16,'sine',0.34*p.g,d);
    if(i%2)noise(0.06,'highpass',5000,7000,0.06,d);
