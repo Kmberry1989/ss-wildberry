@@ -7,17 +7,16 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:Georgia,serif;background:linear-gradient(#bfe3ee,#e8f4f1 55%,#f7ead2);color:#17323f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{font-family:inherit;cursor:pointer}
-#app{height:100dvh;display:flex;flex-direction:column;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:7px}
-header{width:min(calc(96vw - 118px),860px);align-self:flex-start;margin-left:max(0px,calc((96vw - 860px)/2));display:flex;justify-content:space-between;align-items:center;gap:10px}
-h1{margin:0;font-size:clamp(21px,4.5vw,32px);color:#5b3a1e;line-height:1;transition:opacity .3s}
-#score{font-weight:bold;color:#5b3a1e;background:#fffdf6;border:2px solid #d9bd8a;border-radius:999px;padding:6px 14px;white-space:nowrap}
-#crewStage{position:relative;width:min(96vw,860px);height:clamp(100px,15dvh,128px);flex:none;border-radius:18px;background:linear-gradient(rgba(255,253,246,.55),rgba(247,234,210,.75));border:2px solid rgba(217,189,138,.8);overflow:hidden;box-shadow:inset 0 -14px 24px rgba(183,121,31,.14)}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:7px}
+#topBar{width:min(96vw,860px);display:flex;gap:8px;align-items:stretch;flex:none}
+#topBar #clueBar{flex:1;min-width:0}
+#chestStage{position:relative;width:118px;flex:none;border-radius:16px;background:linear-gradient(rgba(255,253,246,.55),rgba(247,234,210,.75));border:2px solid rgba(217,189,138,.8);overflow:hidden}
+#chestStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#crewStage{position:relative;width:min(96vw,860px);height:clamp(92px,13dvh,118px);flex:none;border-radius:18px;background:linear-gradient(rgba(255,253,246,.55),rgba(247,234,210,.75));border:2px solid rgba(217,189,138,.8);overflow:hidden;box-shadow:inset 0 -14px 24px rgba(183,121,31,.14)}
 #crewStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#prizeBadge{position:absolute;right:10px;top:8px;background:#b7791f;color:#fff8e6;border:2px solid #e0a83c;border-radius:999px;padding:4px 12px;font-weight:bold;font-size:15px;pointer-events:none;box-shadow:0 3px 10px rgba(23,50,63,.3);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
-#prizeBadge.won{transform:scale(1.18) rotate(-3deg)}
-#main{flex:1;min-height:0;width:min(96vw,860px);display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;justify-content:center}
+#main{flex:0 1 auto;min-height:0;width:min(96vw,860px);display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;justify-content:center}
 #gridWrap{position:relative;align-self:center}
-#grid{display:grid;grid-template-rows:repeat(5,1fr);grid-template-columns:repeat(5,1fr);width:min(88vw,340px,37dvh);aspect-ratio:1;background:#17323f;border:4px solid #17323f;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px rgba(23,50,63,.28)}
+#grid{display:grid;grid-template-rows:repeat(5,1fr);grid-template-columns:repeat(5,1fr);width:min(88vw,360px,42dvh);aspect-ratio:1;background:#17323f;border:4px solid #17323f;border-radius:10px;overflow:hidden;box-shadow:0 10px 28px rgba(23,50,63,.28)}
 .cell{position:relative;border:1px solid #9db8c2;background:#fffdf6;display:grid;place-items:center;font-size:clamp(24px,7vw,38px);font-weight:bold;color:#17323f;padding:0;min-width:0;min-height:0;transition:background .18s}
 .cell.black{background:#17323f;border-color:#17323f;cursor:default}
 .cell .num{position:absolute;top:2px;left:4px;font-size:12px;font-weight:bold;color:#7a5a2e;line-height:1}
@@ -69,43 +68,47 @@ h1{margin:0;font-size:clamp(21px,4.5vw,32px);color:#5b3a1e;line-height:1;transit
 .clue{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;font-size:17px;line-height:1.3;color:#17323f;transition:background .15s}
 .clue.active{background:#ffe9a8;font-weight:bold}
 .clue b{display:inline-block;min-width:28px;color:#7a5a2e}
-#keyboard{width:min(96vw,640px);display:flex;flex-direction:column;gap:6px}
-.krow{display:flex;gap:6px;justify-content:center}
-.key{flex:1;max-width:58px;height:46px;border-radius:12px;border:2px solid #d9bd8a;background:#fffdf6;font-size:20px;font-weight:bold;color:#17323f;box-shadow:0 3px 0 rgba(23,50,63,.25);padding:0;transition:transform .08s,background .12s}
+#keyboard{width:min(96vw,640px);display:flex;flex-direction:column;gap:6px;flex:none}
+.krow{display:grid;grid-template-columns:repeat(20,1fr);gap:6px}
+.key{grid-column:span 2;width:100%;height:46px;border-radius:12px;border:2px solid #d9bd8a;background:#fffdf6;font-size:20px;font-weight:bold;color:#17323f;box-shadow:0 3px 0 rgba(23,50,63,.25);padding:0;transition:transform .08s,background .12s}
 .key:active,.key.pressed{transform:translateY(2px) scale(.96);box-shadow:none;background:#ffe9a8}
-.key.wide{flex:1.6;max-width:92px;font-size:15px;background:#ffe9a8}
-#msg{min-height:24px;font-size:18px;font-weight:bold;color:#5b3a1e;text-align:center;transition:opacity .3s}
-#nextBtn{display:none;background:#b7791f;color:#fff;border:2px solid #e0a83c;border-radius:999px;padding:10px 26px;font-size:19px;font-weight:bold;animation:nextPulse 1.6s ease-in-out infinite}
+.key.wide{font-size:19px;background:#ffe9a8;display:grid;place-items:center}
+.key.wide svg{width:22px;height:22px}
+.krow.offset .key:first-child{grid-column:2/span 2}
+#nextBtn{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:16;display:none;white-space:nowrap;box-shadow:0 8px 22px rgba(23,50,63,.35);background:#b7791f;color:#fff;border:2px solid #e0a83c;border-radius:999px;padding:10px 26px;font-size:19px;font-weight:bold;animation:nextPulse 1.6s ease-in-out infinite}
 #nextBtn.show{display:block}
-@keyframes nextPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes nextPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
 #wbReturnVoyage{bottom:calc(196px + env(safe-area-inset-bottom))!important}
-#wbSoundToggle{top:calc(8px + env(safe-area-inset-top));bottom:auto!important}
+#wbSoundToggle{top:auto!important;bottom:calc(178px + env(safe-area-inset-bottom))!important;font-size:0!important;width:42px;height:42px;border-radius:50%!important;padding:0!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff8e6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H3v6h3l5 4z' fill='%23fff8e6'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center!important;background-size:22px!important;background-color:#17323f!important}
 @media(max-width:640px){
- h1{font-size:17px;white-space:nowrap} #score{font-size:12px;padding:5px 8px} header{gap:6px}
- #crewStage{height:104px}
- #prizeBadge{font-size:13px;padding:3px 10px}
+ #crewStage{height:96px}
+ #chestStage{width:86px}
  #main{grid-template-columns:1fr;gap:8px;align-content:center}
- #grid{width:min(88vw,340px,38dvh);margin:0 auto}
+ #grid{width:min(90vw,360px,40dvh);margin:0 auto}
  #clues{display:none}
- #clues.open{display:block;position:fixed;inset:calc(56px + env(safe-area-inset-top)) 12px calc(190px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 16px 40px rgba(23,50,63,.35)}
+ #clues.open{display:block;position:fixed;inset:calc(96px + env(safe-area-inset-top)) 12px calc(190px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 16px 40px rgba(23,50,63,.35)}
  .key{height:48px;font-size:18px}
+ #wbSoundToggle{bottom:calc(252px + env(safe-area-inset-bottom))!important}
  #clueText{padding:9px 12px}
 }
 @media(max-height:500px) and (orientation:landscape){
- #app{gap:4px;padding-top:4px;display:grid;grid-template-columns:176px 1fr;grid-template-rows:1fr auto auto;
-  grid-template-areas:"crew main" "crew msg" "crew keyboard";align-items:center}
- header{display:none}
+ #app{gap:4px;padding-top:4px;display:grid;grid-template-columns:1fr 176px;grid-template-rows:auto 1fr auto;
+  grid-template-areas:"top top" "main crew" "keyboard keyboard";align-items:center}
+ #topBar{grid-area:top;width:100%}
+ #chestStage{width:92px}
  #crewStage{grid-area:crew;width:176px;height:100%;min-height:0}
  #main{grid-area:main;grid-template-columns:auto 1fr;width:100%}
- #grid{width:min(52dvh,300px)}
+ #grid{width:min(46dvh,220px)}
+ #clueText{font-size:16px;padding:6px 12px}
+ .navBtn{width:40px}
+ #chestStage{width:76px}
+ #main{align-self:start}
  #clues{display:none}
  #keyboard{grid-area:keyboard;width:min(96vw,560px);justify-self:center}
- #msg{grid-area:msg}
- #nextBtn{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:30}
- .key{height:38px}
- #msg{min-height:20px;font-size:16px}
- #wbReturnVoyage{bottom:calc(150px + env(safe-area-inset-bottom))!important;left:186px!important}
- #wbSoundToggle{top:auto!important;bottom:calc(196px + env(safe-area-inset-bottom))!important}
+ #nextBtn{bottom:8px}
+ .key{height:34px;font-size:16px}
+ #wbReturnVoyage{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+ #wbSoundToggle{bottom:calc(132px + env(safe-area-inset-bottom))!important}
 }
 @media(prefers-reduced-motion:reduce){
  #scrollInner,.scrollPaper,.scrollRoll{animation-duration:.01s!important;animation-delay:0s!important}
@@ -115,11 +118,18 @@ h1{margin:0;font-size:clamp(21px,4.5vw,32px);color:#5b3a1e;line-height:1;transit
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="app">
-<header><h1 id="title">Crossword</h1><div id="score">Puzzle 1 of 6 · 0 coins</div></header>
-<div id="crewStage" aria-label="Crew and treasure chest"><div id="prizeBadge">+50 coins</div></div>
+<div id="topBar">
+  <div id="clueBar">
+   <button class="navBtn" id="prevClue" aria-label="Previous clue">&#8249;</button>
+   <button id="clueText" aria-label="Current clue. Tap to switch across and down."></button>
+   <button class="navBtn" id="nextClue" aria-label="Next clue">&#8250;</button>
+  </div>
+  <div id="chestStage" aria-label="Treasure chest"></div>
+</div>
 <div id="main">
  <div id="gridWrap">
   <div id="grid" role="grid" aria-label="Crossword grid"></div>
+  <button id="nextBtn">Next puzzle</button>
   <div id="scrollFx" aria-hidden="true"><div id="scrollInner">
    <div class="scrollPaper"><svg viewBox="0 0 400 380" preserveAspectRatio="none">
     <path d="M40 320 C110 250 90 190 160 165 S300 120 340 60" fill="none" stroke="#7a5a2e" stroke-width="5" stroke-dasharray="2 16" stroke-linecap="round" opacity=".75"/>
@@ -132,23 +142,20 @@ h1{margin:0;font-size:clamp(21px,4.5vw,32px);color:#5b3a1e;line-height:1;transit
    <div class="scrollRoll" id="rollL"></div><div class="scrollRoll" id="rollR"></div>
   </div></div>
  </div>
- <div id="side">
-  <div id="clueBar">
-   <button class="navBtn" id="prevClue" aria-label="Previous clue">&#8249;</button>
-   <button id="clueText" aria-label="Current clue. Tap to switch across and down."></button>
-   <button class="navBtn" id="nextClue" aria-label="Next clue">&#8250;</button>
-  </div>
-  <div id="clues"></div>
- </div>
+ <div id="side"><div id="clues"></div></div>
 </div>
-<div id="msg" role="status"></div>
-<button id="nextBtn">Next puzzle</button>
+<div id="crewStage" aria-label="Crew"></div>
 <div id="keyboard" aria-label="Letter keyboard"></div>
 </div>
 <script src="assets/wildberry-sfx.js"></script>
 <script src="assets/transition.js"></script>
 <script src="assets/voyage-bridge.js"></script>
 <script src="assets/crossword-puzzles.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="assets/wildberry-auth.js"></script>
 <script>
 'use strict';
 /* American-style mini crosswords: every white cell is checked by both an
@@ -176,9 +183,20 @@ const PUZZLES=[
 ];
 if(window.WB_CROSSWORD_EXTRA)PUZZLES.push(...window.WB_CROSSWORD_EXTRA);
 const SAVE='wb-crossword-v1';
-let save={idx:0,letters:{},done:{},coins:0};
+let save={idx:0,letters:{},done:{},coins:0,order:null,pos:0,updatedAt:0};
 try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.letters)save=s;}catch(e){}
-let idx=Math.min(save.idx||0,PUZZLES.length-1),dir='across',sel={r:0,c:1},entries=[],numbers={};
+function shuffled(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function ensureOrder(){
+ const all=PUZZLES.map((_,i)=>i);
+ if(!Array.isArray(save.order)||save.order.length!==PUZZLES.length||
+    new Set(save.order).size!==PUZZLES.length||save.order.some(i=>i<0||i>=PUZZLES.length)){
+  const first=Math.min(save.idx||0,PUZZLES.length-1);
+  save.order=[first,...shuffled(all.filter(i=>i!==first))];save.pos=0;
+ }
+ save.pos=Math.max(0,Math.min(save.pos||0,PUZZLES.length-1));
+}
+ensureOrder();
+let idx=save.order[save.pos],dir='across',sel={r:0,c:1},entries=[],numbers={};
 let lastConfused=0,lastPop=null,wordGlowCells=new Set(),revealUntil=0,thinkTimer=0,crewMode='idle';
 const $=id=>document.getElementById(id);
 const sfx=n=>{try{WildberrySFX.play(n)}catch(e){}};
@@ -192,7 +210,9 @@ function crew(state,holdMs){
 }
 function puzzle(){return PUZZLES[idx];}
 function letters(){if(!save.letters[idx])save.letters[idx]={};return save.letters[idx];}
-function persist(){save.idx=idx;try{localStorage.setItem(SAVE,JSON.stringify(save));}catch(e){}}
+function persist(){save.idx=idx;save.updatedAt=Date.now();
+ try{localStorage.setItem(SAVE,JSON.stringify(save));}catch(e){}
+ if(window.WBAuth)WBAuth.saveCrossword(save);}
 function buildEntries(){
  const g=puzzle().grid;entries=[];numbers={};let n=0;
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
@@ -213,8 +233,6 @@ function entryFilled(e){const L=letters();return e.cells.every(p=>L[p.r+','+p.c]
 let lastClueKey='';
 function render(){
  const g=puzzle().grid,L=letters(),cur=current();
- $('title').textContent='Crossword · '+puzzle().title;
- $('score').textContent=(innerWidth<640?(idx+1)+'/'+PUZZLES.length:'Puzzle '+(idx+1)+' of '+PUZZLES.length)+' · '+save.coins+' coins';
  const grid=$('grid');grid.innerHTML='';
  const revealing=Date.now()<revealUntil;
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
@@ -249,7 +267,6 @@ function render(){
   }
  }
  $('nextBtn').classList.toggle('show',!!save.done[idx]);
- $('prizeBadge').classList.toggle('won',!!save.done[idx]);
 }
 function selectCell(r,c,tap){
  if(tap&&sel.r===r&&sel.c===c)dir=dir==='across'?'down':'across';
@@ -298,18 +315,16 @@ function checkDone(){
   if(!L[r+','+c])full=false;
   else if(L[r+','+c]!==g[r][c])correct=false;
  }
- if(!full){$('msg').textContent='';return false;}
+ if(!full)return false;
  if(correct){
   const first=!save.done[idx];
   if(first){save.done[idx]=true;save.coins+=50;persist();}
-  $('msg').textContent='Puzzle complete. The crew cheers.';
   if(first){sfx('solveFanfare');setTimeout(()=>sfx('chestOpen'),350);
    setTimeout(()=>sfx('coinPour'),650);}
   crew('celebrate');
   const f=fx();if(f)f.openChest(first);
   render();return true;
  }
- $('msg').textContent='Some letters need another look.';
  if(Date.now()-lastConfused>2600){lastConfused=Date.now();
   sfx('confused');crew('confused',2600);}
  render();return false;
@@ -339,7 +354,7 @@ function hideScroll(gen){
 $('scrollFx').addEventListener('click',hideScroll);
 function newPuzzle(i){
  idx=i;dir='across';buildEntries();
- sel={...entries[0].cells[0]};$('msg').textContent='';lastClueKey='';
+ sel={...entries[0].cells[0]};lastClueKey='';
  persist();render();
  const f=fx();if(f)f.closeChest();
  crew('thinking');showScroll();
@@ -347,13 +362,20 @@ function newPuzzle(i){
 $('prevClue').onclick=()=>stepClue(-1);
 $('nextClue').onclick=()=>stepClue(1);
 $('clueText').onclick=()=>{dir=dir==='across'?'down':'across';crew('thinking');render();};
-$('nextBtn').onclick=()=>newPuzzle((idx+1)%PUZZLES.length);
+$('nextBtn').onclick=()=>{
+ if(save.pos>=PUZZLES.length-1){
+  const last=idx;let order=shuffled(PUZZLES.map((_,i)=>i));
+  if(order[0]===last&&order.length>1)[order[0],order[1]]=[order[1],order[0]];
+  save.order=order;save.pos=0;
+ }else save.pos++;
+ newPuzzle(save.order[save.pos]);
+};
 const ROWS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
 const kb=$('keyboard'),keyEls={};
 ROWS.forEach((row,ri)=>{
- const div=document.createElement('div');div.className='krow';
+ const div=document.createElement('div');div.className='krow'+(ri===1?' offset':'');
  if(ri===2){
-  const cluesBtn=document.createElement('button');cluesBtn.className='key wide';cluesBtn.textContent='Clues';
+  const cluesBtn=document.createElement('button');cluesBtn.className='key wide';cluesBtn.setAttribute('aria-label','Clues');cluesBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg>';
   cluesBtn.onclick=()=>$('clues').classList.toggle('open');div.appendChild(cluesBtn);
  }
  for(const ch of row){
@@ -362,7 +384,7 @@ ROWS.forEach((row,ri)=>{
   b.onclick=()=>typeLetter(ch);div.appendChild(b);keyEls[ch]=b;
  }
  if(ri===2){
-  const del=document.createElement('button');del.className='key wide';del.textContent='Delete';
+  const del=document.createElement('button');del.className='key wide';del.setAttribute('aria-label','Delete');del.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="m12 9 6 6M18 9l-6 6"/></svg>';
   del.setAttribute('data-no-sfx','');del.onclick=backspace;div.appendChild(del);
  }
  kb.appendChild(div);
@@ -387,10 +409,20 @@ addEventListener('keydown',e=>{
 buildEntries();
 sel={...entries[0].cells[0]};
 render();
-if(save.done[idx]){$('msg').textContent='Puzzle complete. The crew cheers.';crewMode='celebrate';}
+if(save.done[idx])crewMode='celebrate';
 setTimeout(showScroll,450);
+if(window.WBAuth)WBAuth.init({onUser:async user=>{
+ if(!user)return;
+ const cloud=await WBAuth.loadCrossword();
+ if(cloud&&cloud.letters&&(cloud.updatedAt||0)>=(save.updatedAt||0)){
+  save=Object.assign({letters:{},done:{},coins:0},cloud);ensureOrder();
+  idx=save.order[save.pos];buildEntries();sel={...entries[0].cells[0]};lastClueKey='';
+  crewMode=save.done[idx]?'celebrate':'idle';render();
+  const f=fx();if(f){if(save.done[idx])f.openChest(false);else f.closeChest();}
+ }else persist();
+}});
 window.__crossword={get idx(){return idx},get dir(){return dir},get sel(){return sel},
- get crewMode(){return crewMode},get done(){return !!save.done[idx]},
+ get crewMode(){return crewMode},get done(){return !!save.done[idx]},get order(){return save.order.slice()},get pos(){return save.pos},get save(){return save},
  entries:()=>entries,PUZZLES,typeLetter,selectCell,stepClue,showScroll,
  setPuzzle(i){newPuzzle(i);}};
 </script>
@@ -402,18 +434,24 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 /* Crew stage: real Mom / Son / Bonus Daughter GLBs with Mixamo clips,
    plus the locked prize chest that rattles and bursts open on a solve. */
 const stage=document.getElementById('crewStage');
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
-renderer.localClippingEnabled=true;
-stage.appendChild(renderer.domElement);
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(34,2,.1,60);
-scene.add(new THREE.HemisphereLight(0xfff6e0,0x7fb3c8,1.15));
-const sun=new THREE.DirectionalLight(0xffe8c0,2.0);sun.position.set(3,5,4);scene.add(sun);
-const fill=new THREE.DirectionalLight(0xbfe3ee,.55);fill.position.set(-4,2,3);scene.add(fill);
+const chestStage=document.getElementById('chestStage');
+function makeStage(el){
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.12;
+ renderer.localClippingEnabled=true;
+ el.appendChild(renderer.domElement);
+ const scene=new THREE.Scene();
+ const camera=new THREE.PerspectiveCamera(34,2,.1,60);
+ scene.add(new THREE.HemisphereLight(0xfff6e0,0x7fb3c8,1.15));
+ const sun=new THREE.DirectionalLight(0xffe8c0,2.0);sun.position.set(3,5,4);scene.add(sun);
+ const fill=new THREE.DirectionalLight(0xbfe3ee,.55);fill.position.set(-4,2,3);scene.add(fill);
+ return {el,renderer,scene,camera};
+}
+const crewView=makeStage(stage),chestView=makeStage(chestStage);
+const renderer=crewView.renderer,scene=crewView.scene,camera=crewView.camera;
 /* deck the crew stands on */
 const deck=new THREE.Mesh(new THREE.BoxGeometry(5.6,.14,1.9),
  new THREE.MeshStandardMaterial({color:0xb07f52,roughness:.9}));
@@ -423,6 +461,9 @@ for(let i=-13;i<=13;i++){
   new THREE.MeshStandardMaterial({color:0x8f653f,roughness:.95}));
  seam.position.set(i*.27,.006,0);scene.add(seam);
 }
+const chestDeck=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,1.5),
+ new THREE.MeshStandardMaterial({color:0xb07f52,roughness:.9}));
+chestDeck.position.y=-.06;chestView.scene.add(chestDeck);
 const draco=new DRACOLoader();
 draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 const loader=new GLTFLoader();loader.setDRACOLoader(draco);
@@ -636,10 +677,10 @@ async function setState(name){
  }
 }
 /* ---- prize chest: real treasure_chest model, lid split by clipping ---- */
-const chestGroup=new THREE.Group();scene.add(chestGroup);
+const chestGroup=new THREE.Group();chestView.scene.add(chestGroup);
 let chestLid=null,chestBase=null,lidPlane=null,basePlane=null,goldMound=null,glow=null;
 let chestSplitLocal=.4,chestOpenAmt=0,chestTarget=0,rattleUntil=0,nextRattle=performance.now()+3500;
-const chestHome=new THREE.Vector3(1.72,0,.18);
+const chestHome=new THREE.Vector3(0,0,0);
 async function buildChest(){
  const gltf=await loader.loadAsync('./assets/library/items/treasure_chest.glb');
  const proto=gltf.scene;forceOpaque(proto);
@@ -690,7 +731,7 @@ const gemMesh=new THREE.InstancedMesh(
  new THREE.MeshStandardMaterial({roughness:.2,metalness:.1,emissiveIntensity:.35}),MAXP);
 coinMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 gemMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-scene.add(coinMesh,gemMesh);
+chestView.scene.add(coinMesh,gemMesh);
 const parts=[];const dummy=new THREE.Object3D();const tmpColor=new THREE.Color();
 const GEM_COLORS=[0xe23b5e,0x2ec4a6,0x4d7ee8,0x9b5de5,0xf4b942];
 function pour(count=90){
@@ -735,36 +776,37 @@ function layout(){
  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h);
  const aspect=w/h;camera.aspect=aspect;
- const wide=aspect>1.55;
- const spread=wide?Math.min(2.0,Math.max(1,aspect/2.6)):1;
- const pos=wide?
-  {mom:[-1.78*spread,0,-.12],son:[-.62*spread,0,.22],bd:[.54*spread,0,-.12],chest:[1.72*spread,0,.18]}:
-  {mom:[-.62,0,-.42],son:[0,0,.42],bd:[.62,0,-.42],chest:[.78,0,.52]};
+ const tall=aspect<1.2;
+ const spread=tall?1:Math.min(2.1,Math.max(1,aspect/3.4));
+ const pos=tall?
+  {mom:[-.62,0,-.42],son:[0,0,.42],bd:[.62,0,-.42]}:
+  {mom:[-1.28*spread,0,-.1],son:[0,0,.24],bd:[1.28*spread,0,-.1]};
  for(const id of['mom','son','bd'])
   if(actors[id])actors[id].wrap.position.set(...pos[id]);
- chestHome.set(...pos.chest);
- if(!chestGroup.userData.rattling)chestGroup.position.copy(chestHome);
- deck.scale.x=wide?spread:.52;deck.position.z=wide?0:.05;
- const fitW=wide?4.9*spread:2.6,fitH=1.98;
+ deck.scale.x=tall?.52:spread;deck.position.z=tall?.05:0;
+ const fitW=tall?2.6:3.9*spread,fitH=1.98;
  const vFov=THREE.MathUtils.degToRad(camera.fov);
- const distH=(fitH/2)/Math.tan(vFov/2);
- const distW=(fitW/2)/(Math.tan(vFov/2)*aspect);
- const dist=Math.max(distH,distW)*1.04;
- camera.position.set(0,1.02,dist);
- camera.lookAt(0,.84,0);
- camera.updateProjectionMatrix();
+ const dist=Math.max((fitH/2)/Math.tan(vFov/2),(fitW/2)/(Math.tan(vFov/2)*aspect))*1.04;
+ camera.position.set(0,1.02,dist);camera.lookAt(0,.84,0);camera.updateProjectionMatrix();
+ const cw=chestStage.clientWidth,ch=chestStage.clientHeight;
+ if(cw&&ch){
+  chestView.renderer.setSize(cw,ch);
+  const ca=cw/ch;chestView.camera.aspect=ca;
+  const cd=Math.max((1.05/2)/Math.tan(vFov/2),(1.35/2)/(Math.tan(vFov/2)*ca))*1.08;
+  chestView.camera.position.set(0,.62,cd);chestView.camera.lookAt(0,.34,0);
+  chestView.camera.updateProjectionMatrix();
+  if(!chestGroup.userData.rattling)chestGroup.position.copy(chestHome);
+ }
 }
 addEventListener('resize',layout);
 /* tap the chest: rattle it (locked) or spill a few more coins (open) */
-renderer.domElement.addEventListener('pointerdown',e=>{
- const r=renderer.domElement.getBoundingClientRect();
- const v=new THREE.Vector3(chestGroup.position.x,.4,chestGroup.position.z).project(camera);
+chestView.renderer.domElement.addEventListener('pointerdown',e=>{
+ const r=chestView.renderer.domElement.getBoundingClientRect();
+ const v=new THREE.Vector3(chestGroup.position.x,.4,chestGroup.position.z).project(chestView.camera);
  const cx=(v.x*.5+.5)*r.width,cy=(-v.y*.5+.5)*r.height;
  if(Math.hypot(e.clientX-r.left-cx,e.clientY-r.top-cy)<Math.max(52,r.height*.42)){
   if(chestTarget>0){pour(26);try{WildberrySFX.play('coinPour')}catch(err){}}
-  else{rattleChest(true);
-   const msg=document.getElementById('msg');
-   if(msg&&!msg.textContent)msg.textContent='Solve the puzzle to open the chest.';}
+  else rattleChest(true);
  }
 });
 function rattleChest(withSound){
@@ -816,6 +858,7 @@ function tick(){
  }
  updateParts(dt,now);
  renderer.render(scene,camera);
+ chestView.renderer.render(chestView.scene,chestView.camera);
 }
 (async()=>{
  try{
