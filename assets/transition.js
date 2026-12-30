@@ -9,7 +9,6 @@
 var ART={
   cannon:{title:'Bubble Cannon',img:'assets/hub/card-cannon-v1.webp'},
   runner:{title:'Boardwalk Runner',img:'assets/hub/card-runner-v1.webp'},
-  sword:{title:'Pirate Sword Play',img:'assets/hub/card-sword-v1.webp'},
   crossword:{title:'Crossword',img:'assets/hub/card-crossword-v1.svg'},
   minigames:{title:'Casual Minigames',img:'assets/hub/card-minigames-v1.webp'},
   freeroam:{title:'Free Roam',img:'assets/hub/card-freeroam-v1.webp'},
@@ -99,7 +98,7 @@ function arrive(){
 function wireHub(){
   document.querySelectorAll('a[href]').forEach(function(a){
     var href=a.getAttribute('href')||'';
-    var m=href.match(/^(cannon|runner|sword|crossword|freeroam|minigames)\.html(\?.*)?$/);
+    var m=href.match(/^(cannon|runner|crossword|freeroam|minigames)\.html(\?.*)?$/);
     if(!m)return;
     a.addEventListener('click',function(e){
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return;

@@ -131,8 +131,7 @@
 <nav id="bottomBar" aria-label="Voyage">
   <button id="cannonBtn" class="primary">Cannon</button>
   <button id="runnerBtn" class="primary">Runner</button>
-  <button id="swordBtn" class="primary">Sword</button>
-  <button id="gamesBtn" class="primary">Games</button>
+  <button id="crosswordBtn" class="primary">Crossword</button>
   <span class="barsep"></span>
   <button id="weatherBtn">Clear</button>
   <button id="soundToggle">Sound on</button>
@@ -945,7 +944,7 @@ const DECK_CLEARED = true; // Kyle Dec 24: everything that was on the boat remov
 const FLOAT_Y = 1.7;      // Kyle Dec 24: islands down, base just above the water, slight float
 
 const islandObjs = [];
-// Kyle Dec 24: Cannon/Runner/Sword in the bottom bar; tap islands to sail.
+// Kyle Dec 29: Cannon/Runner/Crossword in the bottom bar; tap islands to sail.
 let boat, crew = {}, npcs = [], pirateShip = null;
 let creatures = null, updateCreatures = null;
 let hulls = {}, currentHull = 'default';
@@ -1923,10 +1922,10 @@ const ISLAND_GAMES={
  bigleaf:{game:null,label:'',line:'Shade and shells under the big leaves.'},
  gemshine:{game:'cannon',label:'Bubble Cannon',line:'Edward strung a bubble barricade over the gems. Clear it!'},
  snowcap:{game:null,label:'',line:'Cocoa first.'},
- skullbone:{game:'sword',label:'Pirate Sword Play',line:'A friendly pirate is practicing patterns on the beach.'},
+ skullbone:{game:'crossword',label:'Crossword',line:'A treasure-map scroll is waiting on the beach.'},
  lava:{game:'cannon',label:'Bubble Cannon',line:'Bubbles over the lava lump. Mom aims, Bonus Daughter fires, Son loads.'}};
 const ALL_GAMES=[['cannon','Bubble Cannon'],['runner','Boardwalk Runner'],
- ['sword','Pirate Sword Play'],['minigames','Casual Minigames']];
+ ['crossword','Crossword']];
 function launchGame(game,tab,title){
   if(!state||!ALL_GAMES.some(g=>g[0]===game))return;
   save();
@@ -2011,8 +2010,7 @@ function startGame(){
   paint();setTimeout(paint,600);})();
 $('cannonBtn').onclick=()=>launchGame('cannon',null,'Bubble Cannon');
 $('runnerBtn').onclick=()=>launchGame('runner',null,'Boardwalk Runner');
-$('swordBtn').onclick=()=>launchGame('sword',null,'Pirate Sword Play');
-$('gamesBtn').onclick=()=>launchGame('minigames',null,'Casual Minigames');
+$('crosswordBtn').onclick=()=>launchGame('crossword',null,'Crossword');
 addEventListener('wb:arrive',e=>{if(!state)return;state.island=e.detail.island;
   act('Crew'+' sailed to '+NAMES[state.island]);save();});
 $('weatherBtn').onclick=()=>{if(!state)return;migrate(state);
