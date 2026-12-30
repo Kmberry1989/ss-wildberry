@@ -3,7 +3,7 @@
    This public Firebase web client config is built in. No manual pasting is needed.
 */
 window.WILDBERRY_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAk3-HgtqvvuRX7MWQr0yDeuKUO_pfpwh38",
+  apiKey: "AIzaSyDiWVf9zFWMdYgv6PNtXE_Zww3mxJhcgkM",
   authDomain: "partsnap-vuw6m.firebaseapp.com",
   databaseURL: "https://partsnap-vuw6m-default-rtdb.firebaseio.com",
   projectId: "partsnap-vuw6m",
