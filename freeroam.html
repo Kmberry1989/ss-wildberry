@@ -26,6 +26,7 @@
     pointer-events: none; display: none; }
   #weapons { right: 10px; top: calc(10px + env(safe-area-inset-top));
     display: flex; gap: 14px; padding: 8px 12px; }
+  #objective { top: calc(58px + env(safe-area-inset-top)); left: 10px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; pointer-events: none; }
   #controls { bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
     padding: 7px 14px; font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; }
   #joy { position: fixed; z-index: 10; left: 18px; bottom: calc(26px + env(safe-area-inset-bottom));
@@ -44,6 +45,7 @@
     #chars { gap: 10px; }
     #weapons { top: calc(56px + env(safe-area-inset-top)); gap: 10px; }
     #duel { top: calc(100px + env(safe-area-inset-top)); font-size: 11.5px; }
+    #objective { top: calc(104px + env(safe-area-inset-top)); max-width: 72vw; font-size: 11.5px; }
     #controls { font-size: 11px; max-width: 50vw; white-space: normal; text-align: center; left: auto; right: 10px; transform: none; }
   }
 
@@ -74,12 +76,13 @@
     <span class="tab" data-char="rochelle">Bonus Daughter</span>
   </div>
 </div>
-<div id="duel" class="chip"></div>
+<div id="duel" class="chip" data-build="tap-combat-v1"></div>
+<div id="objective" class="chip">Tap Pirate or Edward to fight &middot; tap ground to go</div>
 <div id="weapons" class="chip">
   <span class="tab" data-weapon="rapier">Rapier</span>
   <span class="tab" data-weapon="fencing">Fencing</span>
 </div>
-<div id="controls" class="chip">Stick move &middot; tap attack, tap again to combo &middot; hold block &middot; swipe up jump &middot; swipe down roll &middot; drag camera &middot; long-press name emote</div>
+<div id="controls" class="chip">Tap enemy to attack &middot; tap ground to go &middot; stick / keys move &middot; drag camera &middot; swipe up jump, down roll</div>
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="fade"></div>
 <div id="select" style="display:none"><h1>Who is playing?</h1><div class="cards"><div class="card" data-select="vickie" tabindex="0" role="button" aria-label="Play as Mom"><img src="assets/hub/select-mom-v1.webp" alt="Mom"><div class="nm">Mom</div></div><div class="card" data-select="kyle" tabindex="0" role="button" aria-label="Play as Son"><img src="assets/hub/select-son-v1.webp" alt="Son"><div class="nm">Son</div></div><div class="card" data-select="rochelle" tabindex="0" role="button" aria-label="Play as Bonus Daughter"><img src="assets/hub/select-bonus-v1.webp" alt="Bonus Daughter"><div class="nm">Bonus Daughter</div></div></div></div>
@@ -395,6 +398,9 @@ async function loadClips() {
     } catch (e) { names = []; }
   }
   for (const [id, path] of Object.entries(CLIP_ALIAS)) if (!names.includes(id)) names.push(id);
+  // Manifest lists library clips by basename, so the combo's library/... names
+  // were filtered out and attack() found no clip at all (Kyle: attacks don't work).
+  for (const n of CONTRACT_CLIPS) if (n.startsWith('library/') && !names.includes(n)) names.push(n);
   const jobs = names.map(async name => {
     try {
       const g = await loader.loadAsync('./assets/animations/' + (CLIP_ALIAS[name] || name) + '.glb');
@@ -947,6 +953,7 @@ const P = {
   hp: 3, skeleton: false, iframes: 0, attackHitT: -1, seq: null, seqT: 0,
   knock: new THREE.Vector3(), lockTarget: null, moveClip: null,
   comboStep: 0, comboBuffered: false, comboWindowT: 0, comboClip: null,
+  dest: null, targetDuel: null, queuedAttacks: 0, coins: 0, defeated: 0, attacksStarted: 0, hitsLanded: 0,
 };
 const cam = { yaw: 0.35, pitch: 0.34, dist: 8.5, target: new THREE.Vector3(), override: null };
 const keys = new Set();
@@ -996,13 +1003,21 @@ function playEmote(name) {
   P.lock = Math.min(player.duration(key) || 1.6, 4.5);
   P.lockKind = 'emote';
 }
-function attack() {
-  if (!player || P.mode !== 'ground' || P.seq) return;
-  if (P.lockKind === 'attack') { P.comboBuffered = true; return; }  // input buffer
-  if (['hit','knockdown','getup','blockImpact'].includes(P.lockKind)) return;
+function attack(target = null) {
+  if (!player || P.mode !== 'ground' || P.seq) return false;
+  if (target) { P.targetDuel = target; P.dest = null; }
+  const chosen = P.targetDuel && !P.targetDuel.seq ? P.targetDuel : nearestDuel(7);
+  if (chosen && duelDist(chosen) > 2.15) {
+    P.targetDuel = chosen;
+    P.queuedAttacks = Math.min(P.queuedAttacks + 1, 4);
+    chosen.mode = 'engage'; updateObjective();
+    return true;
+  }
+  if (P.lockKind === 'attack') { P.comboBuffered = true; return true; }
+  if (['hit','knockdown','getup','blockImpact'].includes(P.lockKind)) return false;
   const step = P.comboWindowT > 0 ? Math.min(P.comboStep, 3) : 0;
   const finisher = step === 3;
-  const tgt = nearestDuel(4.6);
+  const tgt = chosen || nearestDuel(4.6);
   if (tgt) {
     P.heading = Math.atan2(tgt.ch.wrap.position.x - P.pos.x,
                            tgt.ch.wrap.position.z - P.pos.z);
@@ -1017,7 +1032,7 @@ function attack() {
   }
   if (!P.sword) setSword(true);
   const name = comboClipFor(step, player);
-  if (!name) return;
+  if (!name) return false;
   player.playNamed(name, { loop: false, fade: 0.08, restart: true, timeScale: finisher ? 1.05 : 1.18 });
   const dur = player.actions[name].getClip().duration / (finisher ? 1.05 : 1.18);
   P.lock = Math.min(Math.max(dur * 0.8, 0.34), finisher ? 1.5 : 1.05);
@@ -1032,7 +1047,9 @@ function attack() {
     spawnRing(pos, 0xffd76a, 1.7);
   }
   if (window.WildberrySFX) WildberrySFX.play('swordSwing');
+  P.attacksStarted++;
   P.attackHitT = finisher ? 0.34 : 0.24;
+  return true;
 }
 function jump() {
   if (!player || !P.grounded || P.mode !== 'ground') return;
@@ -1121,6 +1138,41 @@ function updateFx(dt) {
       f.ring.material.opacity = Math.max(0, 0.95 - f.t * 2.6);
       if (f.t > 0.4) { scene.remove(f.ring); fxRings.splice(i, 1); }
     }
+  }
+}
+const lootCoins = [];
+let tapMarker = null;
+function updateObjective() {
+  const el = document.getElementById('objective');
+  if (!el) return;
+  const t = P.targetDuel;
+  el.textContent = 'Coins ' + P.coins + ' · Defeated ' + P.defeated +
+    (t ? ' · ' + t.name + ' ' + Math.max(t.hp,0) + '/3' : ' · Tap Pirate or Edward to fight');
+}
+function spawnLoot(pos) {
+  for (let i=0;i<5;i++) {
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.06,20),
+      new THREE.MeshStandardMaterial({color:0xffc93c,metalness:.65,roughness:.25,emissive:0x664400}));
+    const a=i/5*Math.PI*2;
+    coin.position.set(pos.x+Math.cos(a)*.8, PLATEAU_Y+.35, pos.z+Math.sin(a)*.8);
+    coin.rotation.x=Math.PI/2; scene.add(coin); lootCoins.push(coin);
+  }
+}
+function updateLoot(dt) {
+  for (let i=lootCoins.length-1;i>=0;i--) {
+    const coin=lootCoins[i]; coin.rotation.z += dt*4;
+    coin.position.y = PLATEAU_Y+.35+Math.sin(elapsed*4+i)*.08;
+    if (Math.hypot(coin.position.x-P.pos.x,coin.position.z-P.pos.z)<1.05) {
+      scene.remove(coin); lootCoins.splice(i,1); P.coins += 5; updateObjective();
+      spawnRing(P.pos.clone().add(new THREE.Vector3(0,1,0)),0xffd76a,.8);
+      if (window.WildberrySFX) WildberrySFX.play('coin');
+    }
+  }
+  if (tapMarker) {
+    tapMarker.material.opacity = .65+.3*Math.sin(elapsed*7);
+    const dest = P.targetDuel ? P.targetDuel.ch.wrap.position : P.dest;
+    if (dest) { tapMarker.visible=true; tapMarker.position.set(dest.x,PLATEAU_Y+.06,dest.z); }
+    else tapMarker.visible=false;
   }
 }
 function makeDuel(name, normalCh, skeletonCh, home, kind) {
@@ -1241,6 +1293,9 @@ function updatePlayerSeq(dt) {
   updateDuelHud();
 }
 function startDuelKnockdown(d) {
+  P.defeated += 1; spawnLoot(d.ch.wrap.position.clone());
+  if (P.targetDuel === d) { P.targetDuel = null; P.queuedAttacks = 0; }
+  updateObjective();
   d.seq = 'knockdown'; d.mode = 'knockdown';
   const played = d.ch.play('knockdown', { loop: false, fade: 0.1, restart: true });
   d.timer = played ? Math.min(Math.max(d.ch.duration('knockdown') || 1, 0.7), 2.2) : 1;
@@ -1256,7 +1311,7 @@ function npcHit(d) {
   let dd = toPlayer - d.heading;
   while (dd > Math.PI) dd -= Math.PI * 2;
   while (dd < -Math.PI) dd += Math.PI * 2;
-  if (Math.abs(dd) < 1.2 && Math.random() < 0.3) {
+  if (d !== P.targetDuel && Math.abs(dd) < 1.2 && Math.random() < 0.3) {
     d.ch.play('blockImpact', { loop: false, fade: 0.06, restart: true });
     d.mode = 'block'; d.timer = 0.55;
     const mid = p.clone().add(P.pos).multiplyScalar(0.5); mid.y = PLATEAU_Y + 1.25;
@@ -1284,14 +1339,16 @@ function npcHit(d) {
   return true;
 }
 function resolvePlayerAttack() {
-  const d = nearestDuel(3.3);
+  const d = (P.targetDuel && duelDist(P.targetDuel)<3.3) ? P.targetDuel : nearestDuel(3.3);
   if (!d) return;
   const p = d.ch.wrap.position;
   const to = Math.atan2(p.x - P.pos.x, p.z - P.pos.z);
   let dd = to - P.heading;
   while (dd > Math.PI) dd -= Math.PI * 2;
   while (dd < -Math.PI) dd += Math.PI * 2;
-  if (Math.abs(dd) < 1.35) npcHit(d);
+  // A tapped target is a commitment: the swing connects if still in reach.
+  // Angle-only misses made tap combat read as attacks not working.
+  if (d === P.targetDuel || Math.abs(dd) < 1.35) { if (npcHit(d)) P.hitsLanded++; }
 }
 const PIRATE_POINTS = [[-8,-1],[-3,-9],[5,-8],[9,1],[3,7],[-5,6]];
 function updateDuel(d, dt) {
@@ -1478,7 +1535,11 @@ function updatePlayer(dt) {
     }
   }
   const locked = P.lock > 0 && P.lockKind !== 'dodge';
-  P.lockTarget = P.sword ? nearestDuel(6.5) : null;  // engage range only; farther, face movement
+  if (input.mag > 0.12) { P.dest = null; P.targetDuel = null; P.queuedAttacks = 0; }
+  if (P.targetDuel && (P.targetDuel.seq || P.targetDuel.mode === 'hidden')) {
+    P.targetDuel = null; P.queuedAttacks = 0;
+  }
+  P.lockTarget = P.targetDuel;
 
   if (P.mode === 'swim') {
     P.swimT -= dt;
@@ -1497,39 +1558,26 @@ function updatePlayer(dt) {
     if (P.lockKind === 'dodge' && P.lock > 0) {
       speed = 7.2;
       P.pos.addScaledVector(P.rollDir, speed * dt);
-    } else if (P.sword && P.mode === 'ground' && !locked && (P.lockTarget || P.blocking)) {
-      // Sword drawn with a duelist in range (or blocking): lock-on facing.
-      // Face the target; W advances, S backpedals, A/D strafe around.
-      // No target: fall through to normal movement and face where you go
-      // (Kyle, Dec 24: players don't face their direction).
-      let wantHeading;
-      if (P.lockTarget) {
-        const tp = P.lockTarget.ch.wrap.position;
-        wantHeading = Math.atan2(tp.x - P.pos.x, tp.z - P.pos.z);
+    } else if (!locked && !P.blocking && (P.dest || P.targetDuel) && input.mag <= 0.12) {
+      const goal = P.targetDuel ? P.targetDuel.ch.wrap.position : P.dest;
+      const dx = goal.x - P.pos.x, dz = goal.z - P.pos.z;
+      const dist = Math.hypot(dx, dz);
+      const stopAt = P.targetDuel ? 1.75 : 0.28;
+      if (dist <= stopAt) {
+        if (P.targetDuel) {
+          P.heading = Math.atan2(dx, dz);
+          if (P.queuedAttacks > 0 && P.lockKind !== 'attack') { P.queuedAttacks--; if (!attack(P.targetDuel)) P.queuedAttacks++; }
+        } else P.dest = null;
       } else {
-        wantHeading = P.heading;
-      }
-      let dh = wantHeading - P.heading;
-      while (dh > Math.PI) dh -= Math.PI * 2;
-      while (dh < -Math.PI) dh += Math.PI * 2;
-      P.heading += dh * Math.min(dt * (P.lockTarget ? 7 : 4.5), 1);
-      if (moving) {
-        const fwdH = new THREE.Vector3(Math.sin(P.heading), 0, Math.cos(P.heading));
-        const rightH = new THREE.Vector3(-Math.cos(P.heading), 0, Math.sin(P.heading));
-        const fSpeed = input.y > 0 ? (running ? 6.4 : 3.4) : 2.3;
-        const sSpeed = running ? 4.6 : 2.7;
-        const vel = fwdH.multiplyScalar(input.y * fSpeed)
-          .add(rightH.multiplyScalar(input.x * sSpeed));
-        if (P.blocking) vel.multiplyScalar(0.45);
-        speed = vel.length();
-        P.pos.addScaledVector(vel, dt);
-        if (P.lockKind === 'emote') { P.lock = 0; P.lockKind = null; }
-        if (P.blocking) P.moveClip = 'swordBlock';
-        else if (Math.abs(input.y) >= Math.abs(input.x))
-          P.moveClip = input.y > 0 ? (running ? 'swordRun' : 'swordWalk') : 'backpedal';
-        else P.moveClip = input.x < 0 ? 'swordStrafeLeft' : 'swordStrafeRight';
-      } else if (Math.abs(dh) > 0.45 && !P.blocking) {
-        P.moveClip = dh > 0 ? 'turnLeft' : 'turnRight';
+        const move = new THREE.Vector3(dx/dist, 0, dz/dist);
+        speed = P.targetDuel ? 4.6 : 3.6;
+        P.pos.addScaledVector(move, Math.min(speed*dt, dist-stopAt));
+        const want = Math.atan2(move.x, move.z);
+        let d = want - P.heading;
+        while (d > Math.PI) d -= Math.PI*2;
+        while (d < -Math.PI) d += Math.PI*2;
+        P.heading += d * Math.min(dt*10,1);
+        P.moveClip = P.skeleton ? 'skeletonWalk' : P.sword ? 'swordRun' : 'run';
       }
     } else if (moving && !P.blocking) {
       const fwd = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
@@ -1723,6 +1771,39 @@ addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 
 const canvas = renderer.domElement;
+const tapRay = new THREE.Raycaster();
+function tapWorld(clientX, clientY) {
+  if (!player || P.mode !== 'ground') return false;
+  tapRay.setFromCamera(new THREE.Vector2(
+    (clientX/innerWidth)*2-1, -(clientY/innerHeight)*2+1), camera);
+  // Generous enemy tap: nearest duel whose screen-space body is near the tap,
+  // falling back to exact mesh raycast. Small phone targets must still work.
+  let best=null, bestPx=110;
+  for (const d of duels) {
+    if (d.seq || d.mode==='hidden' || !d.ch.wrap.visible) continue;
+    const v=d.ch.wrap.position.clone(); v.y+=1.05; v.project(camera);
+    if (v.z>1) continue;
+    const px=Math.hypot((v.x*.5+.5)*innerWidth-clientX,(-v.y*.5+.5)*innerHeight-clientY);
+    if (px<bestPx) {bestPx=px;best=d;}
+  }
+  if (!best) {
+    const hits=tapRay.intersectObjects(duels.filter(d=>!d.seq&&d.mode!=='hidden').map(d=>d.ch.wrap),true);
+    if (hits.length) best=duels.find(d=>{let o=hits[0].object;while(o){if(o===d.ch.wrap)return true;o=o.parent;}return false;});
+  }
+  if (best) {
+    P.dest=null; P.targetDuel=best; setSword(true);
+    spawnRing(best.ch.wrap.position.clone().add(new THREE.Vector3(0,1.2,0)),0xffd76a,1.1);
+    attack(best); updateObjective(); return true;
+  }
+  const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-PLATEAU_Y);
+  const hit=new THREE.Vector3();
+  if (!tapRay.ray.intersectPlane(plane,hit)) return false;
+  const r=Math.hypot(hit.x,hit.z);
+  if (r>PLATEAU_R-1) {hit.x*=(PLATEAU_R-1)/r;hit.z*=(PLATEAU_R-1)/r;}
+  hit.y=PLATEAU_Y; P.targetDuel=null; P.queuedAttacks=0; P.dest=hit;
+  spawnRing(hit.clone().add(new THREE.Vector3(0,.25,0)),0x9fe8ff,.8);
+  updateObjective(); return true;
+}
 const gestures = new Map();
 canvas.addEventListener('pointerdown', e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1731,16 +1812,8 @@ canvas.addEventListener('pointerdown', e => {
   const g = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY,
     moved: 0, t: performance.now(), button: e.button, mode: 'pending', holdT: 0 };
   gestures.set(e.pointerId, g);
-  if (e.button === 0) {
-    g.holdT = setTimeout(() => {
-      if (g.mode === 'pending' && g.moved < 12) {
-        g.mode = 'block';
-        touchBlock = true;
-        if (!P.sword) setSword(true);
-        P.blocking = true;
-      }
-    }, 280);
-  }
+  // No hold-to-block on the main tap: it swallowed ordinary taps (Kyle Dec 28).
+  // Block stays on K / right mouse; a tap always means go or attack.
 });
 canvas.addEventListener('pointermove', e => {
   const g = gestures.get(e.pointerId);
@@ -1756,7 +1829,7 @@ canvas.addEventListener('pointermove', e => {
     if (totalDy < 0) jump(); else dodge();
     return;
   }
-  if (g.mode === 'pending' && g.moved > 12) {
+  if (g.mode === 'pending' && g.moved > 28) {
     g.mode = 'orbit';
     clearTimeout(g.holdT);
   }
@@ -1773,7 +1846,7 @@ function endGesture(e) {
   clearTimeout(g.holdT);
   if (g.mode === 'block') { touchBlock = false; P.blocking = false; }
   else if (g.mode === 'pending' && g.button === 0 &&
-           performance.now() - g.t < 300 && g.moved < 12) attack();
+           performance.now() - g.t < 650 && g.moved < 28) tapWorld(e.clientX, e.clientY);
   gestures.delete(e.pointerId);
 }
 canvas.addEventListener('pointerup', endGesture);
@@ -1845,7 +1918,7 @@ resize();
 // ---------- debug hooks (automation / screenshots) ----------
 window.__fr = {
   ready: false,
-  setChar, playEmote, attack, jump, roll, dodge,
+  setChar, playEmote, attack, tapWorld, jump, roll, dodge,
   combat: {
     engage(name) {
       const d = duels.find(x => x.name.toLowerCase() === String(name || 'pirate').toLowerCase());
@@ -1941,7 +2014,7 @@ window.__fr = {
       heading: +P.heading.toFixed(2), mode: P.mode, grounded: P.grounded,
       clip: player ? player.currentName : null, sword: P.sword, weapon: P.weapon, weaponsLive: !!window.__frWeaponsLive,
       blocking: P.blocking, lock: P.lockKind, speed: +P.speedNow.toFixed(2),
-      touchBlock, comboStep: P.comboStep, comboClip: P.comboClip, combo: COMBO, comboBuffered: P.comboBuffered,
+      touchBlock, build:'tap-combat-v1', dest:P.dest?P.dest.toArray():null, target:P.targetDuel?P.targetDuel.name:null, queuedAttacks:P.queuedAttacks, attacksStarted:P.attacksStarted, hitsLanded:P.hitsLanded, coins:P.coins, defeated:P.defeated, loot:lootCoins.length, comboStep: P.comboStep, comboClip: P.comboClip, combo: COMBO, comboBuffered: P.comboBuffered,
       walkOrder: [...WALK_ORDER], runOrder: [...RUN_ORDER], pirateWalk: PIRATE_WALK, skeletonWalk: SKELETON_WALK, skeletonWalkOrder: [...SKELETON_WALK_ORDER], crewWalk: CREW_WALK, crewRun: CREW_RUN,
       clipsLoaded: Object.keys(clipLib).length,
       actions: player ? Object.keys(player.actions) : [],
@@ -1976,6 +2049,7 @@ function animate() {
   water.position.y = Math.sin(elapsed * 0.5) * 0.05;
   updatePlayer(dt);
   updateNPCs(dt);
+  updateLoot(dt);
   updateFx(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
@@ -1993,6 +2067,10 @@ build().then(() => {
   cam.target.copy(P.pos); cam.target.y += 1.55;
   camera.position.set(P.pos.x + 3.4, P.pos.y + 3.2, P.pos.z + 8.2);
   camera.lookAt(cam.target);
+  tapMarker = new THREE.Mesh(new THREE.RingGeometry(.55,.72,32),
+    new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:.9,side:THREE.DoubleSide}));
+  tapMarker.rotation.x=-Math.PI/2; tapMarker.visible=false; scene.add(tapMarker);
+  updateObjective();
   document.getElementById('loading').remove();document.getElementById('select').style.display='flex';
   window.__fr.ready = true;
   animate();
