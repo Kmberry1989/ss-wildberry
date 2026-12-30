@@ -9,7 +9,7 @@
 var ART={
   cannon:{title:'Bubble Cannon',img:'assets/hub/card-cannon-v1.webp'},
   runner:{title:'Boardwalk Runner',img:'assets/hub/card-runner-v1.webp'},
-  crossword:{title:'Crossword',img:'assets/hub/card-crossword-v1.svg'},
+  crossword:{title:'Crossword',img:'assets/hub/card-crossword-v2.webp'},
   minigames:{title:'Casual Minigames',img:'assets/hub/card-minigames-v1.webp'},
   freeroam:{title:'Free Roam',img:'assets/hub/card-freeroam-v1.webp'},
   voyage:{title:'S.S. Wildberry',img:'assets/hub/play-v2.webp'}

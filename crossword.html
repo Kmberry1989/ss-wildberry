@@ -29,32 +29,34 @@ button{font-family:inherit;cursor:pointer}
 @keyframes cellPop{0%{transform:scale(.82)}55%{transform:scale(1.13)}100%{transform:scale(1)}}
 @keyframes wordGlow{0%,100%{background:#ffe9a8}40%{background:#ffd24d;box-shadow:inset 0 0 0 3px #b7791f}}
 @keyframes cellIn{from{opacity:0;transform:scale(.6) rotate(-4deg)}to{opacity:1;transform:scale(1)}}
-/* treasure-map scroll that arrives and unravels over the grid */
-#scrollFx{position:absolute;inset:-14px;z-index:15;display:none;place-items:center;pointer-events:auto}
+/* treasure-map scroll that arrives rolled, then unrolls over the grid */
+#scrollFx{position:absolute;inset:-8px;z-index:15;display:none;place-items:center;pointer-events:auto;perspective:900px}
 #scrollFx.show{display:grid}
-#scrollInner{position:relative;width:104%;height:96%;animation:scrollArrive .55s cubic-bezier(.2,1.5,.35,1) both}
-#scrollFx.leaving #scrollInner{animation:scrollLeave .45s ease-in both}
-.scrollPaper{position:absolute;inset:0;border-radius:10px;overflow:hidden;
- background:
-  radial-gradient(ellipse at 22% 30%,rgba(183,121,31,.20),transparent 55%),
-  radial-gradient(ellipse at 80% 78%,rgba(122,90,46,.22),transparent 50%),
-  linear-gradient(100deg,#e8d3a2,#f6ead0 30%,#efdcae 62%,#e2c78d);
- box-shadow:0 18px 44px rgba(23,50,63,.45),inset 0 0 44px rgba(122,90,46,.45);
- animation:scrollUnroll 1.15s cubic-bezier(.3,.9,.3,1) .5s both}
-.scrollPaper svg{position:absolute;inset:0;width:100%;height:100%}
-.scrollRoll{position:absolute;top:-4%;height:108%;width:34px;border-radius:17px;z-index:2;
- background:linear-gradient(90deg,#8a6428,#d9b96f 32%,#f2e2b6 52%,#c39a4a 78%,#7a5622);
- box-shadow:0 10px 24px rgba(23,50,63,.4),inset 0 0 12px rgba(90,58,30,.55)}
-.scrollRoll::before,.scrollRoll::after{content:"";position:absolute;left:3px;right:3px;height:22px;border-radius:50%;
- background:radial-gradient(ellipse,#f6ead0 30%,#c39a4a 68%,#7a5622)}
-.scrollRoll::before{top:-8px}.scrollRoll::after{bottom:-8px}
-#rollL{animation:rollL 1.15s cubic-bezier(.3,.9,.3,1) .5s both}
-#rollR{animation:rollR 1.15s cubic-bezier(.3,.9,.3,1) .5s both}
-@keyframes scrollArrive{from{opacity:0;transform:translateY(-46%) rotate(-7deg) scale(.7)}to{opacity:1;transform:none}}
-@keyframes scrollLeave{to{opacity:0;transform:translateY(-34%) rotate(4deg) scale(.82)}}
-@keyframes scrollUnroll{from{clip-path:inset(0 46% 0 46% round 10px)}to{clip-path:inset(0 0 0 0 round 10px)}}
-@keyframes rollL{from{left:calc(50% - 17px)}to{left:-12px}}
-@keyframes rollR{from{right:calc(50% - 17px)}to{right:-12px}}
+#scrollInner{position:relative;width:102%;height:98%;transform-origin:50% 55%;animation:scrollArrive .62s cubic-bezier(.18,1.45,.32,1) both;filter:drop-shadow(0 20px 26px rgba(23,50,63,.38))}
+#scrollFx.leaving #scrollInner{animation:scrollLeave .5s cubic-bezier(.55,-.08,.75,.25) both}
+.scrollPaper{position:absolute;inset:0;border-radius:14px;overflow:hidden;
+ background:#efdcae url("assets/crossword-scroll-parchment-v2.webp") center/cover no-repeat;
+ box-shadow:inset 0 0 0 1px rgba(122,90,46,.35),inset 0 0 46px rgba(122,90,46,.34);
+ transform-origin:50% 50%;
+ animation:scrollUnroll 1.3s cubic-bezier(.22,.82,.24,1) .48s both}
+.scrollPaper::before,.scrollPaper::after{content:"";position:absolute;inset:0;pointer-events:none}
+.scrollPaper::before{background:linear-gradient(90deg,rgba(90,58,30,.30),transparent 13%,transparent 87%,rgba(90,58,30,.30)),linear-gradient(180deg,rgba(255,255,255,.20),transparent 24%,transparent 76%,rgba(90,58,30,.16))}
+.scrollPaper::after{background:radial-gradient(ellipse at 50% 42%,rgba(255,248,220,.24),transparent 58%);animation:scrollSheen 1.3s ease-out .48s both}
+.scrollRoll{position:absolute;top:-5%;height:110%;width:32px;border-radius:17px;z-index:2;
+ background:linear-gradient(90deg,#8a6428 0,#c9a45c 22%,#f2e2b6 46%,#fff8e1 54%,#d9b96f 76%,#8a6428 100%);
+ box-shadow:0 12px 26px rgba(23,50,63,.42),inset 0 0 14px rgba(90,58,30,.58),inset 5px 0 8px rgba(255,255,255,.35)}
+.scrollRoll::before,.scrollRoll::after{content:"";position:absolute;left:2px;right:2px;height:25px;border-radius:50%;
+ background:radial-gradient(ellipse at 50% 45%,#fff3cf 0 24%,#d9b96f 48%,#9a6c2c 74%,#5f3f18 100%);
+ box-shadow:inset 0 0 7px rgba(90,58,30,.65)}
+.scrollRoll::before{top:-10px}.scrollRoll::after{bottom:-10px}
+#rollL{animation:rollL 1.3s cubic-bezier(.22,.82,.24,1) .48s both}
+#rollR{animation:rollR 1.3s cubic-bezier(.22,.82,.24,1) .48s both}
+@keyframes scrollArrive{0%{opacity:0;transform:translateY(-54%) rotate(-8deg) scale(.68)}68%{opacity:1;transform:translateY(2%) rotate(1.2deg) scale(1.015)}100%{opacity:1;transform:none}}
+@keyframes scrollLeave{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-38%) rotate(4deg) scale(.8)}}
+@keyframes scrollUnroll{0%{clip-path:inset(1% 47% 1% 47% round 16px);transform:scaleY(.965)}72%{clip-path:inset(0 2% 0 2% round 14px);transform:scaleY(1.008)}100%{clip-path:inset(0 0 0 0 round 14px);transform:scaleY(1)}}
+@keyframes scrollSheen{from{opacity:.85;transform:translateX(-18%)}to{opacity:.25;transform:translateX(18%)}}
+@keyframes rollL{0%{left:calc(50% - 16px);transform:rotate(-2deg)}72%{left:-7px;transform:rotate(.7deg)}100%{left:-4px;transform:none}}
+@keyframes rollR{0%{right:calc(50% - 16px);transform:rotate(2deg)}72%{right:-7px;transform:rotate(-.7deg)}100%{right:-4px;transform:none}}
 #side{min-width:0;min-height:0;align-self:stretch;display:flex;flex-direction:column;gap:10px;max-height:100%}
 #clueBar{display:flex;align-items:stretch;gap:8px}
 #clueText{flex:1;background:#17323f;color:#fff8e6;border:3px solid #e8a33d;border-radius:16px;padding:12px 16px;font-size:clamp(18px,3.4vw,24px);font-weight:bold;text-align:left;line-height:1.25;transition:transform .15s}
@@ -133,14 +135,7 @@ button{font-family:inherit;cursor:pointer}
  <div id="gridWrap">
   <div id="grid" role="grid" aria-label="Crossword grid"></div>
   <div id="scrollFx" aria-hidden="true"><div id="scrollInner">
-   <div class="scrollPaper"><svg viewBox="0 0 400 380" preserveAspectRatio="none">
-    <path d="M40 320 C110 250 90 190 160 165 S300 120 340 60" fill="none" stroke="#7a5a2e" stroke-width="5" stroke-dasharray="2 16" stroke-linecap="round" opacity=".75"/>
-    <path d="M322 42 L358 78 M358 42 L322 78" stroke="#b03a2e" stroke-width="9" stroke-linecap="round"/>
-    <circle cx="74" cy="86" r="34" fill="none" stroke="#7a5a2e" stroke-width="4" opacity=".7"/>
-    <path d="M74 56 L84 86 L74 116 L64 86 Z M44 86 L74 76 L104 86 L74 96 Z" fill="#b7791f" opacity=".8"/>
-    <path d="M28 210 q22-26 44 0 q22 26 44 0 M250 300 q22-26 44 0 q22 26 44 0 M180 70 q18-20 36 0 q18 20 36 0" fill="none" stroke="#4d7e94" stroke-width="5" stroke-linecap="round" opacity=".65"/>
-    <path d="M292 238 l14-34 14 34 M306 204 v44 M120 300 l12-28 12 28" fill="none" stroke="#4d7e63" stroke-width="6" stroke-linecap="round" opacity=".7"/>
-   </svg></div>
+   <div class="scrollPaper"></div>
    <div class="scrollRoll" id="rollL"></div><div class="scrollRoll" id="rollR"></div>
   </div></div>
  </div>
@@ -344,9 +339,10 @@ function showScroll(){
  const el=$('scrollFx');
  el.classList.remove('show','leaving');void el.offsetWidth;
  el.classList.add('show');sfx('scrollUnroll');
- revealUntil=Date.now()+2600;render();
+ revealUntil=Date.now()+2900;render();
  clearTimeout(scrollTimer);clearTimeout(scrollLeaveTimer);
- scrollTimer=setTimeout(()=>hideScroll(gen),2550);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ scrollTimer=setTimeout(()=>hideScroll(gen),reduced?650:2850);
 }
 function hideScroll(gen){
  if(gen!==undefined&&gen!==scrollGen)return;
