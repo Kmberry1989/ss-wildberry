@@ -25,7 +25,7 @@ var SOUNDS=[
  ['letterTap','Letter Tap','Crossword'],['letterErase','Letter Erase','Crossword'],
  ['wordFilled','Word Filled','Crossword'],['scrollUnroll','Scroll Unroll','Crossword'],
  ['chestRattle','Chest Rattle','Rewards'],['coinPour','Coin Pour','Rewards'],
- ['confused','Gentle Confusion','Crossword'],
+ ['confused','Gentle Confusion','Crossword'],['hintSparkle','Hint Sparkle','Crossword'],
  ['voyageMusic','Voyage Music','Voyage']
 ];
 var VARIANT_NAMES=['Classic','Bright','Deep'];
@@ -194,6 +194,7 @@ var RECIPES={
    noiseSoft(0.9,2600,4200,0.03*p.g,0.05,1.1);},
  confused:function(p){tone(587*p.m,554*p.m,0.22,p.soft,0.09*p.g,0,0.05);
    tone(494*p.m,466*p.m,0.34,p.soft,0.09*p.g,0.24,0.05);},
+ hintSparkle:function(p){arp([1047,1319,1568].map(function(n){return n*p.m;}),0.06,p.soft,0.10*p.g,0.34,0.015);tone(2093*p.m,2093*p.m,0.28,p.soft,0.045*p.g,0.16,0.02);},
  danceBeat:function(p){[0,0.25,0.5,0.75].forEach(function(d,i){
    tone(i%2?98*p.m:73*p.m,45,0.16,'sine',0.34*p.g,d);
    if(i%2)noise(0.06,'highpass',5000,7000,0.06,d);

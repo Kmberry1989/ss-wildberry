@@ -25,6 +25,10 @@ button{font-family:inherit;cursor:pointer}
 .cell.sel{background:#f4b942;box-shadow:inset 0 0 0 3px #b7791f}
 .cell.pop{animation:cellPop .28s cubic-bezier(.2,1.8,.4,1)}
 .cell.wordDone{animation:wordGlow .7s ease}
+.cell.hinted{color:#0f766e}
+.cell.hinted::after{content:"";position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-radius:50%;background:#e8a33d;box-shadow:0 0 0 2px rgba(255,248,230,.85)}
+.cell.hintPop{animation:hintPop .65s cubic-bezier(.2,1.7,.35,1);background:#c9f2e4!important;box-shadow:inset 0 0 0 3px #0f766e,0 0 18px rgba(20,184,166,.75)}
+@keyframes hintPop{0%{transform:scale(.72) rotate(-5deg)}55%{transform:scale(1.16) rotate(2deg)}100%{transform:scale(1)}}
 .cell.reveal{animation:cellIn .45s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes cellPop{0%{transform:scale(.82)}55%{transform:scale(1.13)}100%{transform:scale(1)}}
 @keyframes wordGlow{0%,100%{background:#ffe9a8}40%{background:#ffd24d;box-shadow:inset 0 0 0 3px #b7791f}}
@@ -122,7 +126,7 @@ button{font-family:inherit;cursor:pointer}
 }
 @media(prefers-reduced-motion:reduce){
  #scrollInner,.scrollPaper,.scrollRoll{animation-duration:.01s!important;animation-delay:0s!important}
- .cell.pop,.cell.reveal,#nextBtn{animation:none}
+ .cell.pop,.cell.reveal,.cell.hintPop,#nextBtn{animation:none}
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -186,7 +190,7 @@ const PUZZLES=[
 ];
 if(window.WB_CROSSWORD_EXTRA)PUZZLES.push(...window.WB_CROSSWORD_EXTRA);
 const SAVE='wb-crossword-v1';
-let save={idx:0,letters:{},done:{},coins:0,order:null,pos:0,updatedAt:0};
+let save={idx:0,letters:{},hints:{},done:{},coins:0,order:null,pos:0,updatedAt:0};
 try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.letters)save=s;}catch(e){}
 function shuffled(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
 function ensureOrder(){
@@ -200,7 +204,7 @@ function ensureOrder(){
 }
 ensureOrder();
 let idx=save.order[save.pos],dir='across',sel={r:0,c:1},entries=[],numbers={};
-let lastConfused=0,lastPop=null,wordGlowCells=new Set(),revealUntil=0,thinkTimer=0,crewMode='idle';
+let lastConfused=0,lastPop=null,lastHint=null,wordGlowCells=new Set(),revealUntil=0,thinkTimer=0,crewMode='idle';
 const $=id=>document.getElementById(id);
 const sfx=n=>{try{WildberrySFX.play(n)}catch(e){}};
 const fx=()=>window.CrosswordFX||null;
@@ -213,6 +217,7 @@ function crew(state,holdMs){
 }
 function puzzle(){return PUZZLES[idx];}
 function letters(){if(!save.letters[idx])save.letters[idx]={};return save.letters[idx];}
+function hints(){if(!save.hints)save.hints={};if(!save.hints[idx])save.hints[idx]={};return save.hints[idx];}
 function persist(){save.idx=idx;save.updatedAt=Date.now();
  try{localStorage.setItem(SAVE,JSON.stringify(save));}catch(e){}
  if(window.WBAuth)WBAuth.saveCrossword(save);}
@@ -235,7 +240,7 @@ function current(){return entryAt(sel.r,sel.c,dir)||entryAt(sel.r,sel.c,dir==='a
 function entryFilled(e){const L=letters();return e.cells.every(p=>L[p.r+','+p.c]);}
 let lastClueKey='';
 function render(){
- const g=puzzle().grid,L=letters(),cur=current();
+ const g=puzzle().grid,L=letters(),H=hints(),cur=current();
  const grid=$('grid');grid.innerHTML='';
  const revealing=Date.now()<revealUntil;
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
@@ -245,11 +250,13 @@ function render(){
    if(cur&&cur.cells.some(p=>p.r===r&&p.c===c))b.classList.add('word');
    if(sel.r===r&&sel.c===c)b.classList.add('sel');
    if(lastPop===r+','+c)b.classList.add('pop');
+   if(H[r+','+c])b.classList.add('hinted');
+   if(lastHint===r+','+c)b.classList.add('hintPop');
    if(wordGlowCells.has(r+','+c))b.classList.add('wordDone');
    if(revealing){b.classList.add('reveal');b.style.animationDelay=((r+c)*55)+'ms';}
    const num=numbers[r+','+c];
    b.innerHTML=(num?'<span class="num">'+num+'</span>':'')+(L[r+','+c]||'');
-   b.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+(L[r+','+c]?' '+L[r+','+c]:' empty'));
+   b.setAttribute('aria-label','Row '+(r+1)+' column '+(c+1)+(L[r+','+c]?' '+L[r+','+c]+(H[r+','+c]?' hinted':''):' empty'));
    b.onclick=()=>selectCell(r,c,true);
   }
   grid.appendChild(b);
@@ -282,6 +289,7 @@ function moveWithin(step){
  sel={...cur.cells[j]};
 }
 function typeLetter(ch){
+ if(hints()[sel.r+','+sel.c]){moveWithin(1);crew('thinking');render();return;}
  const before=entries.filter(entryFilled).length;
  const L=letters();L[sel.r+','+sel.c]=ch;lastPop=sel.r+','+sel.c;
  sfx('letterTap');crew('thinking');
@@ -307,9 +315,36 @@ function typeLetter(ch){
  setTimeout(()=>{lastPop=null;},320);
 }
 function backspace(){
- const L=letters(),key=sel.r+','+sel.c;
- if(L[key])delete L[key];else{moveWithin(-1);delete L[sel.r+','+sel.c];}
+ const L=letters(),H=hints(),key=sel.r+','+sel.c;
+ if(L[key]&&!H[key])delete L[key];
+ else{moveWithin(-1);const k=sel.r+','+sel.c;if(!H[k])delete L[k];}
  sfx('letterErase');crew('thinking');persist();render();
+}
+function useHint(){
+ if(save.done[idx])return;
+ const g=puzzle().grid,L=letters(),cur=current();
+ const missing=cells=>cells.find(p=>!L[p.r+','+p.c]);
+ let target=!L[sel.r+','+sel.c]?{...sel}:null;
+ if(!target&&cur)target=missing(cur.cells);
+ if(!target){const cross=entryAt(sel.r,sel.c,dir==='across'?'down':'across');if(cross)target=missing(cross.cells);}
+ if(!target)for(let r=0;r<5&&!target;r++)for(let c=0;c<5;c++)
+  if(g[r][c]!=='#'&&!L[r+','+c]){target={r,c};break;}
+ if(!target){crew('confused',1600);return;}
+ const before=entries.filter(entryFilled).length;
+ sel={...target};
+ const key=target.r+','+target.c;
+ L[key]=g[target.r][target.c];hints()[key]=true;lastHint=key;lastPop=key;
+ sfx('hintSparkle');crew('nod',1500);persist();render();
+ const after=entries.filter(entryFilled),fullNow=after.length===entries.length;
+ if(after.length>before&&!fullNow){
+  const filled=after[after.length-1];
+  wordGlowCells=new Set(filled.cells.map(p=>p.r+','+p.c));
+  setTimeout(()=>sfx('wordFilled'),180);
+  const f=fx();if(f)f.rattleChest(true);
+  render();setTimeout(()=>{wordGlowCells.clear();render();},750);
+ }else checkDone();
+ setTimeout(()=>{if(lastHint===key){lastHint=null;render();}},700);
+ setTimeout(()=>{if(lastPop===key)lastPop=null;},340);
 }
 function checkDone(){
  const g=puzzle().grid,L=letters();let full=true,correct=true;
@@ -383,6 +418,10 @@ ROWS.forEach((row,ri)=>{
  if(ri===2){
   const del=document.createElement('button');del.className='key wide';del.setAttribute('aria-label','Delete');del.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="m12 9 6 6M18 9l-6 6"/></svg>';
   del.setAttribute('data-no-sfx','');del.onclick=backspace;div.appendChild(del);
+  const hintBtn=document.createElement('button');hintBtn.className='key wide';hintBtn.id='hintBtn';
+  hintBtn.setAttribute('aria-label','Hint: reveal one missing letter');hintBtn.title='Hint';
+  hintBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>';
+  hintBtn.setAttribute('data-no-sfx','');hintBtn.onclick=useHint;div.appendChild(hintBtn);
  }
  kb.appendChild(div);
 });
@@ -412,7 +451,7 @@ if(window.WBAuth)WBAuth.init({onUser:async user=>{
  if(!user)return;
  const cloud=await WBAuth.loadCrossword();
  if(cloud&&cloud.letters&&(cloud.updatedAt||0)>=(save.updatedAt||0)){
-  save=Object.assign({letters:{},done:{},coins:0},cloud);ensureOrder();
+  save=Object.assign({letters:{},hints:{},done:{},coins:0},cloud);ensureOrder();
   idx=save.order[save.pos];buildEntries();sel={...entries[0].cells[0]};lastClueKey='';
   crewMode=save.done[idx]?'celebrate':'idle';render();
   const f=fx();if(f){if(save.done[idx])f.openChest(false);else f.closeChest();}
@@ -420,7 +459,7 @@ if(window.WBAuth)WBAuth.init({onUser:async user=>{
 }});
 window.__crossword={get idx(){return idx},get dir(){return dir},get sel(){return sel},
  get crewMode(){return crewMode},get done(){return !!save.done[idx]},get order(){return save.order.slice()},get pos(){return save.pos},get save(){return save},
- entries:()=>entries,PUZZLES,typeLetter,selectCell,stepClue,showScroll,
+ entries:()=>entries,PUZZLES,typeLetter,selectCell,stepClue,showScroll,useHint,hints,
  setPuzzle(i){newPuzzle(i);}};
 </script>
 <script type="module">
